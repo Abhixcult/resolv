@@ -426,7 +426,7 @@ export function CategoryModal({
                   type="button"
                   key={item}
                   className={`theme-opt ${theme === item ? 'active' : ''}`}
-                  style={{ ['--tone' as string]: itemMeta.accent, ['--tone-soft' as string]: itemMeta.soft }}
+                  data-theme={item}
                   onClick={() => setTheme(item)}
                 >
                   <span className="theme-opt-mark">
@@ -455,7 +455,7 @@ export function CategoryModal({
           </div>
           <div
             className="banner-live-preview"
-            style={{ ['--tone' as string]: meta.accent, ['--tone-soft' as string]: meta.soft, ['--tone-light' as string]: meta.light } as CSSProperties}
+            data-theme={theme}
           >
             <div className="banner-live-art" aria-hidden="true">
               <ThemeScene theme={theme} banner={activePreviewId} name={name} />
@@ -484,7 +484,7 @@ export function CategoryModal({
                   key={item.id}
                   className={`banner-opt ${banner === item.id ? 'active' : ''}`}
                   aria-pressed={banner === item.id}
-                  style={{ ['--tone' as string]: meta.accent, ['--tone-soft' as string]: meta.soft, ['--tone-light' as string]: meta.light } as CSSProperties}
+                  data-theme={theme}
                   onMouseEnter={() => setPreviewBanner(item.id)}
                   onMouseLeave={() => setPreviewBanner(null)}
                   onFocus={() => setPreviewBanner(item.id)}
@@ -536,7 +536,7 @@ export function CategoryModal({
                       type="button"
                       key={item.id}
                       className={`banner-gallery-card ${selected ? 'active' : ''}`}
-                      style={{ ['--tone' as string]: meta.accent, ['--tone-soft' as string]: meta.soft, ['--tone-light' as string]: meta.light } as CSSProperties}
+                      data-theme={theme}
                       onClick={() => {
                         setBanner(item.id)
                         setShowAllPreview(false)
@@ -613,7 +613,7 @@ export function AddGoalModal({
                   key={item.id}
                   type="button"
                   className={`add-goal-area ${item.id === category?.id ? 'active' : ''}`}
-                  style={{ ['--tone' as string]: itemMeta.accent, ['--tone-soft' as string]: itemMeta.soft } as CSSProperties}
+                  data-theme={item.theme}
                   onClick={() => setCategoryId(item.id)}
                 >
                   <ThemeMark theme={item.theme} size={20} />
@@ -634,7 +634,7 @@ export function AddGoalModal({
                   key={template.title}
                   type="button"
                   className="add-goal-kind"
-                  style={{ ['--tone' as string]: meta.accent, ['--tone-soft' as string]: meta.soft } as CSSProperties}
+                  data-theme={theme}
                   onClick={() => onPick(category.id, template)}
                 >
                   <strong>{template.title}</strong>
@@ -645,7 +645,7 @@ export function AddGoalModal({
               <button
                 type="button"
                 className="add-goal-kind blank"
-                style={{ ['--tone' as string]: meta.accent, ['--tone-soft' as string]: meta.soft } as CSSProperties}
+                data-theme={theme}
                 onClick={() => onPick(category.id, null)}
               >
                 <strong>Write my own</strong>

@@ -7,7 +7,9 @@ type LogoProps = {
 
 /**
  * Pure-SVG Resolv brand mark: an editorial "R" carved with a winding path
- * leading up to a circular milestone dot.
+ * leading up to a circular summit dot. In animated mode, a warm spark climbs
+ * smoothly from the bottom of the path up to the top to symbolize progress
+ * from scratch to achievement.
  */
 export function ResolvLogo({
   size = 40,
@@ -28,13 +30,15 @@ export function ResolvLogo({
   const rShape =
     'M20 14 H52 C69 14 79 23 79 36 C79 47 71 54 61 56 C67 60 72 68 82 86 H61 C54 73 49 65 44 61 H38 V86 H20 Z'
 
-  // Winding S-path carved up into the milestone dot inside the bowl
+  // Winding S-path carved from the base up to the summit dot inside the bowl
   const windingPath =
-    'M26 88 C36 81 52 75 50 64 C48 55 32 52 38 43 C41 38 47 36 51 35'
+    'M28 84 C38 78 52 72 50 62 C48 53 33 50 39 42 C42 38 47 36 52 34.5'
 
   const suffix = `${variant}-${animated ? 'anim' : 'static'}`
   const maskId = `resolv-mask-${suffix}`
   const clipId = `resolv-clip-${suffix}`
+  const pathId = `resolv-route-${suffix}`
+  const glowId = `resolv-glow-${suffix}`
 
   return (
     <svg
@@ -47,6 +51,7 @@ export function ResolvLogo({
       aria-label="Resolv logo"
     >
       <defs>
+        <path id={pathId} d={windingPath} />
         <mask id={maskId}>
           <rect x="0" y="0" width="100" height="100" fill="white" />
           {/* Winding S-path cut-out */}
@@ -59,15 +64,15 @@ export function ResolvLogo({
           />
           {/* Wider base flare */}
           <path d="M18 88 Q38 82 48 88 Z" fill="black" />
-          {/* Milestone circle */}
+          {/* Summit milestone circle */}
           <circle cx="52" cy="34.5" r="8.2" fill="black" />
         </mask>
         <clipPath id={clipId}>
           <path d={rShape} />
         </clipPath>
         {animated && (
-          <radialGradient id="resolv-glow" cx="50%" cy="46%" r="50%">
-            <stop offset="0%" stopColor="var(--accent, #b4532a)" stopOpacity="0.42" />
+          <radialGradient id={glowId} cx="50%" cy="46%" r="50%">
+            <stop offset="0%" stopColor="var(--accent, #b4532a)" stopOpacity="0.46" />
             <stop offset="55%" stopColor="var(--accent, #b4532a)" stopOpacity="0.16" />
             <stop offset="100%" stopColor="var(--accent, #b4532a)" stopOpacity="0" />
           </radialGradient>
@@ -75,7 +80,7 @@ export function ResolvLogo({
       </defs>
 
       {animated && (
-        <circle className="resolv-glow-ring" cx="52" cy="46" r="46" fill="url(#resolv-glow)" />
+        <circle className="resolv-glow-ring" cx="52" cy="46" r="46" fill={`url(#${glowId})`} />
       )}
 
       {isBoxed && <rect x="0" y="0" width="100" height="100" rx="24" fill={bg} />}
@@ -85,28 +90,62 @@ export function ResolvLogo({
         <path d={rShape} fill={fg} />
       </g>
 
-      {/* Luminous path stroke clipped strictly inside the R silhouette */}
+      {/* Clipped animated journey: flowing trail + climbing spark + summit pulse */}
       {animated && (
         <>
           <g clipPath={`url(#${clipId})`}>
+            {/* Soft warm trail drawn along the climb */}
             <path
               className="resolv-path-flow"
               d={windingPath}
-              stroke="#fff7ea"
-              strokeWidth="4.6"
+              stroke="#ffe7bf"
+              strokeWidth="4.2"
               strokeLinecap="round"
               fill="none"
             />
+            {/* Primary spark climbing from scratch to the summit */}
+            <circle r="4.2" fill="#fff8e8" className="resolv-climbing-spark">
+              <animateMotion
+                dur="2.8s"
+                repeatCount="indefinite"
+                calcMode="spline"
+                keyPoints="0;1;1"
+                keyTimes="0;0.74;1"
+                keySplines="0.42 0 0.25 1; 0 0 1 1"
+              >
+                <mpath href={`#${pathId}`} />
+              </animateMotion>
+            </circle>
+            {/* Soft trailing ember spark */}
+            <circle r="2.6" fill="#f7b96b" opacity="0.85" className="resolv-trailing-spark">
+              <animateMotion
+                dur="2.8s"
+                begin="0.14s"
+                repeatCount="indefinite"
+                calcMode="spline"
+                keyPoints="0;1;1"
+                keyTimes="0;0.74;1"
+                keySplines="0.42 0 0.25 1; 0 0 1 1"
+              >
+                <mpath href={`#${pathId}`} />
+              </animateMotion>
+            </circle>
           </g>
+
+          {/* Summit halo & dot blossoming as the spark arrives */}
           <circle
             className="resolv-milestone-halo"
             cx="52"
             cy="34.5"
-            r="11"
-            fill="var(--accent, #b4532a)"
+            r="11.5"
+            fill="#f5a756"
             opacity="0.28"
           />
-          <circle className="resolv-milestone-dot" cx="52" cy="34.5" r="6.2" fill="#ffd9a0" />
+          <circle className="resolv-milestone-dot" cx="52" cy="34.5" r="5.8" fill="#ffd9a0" />
+
+          {/* Two quiet rising sparks at the summit */}
+          <circle className="resolv-mote m1" cx="46" cy="27" r="1.8" fill="#ffe7bf" />
+          <circle className="resolv-mote m2" cx="59" cy="29" r="1.5" fill="#f7b96b" />
         </>
       )}
     </svg>

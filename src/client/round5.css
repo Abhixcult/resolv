@@ -2218,8 +2218,37 @@ html[data-color-mode='dark'] .add-goal-area.active {
   color: var(--tone-deep);
 }
 
+html[data-color-mode='dark'] .add-goal-kind em {
+  color: var(--tone-deep);
+}
+
 html[data-color-mode='dark'] .add-goal-kind.blank {
   background: color-mix(in srgb, var(--tone-soft) 45%, var(--card));
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--line));
+}
+
+.awards-empty {
+  padding: 20px 24px;
+  border-radius: 22px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+  color: var(--ink);
+}
+
+.awards-empty p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+html[data-color-mode='dark'] .awards-empty {
+  background: var(--card);
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .awards-empty p {
+  color: #cdd5e4;
 }
 
 html[data-color-mode='dark'] .theme-opt.active {
@@ -2450,11 +2479,14 @@ html[data-color-mode='dark'] .auth-card .hint,
 
 .resolv-auth {
   position: relative;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   min-height: 100vh;
-  padding: 32px 20px;
+  width: 100%;
+  padding: 68px 18px 32px;
   background: var(--bg);
 }
 
@@ -2486,13 +2518,16 @@ html[data-color-mode='dark'] .resolv-corner {
 .resolv-auth-card {
   position: relative;
   z-index: 2;
-  width: min(460px, 100%);
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  box-sizing: border-box;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 40px 34px 34px;
-  border-radius: 32px;
+  padding: 36px 26px 30px;
+  border-radius: 30px;
   background: color-mix(in srgb, var(--card) 92%, transparent);
   border: 1px solid var(--line);
   box-shadow: 0 22px 54px -28px rgba(80, 50, 28, 0.22);
@@ -2651,12 +2686,111 @@ html[data-color-mode='dark'] .resolv-google-btn {
   max-width: 300px;
 }
 
+.resolv-climbing-spark {
+  filter: drop-shadow(0 0 4px rgba(255, 224, 158, 0.9));
+}
+
+.resolv-mote {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: resolv-mote-rise 2.8s ease-out infinite;
+}
+
+.resolv-mote.m1 { animation-delay: 1.9s; }
+.resolv-mote.m2 { animation-delay: 2.15s; }
+
+@keyframes resolv-mote-rise {
+  0% { opacity: 0; transform: translateY(4px) scale(0.5); }
+  25% { opacity: 0.95; transform: translateY(-2px) scale(1.1); }
+  65% { opacity: 0.35; transform: translateY(-10px) scale(0.7); }
+  100% { opacity: 0; transform: translateY(-14px) scale(0.3); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .resolv-glow-ring,
   .resolv-path-flow,
   .resolv-milestone-halo,
   .resolv-milestone-dot,
+  .resolv-mote,
   .resolv-dots span {
     animation: none;
+  }
+}
+
+/* Mobile responsive fixes for Web + Capacitor Android APK */
+@media (max-width: 640px) {
+  .resolv-auth {
+    padding: 64px 14px 28px;
+  }
+
+  .resolv-auth-card {
+    padding: 28px 20px 24px;
+    border-radius: 26px;
+  }
+
+  .resolv-tagline {
+    font-size: 25px;
+    max-width: 290px;
+  }
+
+  .resolv-google-btn {
+    padding: 13px 18px;
+    font-size: 14.5px;
+  }
+
+  .auth-mode-toggle {
+    top: 12px;
+    right: 12px;
+  }
+
+  .sidebar {
+    padding: 8px 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+    overflow-x: auto;
+  }
+
+  .side-brand {
+    gap: 6px;
+  }
+
+  .side-brand-text strong {
+    font-size: 15px;
+  }
+
+  .side-brand-text small {
+    display: none;
+  }
+
+  .side-nav {
+    gap: 2px;
+    flex-wrap: nowrap;
+  }
+
+  .side-link {
+    padding: 6px 9px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .hero {
+    min-height: 460px;
+    padding-bottom: 120px;
+  }
+
+  .hero-actions {
+    position: relative;
+    z-index: 4;
+  }
+
+  .hero[data-phase='night'] .glass-btn {
+    background: rgba(20, 28, 52, 0.72);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #f6f7fb;
+  }
+
+  .awards-empty {
+    padding: 16px 16px;
   }
 }

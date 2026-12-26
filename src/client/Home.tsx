@@ -474,7 +474,6 @@ export function Home({
                   href={`#/c/${category.id}`}
                   className="area-card"
                   data-theme={category.theme}
-                  style={{ ['--tone' as string]: meta.accent, ['--tone-soft' as string]: meta.soft } as CSSProperties}
                 >
                   <span className="area-art" aria-hidden="true">
                     <ThemeScene theme={category.theme} banner={category.banner} name={category.name} />
