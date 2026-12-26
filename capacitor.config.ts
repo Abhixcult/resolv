@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 const config: CapacitorConfig = {
   appId: 'com.stride.yearplanner',
   appName: 'Stride',
-  webDir: 'dist/client',
+  webDir: 'dist',
   server: {
     androidScheme: 'https',
   },
