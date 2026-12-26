@@ -5,3 +5,19 @@ dist/
 .env.*
 .dev.vars
 !.env.example
+
+# Freebuff Desktop local files
+.freebuff/
+.cloud-attachments/
+
+# Debug and log files
+*.log
+*.err
+_dev*
+
+# Screenshots (keep in docs/ only)
+screenshots/
+
+# Android build output
+android/app/build/
+android/.gradle/
