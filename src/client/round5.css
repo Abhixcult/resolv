@@ -2421,3 +2421,20 @@ html[data-color-mode='dark'] .inline-form input {
   border-color: var(--line);
   color: var(--ink);
 }
+
+html[data-color-mode='dark'] .badge-card.unlocked {
+  border-color: #756534;
+}
+
+html[data-color-mode='dark'] .badge-card-text .bar i {
+  background: #e8be4a;
+}
+
+html[data-color-mode='dark'] .badge-earned {
+  color: #f3ce63;
+}
+
+html[data-color-mode='dark'] .auth-card .hint,
+.auth-card .hint {
+  margin-top: 10px;
+}

@@ -83,7 +83,7 @@ export function Completion({
             <span>Steps finished</span>
           </div>
           <div className="complete-stat complete-level">
-            <Ring percent={level.percent} color={meta.accent} track="rgba(43,38,34,0.08)" size={64} stroke={7}>
+            <Ring percent={level.percent} color={meta.accent} track="var(--line)" size={64} stroke={7}>
               <span className="ring-percent small">{level.level}</span>
             </Ring>
             <div>
