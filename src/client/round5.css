@@ -2556,17 +2556,7 @@ html[data-color-mode='dark'] .resolv-auth-card {
 }
 
 .resolv-path-flow {
-  stroke-dasharray: 26 100;
-  stroke-dashoffset: 26;
-  opacity: 0.92;
-  animation: resolv-flow 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-@keyframes resolv-flow {
-  0% { stroke-dashoffset: 26; opacity: 0; }
-  10% { opacity: 0.92; }
-  78% { opacity: 0.92; }
-  82%, 100% { stroke-dashoffset: -100; opacity: 0; }
+  pointer-events: none;
 }
 
 .resolv-milestone-halo {
@@ -2774,5 +2764,25 @@ html[data-color-mode='dark'] .resolv-google-btn {
 
   .awards-empty {
     padding: 16px 16px;
+  }
+
+  /* Stack mobile 'Add a step' inputs so the title placeholder has full width */
+  .add-step .add-step-title {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .add-step .add-step-num,
+  .add-step .add-step-unit {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 72px;
+  }
+
+  .add-step .ghost {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    white-space: nowrap;
   }
 }

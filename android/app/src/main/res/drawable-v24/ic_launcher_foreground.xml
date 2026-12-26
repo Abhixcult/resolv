@@ -3,7 +3,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Resolv adaptive launcher foreground: smooth cream R with terracotta S-path & summit dot -->
+    <!-- Resolv adaptive launcher foreground: smooth notch-free R with terracotta S-path & summit dot -->
     <group
         android:translateX="18"
         android:translateY="18"
@@ -11,7 +11,7 @@
         android:scaleY="0.72">
         <path
             android:fillColor="#FFFDF8"
-            android:pathData="M20,14 H53 C70,14 80,23.5 80,36.5 C80,47.5 72,54.5 61,57 C68,62 74,71 82,86 H61 C54,72 48,63 41,61 H37 C36,69 36,77 36,86 H20 Z" />
+            android:pathData="M20,14 H53 C70,14 80,23.5 80,36.5 C80,47.5 72,54.5 61,57 C68,62 74,71 82,86 H20 Z" />
         <path
             android:pathData="M30,88 C42,79 52,70 49,60 C46.5,51 35,47 41,39.5 C44,36 48,34.8 52,34.5"
             android:strokeColor="#B4532A"
