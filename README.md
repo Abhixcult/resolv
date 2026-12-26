@@ -8,13 +8,13 @@ A free, personal yearly resolution planner that helps you turn big goals into sm
 
 ## A quick look
 
-| Today dashboard | Area goals & steps |
+| Today dashboard *(Light mode)* | Area goals & steps *(Dark mode)* |
 | :---: | :---: |
-| <img src="screenshots/glimpse-home.png" width="380" alt="Stride Today dashboard" /> | <img src="screenshots/glimpse-area.png" width="380" alt="Stride Area goals and steps" /> |
+| <img src="screenshots/glimpse-home.png" width="380" alt="Stride Today dashboard in light mode" /> | <img src="screenshots/glimpse-area.png" width="380" alt="Stride Area goals and steps in dark mode" /> |
 
-| Achievements & levels | Settings & themes |
+| Achievements & levels *(Light mode)* | Settings & themes *(Dark mode)* |
 | :---: | :---: |
-| <img src="screenshots/glimpse-awards.png" width="380" alt="Stride Achievements shelf" /> | <img src="screenshots/glimpse-settings.png" width="380" alt="Stride Settings areas" /> |
+| <img src="screenshots/glimpse-awards.png" width="380" alt="Stride Achievements shelf in light mode" /> | <img src="screenshots/glimpse-settings.png" width="380" alt="Stride Settings areas in dark mode" /> |
 
 ---
 
