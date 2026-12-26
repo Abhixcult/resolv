@@ -786,8 +786,10 @@
 /* ------------------------------------------------------------------ */
 
 /* Day card stays in the top-right sky, clear of the sun, house and people */
-.hero-content {
-  max-width: 52%;
+@media (min-width: 1100px) {
+  .hero-content {
+    max-width: 52%;
+  }
 }
 
 @media (max-width: 1099px) and (min-width: 901px) {

@@ -47,13 +47,6 @@ export function ThemeScene({ theme, banner = 'theme', name = '' }: { theme: Them
       data-art={art}
       style={style}
     >
-      <circle className="ts-pulse" cx="210" cy="132" r="118" fill="#ffffff" opacity="0.45" />
-      <circle className="ts-dash-ring" cx="210" cy="132" r="124" fill="none" stroke={a} strokeWidth="2" strokeDasharray="4 14" opacity="0.3" />
-      <circle className="ts-orb o1" cx="58" cy="58" r="11" fill={s} />
-      <circle className="ts-orb o2" cx="362" cy="210" r="9" fill={s} />
-      <circle className="ts-orb o3" cx="334" cy="40" r="6" fill={a} opacity="0.45" />
-      <circle cx="330" cy="70" r="46" fill="#ffffff" opacity="0.35" />
-      <circle cx="86" cy="196" r="58" fill="#ffffff" opacity="0.3" />
       {art === 'aurora' ? (
         <AuroraArt a={a} d={d} s={s} />
       ) : art === 'orbit' ? (

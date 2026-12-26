@@ -2705,7 +2705,7 @@ p {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 100;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -2931,7 +2931,7 @@ p {
   left: 50%;
   bottom: 26px;
   transform: translateX(-50%);
-  z-index: 70;
+  z-index: 100;
   background: var(--ink);
   color: #fffdf8;
   padding: 12px 22px;
@@ -2953,7 +2953,7 @@ p {
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 75;
+  z-index: 100;
   display: flex;
   align-items: center;
   gap: 14px;
