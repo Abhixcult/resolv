@@ -919,7 +919,7 @@ export function Shell({
             <circle cx="12" cy="9" r="5.5" />
             <path d="M8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5" />
           </svg>
-          <span>Awards</span>
+          <span>Achievements</span>
         </a>
         <a href="#/settings" className={`mobile-dock-item ${route === '/settings' ? 'active' : ''}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
