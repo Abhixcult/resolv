@@ -10,6 +10,15 @@ dist/
 .freebuff/
 .cloud-attachments/
 
+# Internal config and build scripts
+scripts/
+deploy.json
+sites.json
+wrangler.jsonc
+
+# Screenshots (local only)
+screenshots/
+
 # Debug and log files
 *.log
 *.err
