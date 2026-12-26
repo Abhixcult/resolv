@@ -260,7 +260,7 @@ export function Shell({
       const day = todayISO()
       let fired: Record<string, boolean> = {}
       try {
-        fired = JSON.parse(localStorage.getItem('stride:alarms') ?? '{}') as Record<string, boolean>
+        fired = JSON.parse(localStorage.getItem('resolv:alarms') ?? localStorage.getItem('stride:alarms') ?? '{}') as Record<string, boolean>
       } catch {
         fired = {}
       }
@@ -303,7 +303,7 @@ export function Shell({
         const next: Record<string, boolean> = {}
         for (const key of Object.keys(fired)) if (key.startsWith(`${day}:`)) next[key] = true
         try {
-          localStorage.setItem('stride:alarms', JSON.stringify(next))
+          localStorage.setItem('resolv:alarms', JSON.stringify(next))
         } catch {
           // Ignore storage errors.
         }

@@ -23,7 +23,6 @@ export function ResolvLogo({
         ? '#201b17'
         : 'var(--accent, #b4532a)'
   const fg = isBoxed ? '#fffdf8' : 'var(--accent, #b4532a)'
-  const pathFill = isBoxed ? bg : 'var(--bg, #f6f1e7)'
 
   // Editorial R silhouette with a rounded upper bowl and flared right leg
   const rShape =
@@ -33,7 +32,9 @@ export function ResolvLogo({
   const windingPath =
     'M26 88 C36 81 52 75 50 64 C48 55 32 52 38 43 C41 38 47 36 51 35'
 
-  const maskId = `resolv-mask-${variant}-${animated ? 'anim' : 'static'}`
+  const suffix = `${variant}-${animated ? 'anim' : 'static'}`
+  const maskId = `resolv-mask-${suffix}`
+  const clipId = `resolv-clip-${suffix}`
 
   return (
     <svg
@@ -61,11 +62,16 @@ export function ResolvLogo({
           {/* Milestone circle */}
           <circle cx="52" cy="34.5" r="8.2" fill="black" />
         </mask>
-        <radialGradient id="resolv-glow" cx="50%" cy="46%" r="50%">
-          <stop offset="0%" stopColor="var(--accent, #b4532a)" stopOpacity="0.42" />
-          <stop offset="55%" stopColor="var(--accent, #b4532a)" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="var(--accent, #b4532a)" stopOpacity="0" />
-        </radialGradient>
+        <clipPath id={clipId}>
+          <path d={rShape} />
+        </clipPath>
+        {animated && (
+          <radialGradient id="resolv-glow" cx="50%" cy="46%" r="50%">
+            <stop offset="0%" stopColor="var(--accent, #b4532a)" stopOpacity="0.42" />
+            <stop offset="55%" stopColor="var(--accent, #b4532a)" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="var(--accent, #b4532a)" stopOpacity="0" />
+          </radialGradient>
+        )}
       </defs>
 
       {animated && (
@@ -79,17 +85,19 @@ export function ResolvLogo({
         <path d={rShape} fill={fg} />
       </g>
 
-      {/* Optional subtle animated luminous stroke traveling up the path */}
+      {/* Luminous path stroke clipped strictly inside the R silhouette */}
       {animated && (
         <>
-          <path
-            className="resolv-path-flow"
-            d={windingPath}
-            stroke="#fff7ea"
-            strokeWidth="4.6"
-            strokeLinecap="round"
-            fill="none"
-          />
+          <g clipPath={`url(#${clipId})`}>
+            <path
+              className="resolv-path-flow"
+              d={windingPath}
+              stroke="#fff7ea"
+              strokeWidth="4.6"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </g>
           <circle
             className="resolv-milestone-halo"
             cx="52"
@@ -100,10 +108,6 @@ export function ResolvLogo({
           />
           <circle className="resolv-milestone-dot" cx="52" cy="34.5" r="6.2" fill="#ffd9a0" />
         </>
-      )}
-
-      {!animated && variant === 'mark' && (
-        <circle cx="52" cy="34.5" r="5.5" fill={pathFill} opacity="0" />
       )}
     </svg>
   )

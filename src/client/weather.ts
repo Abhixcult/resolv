@@ -9,7 +9,7 @@ export type Weather = {
   city: string
 }
 
-const CACHE_KEY = 'stride:weather:v1'
+const CACHE_KEY = 'resolv:weather:v1'
 const CACHE_MS = 30 * 60 * 1000
 
 type Cached = { at: number; weather: Weather }

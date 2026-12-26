@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 
 export type ColorMode = 'system' | 'light' | 'dark'
 
-const STORAGE_KEY = 'stride:color-mode'
+const STORAGE_KEY = 'resolv:color-mode'
+const LEGACY_KEY = 'stride:color-mode'
 
 function readStoredMode(): ColorMode {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_KEY)
     if (raw === 'light' || raw === 'dark' || raw === 'system') return raw
   } catch {
     // ignore storage errors

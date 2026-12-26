@@ -1,4 +1,4 @@
-package com.stride.yearplanner;
+package com.resolv.yearplanner;
 
 import com.getcapacitor.BridgeActivity;
 
