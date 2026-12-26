@@ -29,7 +29,7 @@ export function showNotification(title: string, body: string, color?: string): v
       const icon = alertIcon(color)
       new Notification(title, {
         body,
-        tag: 'stride-reminder',
+        tag: 'resolv-reminder',
         ...(icon ? { icon, badge: icon } : {}),
       })
     }

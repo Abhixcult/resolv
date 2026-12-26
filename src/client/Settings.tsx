@@ -285,7 +285,7 @@ export function Settings({
                 >
                   Upload a photo
                 </button>
-                <small className="hint">JPG, PNG or WebP. Stride crops it to a square.</small>
+                <small className="hint">JPG, PNG or WebP. Resolv crops it to a square.</small>
               </div>
               {isImageAvatar(prefs.avatar) && (
                 <small className="hint">Your own photo is on. Pick an avatar above to replace it.</small>
@@ -321,7 +321,7 @@ export function Settings({
               <div>
                 <h2>App theme</h2>
                 <p>
-                  Choose the colour and mood of Stride. It changes the background, buttons, the area
+                  Choose the colour and mood of Resolv. It changes the background, buttons, the area
                   banners and the colour of your daily check-in reminders.
                 </p>
               </div>
@@ -492,7 +492,7 @@ export function Settings({
             <div className="setting-row">
               <div>
                 <h2>What reminders do you want?</h2>
-                <p>Pick the kinds of nudges Stride sends you.</p>
+                <p>Pick the kinds of nudges Resolv sends you.</p>
               </div>
             </div>
             <ul className="reminder-types">
@@ -552,7 +552,7 @@ export function Settings({
                       ? 'Blocked by your browser. Allow notifications for this site in your browser settings.'
                       : perm === 'unsupported'
                         ? 'This browser does not support system alerts. In-app alarms still work.'
-                        : 'Turn on system notifications for Stride.'}
+                        : 'Turn on system notifications for Resolv.'}
                 </p>
               </div>
               {perm === 'default' && (
@@ -632,7 +632,7 @@ export function Settings({
                     theme: 'app',
                     label: 'Test alarm',
                     title: 'Test alarm',
-                    body: 'This is how your Stride reminder looks and sounds.',
+                    body: 'This is how your Resolv reminder looks and sounds.',
                   })
                 }
               >
@@ -641,7 +641,7 @@ export function Settings({
             </div>
 
             <p className="muted small-note">
-              Alarms ring while Stride is open in a browser tab. Keep this tab open at your reminder
+              Alarms ring while Resolv is open in a browser tab. Keep this tab open at your reminder
               time. Times use your device&apos;s clock.
             </p>
           </section>
@@ -752,7 +752,7 @@ export function Settings({
             {confirmDelete && (
               <div className="danger-confirm" role="alertdialog" aria-label="Confirm account deletion">
                 <p>
-                  Are you sure? All of your Stride data will be removed from the cloud right away.
+                  Are you sure? All of your Resolv data will be removed from the cloud right away.
                 </p>
                 <div className="danger-actions">
                   <button

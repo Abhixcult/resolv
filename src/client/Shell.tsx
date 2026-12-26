@@ -1,3 +1,4 @@
+import { ResolvLogo } from './ResolvLogo'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   DEFAULT_PREFS,
@@ -208,17 +209,17 @@ export function Shell({
   // Each screen gets its own browser tab title.
   useEffect(() => {
     if (!data) return
-    let title = 'Stride — Year Resolution Planner'
-    if (route === '/') title = 'Today · Stride'
-    else if (route === '/awards') title = 'Achievements · Stride'
-    else if (route === '/settings') title = 'Settings · Stride'
+    let title = 'Resolv — Plan your year around what truly matters'
+    if (route === '/') title = 'Today · Resolv'
+    else if (route === '/awards') title = 'Achievements · Resolv'
+    else if (route === '/settings') title = 'Settings · Resolv'
     else if (route.startsWith('/c/')) {
       const category = data.categories.find((item) => item.id === route.slice(3))
-      title = category ? `${category.name} · Stride` : 'Area not found · Stride'
+      title = category ? `${category.name} · Resolv` : 'Area not found · Resolv'
     } else if (route.startsWith('/complete/')) {
       const resolution = data.resolutions.find((item) => item.id === route.slice(10))
-      title = resolution ? `${resolution.title} · Complete · Stride` : 'Resolution not found · Stride'
-    } else title = 'Page not found · Stride'
+      title = resolution ? `${resolution.title} · Complete · Resolv` : 'Resolution not found · Resolv'
+    } else title = 'Page not found · Resolv'
     document.title = title
   }, [route, data])
 
@@ -359,7 +360,7 @@ export function Shell({
         theme,
         ...awards,
       })
-      notifyAwards(awards, theme, category?.name ?? 'Stride')
+      notifyAwards(awards, theme, category?.name ?? 'Resolv')
       return
     }
 
@@ -374,7 +375,7 @@ export function Shell({
         theme,
         ...awards,
       })
-      notifyAwards(awards, theme, category?.name ?? 'Stride')
+      notifyAwards(awards, theme, category?.name ?? 'Resolv')
       return
     }
 
@@ -399,7 +400,7 @@ export function Shell({
       theme,
       ...awards,
     })
-    notifyAwards(awards, theme, category?.name ?? 'Stride')
+    notifyAwards(awards, theme, category?.name ?? 'Resolv')
   }
 
   const actions: Actions = {
@@ -502,7 +503,7 @@ export function Shell({
           theme,
           ...awards,
         })
-        notifyAwards(awards, theme, category?.name ?? 'Stride')
+        notifyAwards(awards, theme, category?.name ?? 'Resolv')
       }
     },
     async addStep(resolutionId: string, draft: StepDraft) {
@@ -591,7 +592,7 @@ export function Shell({
       const next = sample ?? { theme: 'app' as const }
       fireAlarm(
         next.title ?? 'Test alarm',
-        next.body ?? 'This is how your Stride reminder looks and sounds.',
+        next.body ?? 'This is how your Resolv reminder looks and sounds.',
         next.theme,
         next.label ?? 'Test alarm',
       )
@@ -633,7 +634,7 @@ export function Shell({
       } else {
         const color =
           APP_THEME_META.find((item) => item.id === data?.prefs.appTheme)?.swatch[1] ?? '#b4532a'
-        showNotification('Stride alerts are on', 'You will get your reminders here.', color)
+        showNotification('Resolv alerts are on', 'You will get your reminders here.', color)
       }
     }
   }
@@ -697,14 +698,11 @@ export function Shell({
       </div>
       <aside className="sidebar">
         <a className="side-brand" href="#/">
-          <span className="brand-seal" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 14l5-5 4 4 5-5" />
-              <path d="M5 20l5-5 4 4 5-5" opacity="0.6" />
-            </svg>
+          <span className="brand-seal resolv-brand-seal" aria-hidden="true">
+            <ResolvLogo size={40} variant="icon" />
           </span>
           <span className="side-brand-text">
-            <strong>Stride</strong>
+            <strong>Resolv</strong>
             <small>Year Planner {year}</small>
           </span>
         </a>
