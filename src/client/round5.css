@@ -1746,11 +1746,29 @@ html[data-color-mode='dark'] .modal,
 html[data-color-mode='dark'] .auth-card,
 html[data-color-mode='dark'] .boot-card,
 html[data-color-mode='dark'] .badge-card,
+html[data-color-mode='dark'] .badge-card.unlocked,
 html[data-color-mode='dark'] .not-found-card,
 html[data-color-mode='dark'] .banner-gallery {
   background: var(--card);
   border-color: var(--line);
   color: var(--ink);
+}
+
+html[data-color-mode='dark'] .badge-card.unlocked {
+  background: linear-gradient(140deg, #3a3520, #2f3340);
+  border-color: #5a4f2a;
+}
+
+html[data-color-mode='dark'] .badge-card-icon {
+  background: #3a3520;
+}
+
+html[data-color-mode='dark'] .badge-card.locked .badge-card-icon {
+  background: #2f3340;
+}
+
+html[data-color-mode='dark'] .badge-card-text > span {
+  color: var(--muted);
 }
 
 html[data-color-mode='dark'] .mini-empty,

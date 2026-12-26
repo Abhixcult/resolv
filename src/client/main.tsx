@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Session } from '../shared/types'
-import { request } from './api'
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth'
+import type { User } from '../shared/types'
+import { auth } from './firebase'
 import { initColorMode } from './colorMode'
 import { Shell } from './Shell'
 import { SignIn } from './SignIn'
@@ -10,25 +11,35 @@ import './round5.css'
 
 initColorMode()
 
-function App() {
-  const [session, setSession] = useState<Session | null>(null)
-  const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState('')
+function firebaseUserToUser(fu: FirebaseUser | null): User | null {
+  if (!fu) return null
+  return {
+    sub: fu.uid,
+    name: fu.displayName || undefined,
+    email: fu.email || undefined,
+    picture: fu.photoURL || undefined,
+  }
+}
 
-  const load = useCallback(async () => {
-    try {
-      setSession(await request<Session>('/api/session'))
-      setError('')
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load the app. Please try again.')
-    } finally {
-      setLoaded(true)
-    }
-  }, [])
+function App() {
+  const [user, setUser] = useState<User | null>(null)
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    void load()
-  }, [load])
+    const unsub = onAuthStateChanged(auth, (fu) => {
+      setUser(firebaseUserToUser(fu))
+      setLoaded(true)
+    })
+    return () => unsub()
+  }, [])
+
+  const onSignedIn = useCallback(() => {
+    // Auth state listener will update user automatically
+  }, [])
+
+  const onSignedOut = useCallback(() => {
+    // Auth state listener will update user automatically
+  }, [])
 
   if (!loaded)
     return (
@@ -37,35 +48,8 @@ function App() {
       </div>
     )
 
-  if (error)
-    return (
-      <div className="boot">
-        <div className="boot-card">
-          <p role="alert" className="error">
-            {error}
-          </p>
-          <button
-            className="primary"
-            onClick={() => {
-              setLoaded(false)
-              void load()
-            }}
-          >
-            Try again
-          </button>
-        </div>
-      </div>
-    )
-
-  if (!session) return null
-  if (!session.user) return <SignIn session={session} onSignedIn={load} />
-  return (
-    <Shell
-      session={session}
-      user={session.user}
-      onSignedOut={() => void load()}
-    />
-  )
+  if (!user) return <SignIn onSignedIn={onSignedIn} />
+  return <Shell user={user} onSignedOut={onSignedOut} />
 }
 
 createRoot(document.getElementById('root')!).render(<App />)

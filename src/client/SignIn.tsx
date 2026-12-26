@@ -1,114 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Session } from '../shared/types'
-import { request } from './api'
+import { useEffect, useState } from 'react'
+import { signInWithPopup } from 'firebase/auth'
+import { auth, googleProvider } from './firebase'
 import { ColorModeToggle } from './colorMode'
 
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize(config: {
-            client_id: string
-            callback: (response: { credential?: string }) => void
-          }): void
-          renderButton(parent: HTMLElement, options: Record<string, unknown>): void
-        }
-      }
-    }
-  }
-}
-
-let googleScript: Promise<void> | null = null
-
-function loadGoogleScript(): Promise<void> {
-  if (window.google?.accounts?.id) return Promise.resolve()
-  if (googleScript) return googleScript
-  googleScript = new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = 'https://accounts.google.com/gsi/client'
-    script.async = true
-    script.onload = () => resolve()
-    script.onerror = () => {
-      googleScript = null
-      reject(new Error('Could not load Google sign-in.'))
-    }
-    document.head.appendChild(script)
-  })
-  return googleScript
-}
-
-export function SignIn({
-  session,
-  onSignedIn,
-}: {
-  session: Session
-  onSignedIn: () => Promise<void>
-}) {
-  const slot = useRef<HTMLDivElement>(null)
+export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const clientId = session.googleClientId
 
-  async function finish(credential: string) {
+  useEffect(() => {
+    document.title = 'Sign in · Stride'
+  }, [])
+
+  async function handleSignIn() {
     setBusy(true)
     setError('')
     try {
-      await request('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential }),
-      })
-      await onSignedIn()
+      await signInWithPopup(auth, googleProvider)
+      onSignedIn()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not sign you in.')
       setBusy(false)
     }
   }
 
-  useEffect(() => {
-    document.title = 'Sign in · Stride'
-  }, [])
-
-  useEffect(() => {
-    if (!clientId || !slot.current) return
-    let cancelled = false
-    void (async () => {
-      try {
-        await loadGoogleScript()
-        if (cancelled || !slot.current || !window.google) return
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: (response) => {
-            if (!response.credential) {
-              setError('Google did not send a sign-in token. Please try again.')
-              return
-            }
-            void finish(response.credential)
-          },
-        })
-        window.google.accounts.id.renderButton(slot.current, {
-          theme: 'filled_black',
-          size: 'large',
-          shape: 'pill',
-          text: 'continue_with',
-          logo_alignment: 'center',
-          width: 320,
-        })
-      } catch {
-        if (!cancelled)
-          setError('Could not load Google sign-in. Check your connection and try again.')
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientId])
-
   return (
     <main className="auth" id="main-content" tabIndex={-1}>
-      <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault()
+          document.getElementById('main-content')?.focus()
+        }}
+      >
         Skip to main content
       </a>
       <div className="auth-mode-toggle">
@@ -133,39 +57,15 @@ export function SignIn({
           Track health, money, mind and more. Every check-in earns XP, builds
           streaks and unlocks badges.
         </p>
-        {clientId ? (
-          <>
-            <div className="google-slot" ref={slot} />
-            {busy && <p className="hint">Signing you in…</p>}
-            <p className="hint">Sign in with your Google account. No email link needed.</p>
-          </>
-        ) : (
-          <div className="setup">
-            <h2>Google sign-in needs one free key</h2>
-            <ol>
-              <li>
-                Open{' '}
-                <a
-                  href="https://console.cloud.google.com/apis/credentials"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Google Cloud Console → Credentials
-                </a>{' '}
-                (free).
-              </li>
-              <li>
-                Create an OAuth client ID of type <b>Web application</b>.
-              </li>
-              <li>Add this page's address as an Authorized JavaScript origin.</li>
-              <li>
-                Copy the Client ID and save it as the <code>GOOGLE_CLIENT_ID</code>{' '}
-                secret.
-              </li>
-            </ol>
-            <p className="hint">After the Client ID is saved, the Google button appears here.</p>
-          </div>
-        )}
+        <button
+          className="primary google-signin-btn"
+          onClick={handleSignIn}
+          disabled={busy}
+          style={{ width: '100%', marginTop: '1rem' }}
+        >
+          {busy ? 'Signing you in…' : 'Sign in with Google'}
+        </button>
+        <p className="hint">Sign in with your Google account. No email link needed.</p>
         {error && (
           <p role="alert" className="error">
             {error}

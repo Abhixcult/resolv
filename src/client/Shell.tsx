@@ -3,12 +3,29 @@ import {
   DEFAULT_PREFS,
   type Category,
   type Resolution,
-  type Session,
   type Step,
   type Theme,
   type User,
 } from '../shared/types'
-import { request } from './api'
+import {
+  loadAllData,
+  createResolution,
+  updateResolution,
+  deleteResolution,
+  completeResolution,
+  reopenResolution,
+  createStep,
+  updateStep,
+  setStepDone,
+  deleteStep,
+  logStep,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+  savePrefs,
+  deleteAccount,
+  ensureDefaultCategories,
+} from './firebase-data'
 import { ColorModeToggle } from './colorMode'
 import {
   APP_THEME_META,
@@ -123,11 +140,9 @@ const json = (method: string, body: unknown): RequestInit => ({
 })
 
 export function Shell({
-  session,
   user,
   onSignedOut,
 }: {
-  session: Session
   user: User
   onSignedOut: () => void
 }) {
@@ -176,13 +191,15 @@ export function Shell({
   const load = useCallback(async () => {
     setError('')
     try {
-      setData(await request<AppData>('/api/data'))
+      await ensureDefaultCategories(user)
+      const loaded = await loadAllData(user)
+      setData(loaded)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load your planner.')
     } finally {
       setLoaded(true)
     }
-  }, [])
+  }, [user])
 
   useEffect(() => {
     void load()
@@ -388,32 +405,34 @@ export function Shell({
   const actions: Actions = {
     async saveResolution(draft: ResolutionDraft, id?: string) {
       if (id) {
-        const result = await request<{ resolution: Resolution }>(
-          `/api/resolutions/${id}`,
-          json('PATCH', {
-            title: draft.title,
-            why: draft.why,
-            startDate: draft.startDate,
-            endDate: draft.endDate,
-            reminderTime: draft.reminderTime,
-          }),
-        )
+        const result = await updateResolution(user, id, {
+          title: draft.title,
+          why: draft.why,
+          startDate: draft.startDate,
+          endDate: draft.endDate,
+          reminderTime: draft.reminderTime,
+        })
         setData((previous) =>
           previous
             ? {
                 ...previous,
                 resolutions: previous.resolutions.map((item) =>
-                  item.id === id ? result.resolution : item,
+                  item.id === id ? result : item,
                 ),
               }
             : previous,
         )
         setToast('Resolution updated.')
       } else {
-        const result = await request<{ resolution: Resolution; steps: Step[] }>(
-          '/api/resolutions',
-          json('POST', draft),
-        )
+        const result = await createResolution(user, {
+          categoryId: draft.categoryId,
+          title: draft.title,
+          why: draft.why,
+          startDate: draft.startDate,
+          endDate: draft.endDate,
+          reminderTime: draft.reminderTime,
+          steps: draft.steps,
+        })
         setData((previous) =>
           previous
             ? {
@@ -431,7 +450,7 @@ export function Shell({
       }
     },
     async deleteResolution(id: string) {
-      await request(`/api/resolutions/${id}`, { method: 'DELETE' })
+      await deleteResolution(user, id)
       setData((previous) =>
         previous
           ? {
@@ -444,16 +463,13 @@ export function Shell({
       setToast('Resolution deleted.')
     },
     async reopenResolution(id: string) {
-      const result = await request<{ resolution: Resolution }>(
-        `/api/resolutions/${id}/complete`,
-        { method: 'DELETE' },
-      )
+      const result = await reopenResolution(user, id)
       setData((previous) =>
         previous
           ? {
               ...previous,
               resolutions: previous.resolutions.map((item) =>
-                item.id === id ? result.resolution : item,
+                item.id === id ? result : item,
               ),
             }
           : previous,
@@ -461,10 +477,7 @@ export function Shell({
       setToast('Resolution reopened. You can keep going.')
     },
     async completeResolution(id: string) {
-      const result = await request<{ resolution: Resolution; completedNow: boolean }>(
-        `/api/resolutions/${id}/complete`,
-        { method: 'POST' },
-      )
+      const result = await completeResolution(user, id)
       if (!data) return
       const before = statsOf(data)
       const next: AppData = {
@@ -493,71 +506,65 @@ export function Shell({
       }
     },
     async addStep(resolutionId: string, draft: StepDraft) {
-      const result = await request<{ step: Step }>(
-        `/api/resolutions/${resolutionId}/steps`,
-        json('POST', draft),
-      )
+      const result = await createStep(user, resolutionId, {
+        title: draft.title,
+        unit: draft.unit,
+        target: draft.target,
+      })
       setData((previous) =>
-        previous ? { ...previous, steps: [...previous.steps, result.step] } : previous,
+        previous ? { ...previous, steps: [...previous.steps, result] } : previous,
       )
       setToast('Step added.')
     },
     async setStepDone(stepId: string, done: boolean) {
-      const result = await request<StepResult>(`/api/steps/${stepId}`, json('PATCH', { done }))
+      const result = await setStepDone(user, stepId, done)
       commitStep(result)
     },
     async logStep(stepId: string, amount: number) {
-      const result = await request<StepResult>(`/api/steps/${stepId}/log`, json('POST', { amount }))
+      const result = await logStep(user, stepId, amount)
       commitStep(result)
     },
     async deleteStep(stepId: string) {
-      const result = await request<{
-        resolution: Resolution | null
-        completedNow: boolean
-      }>(`/api/steps/${stepId}`, { method: 'DELETE' })
+      await deleteStep(user, stepId)
       setData((previous) => {
         if (!previous) return previous
         return {
           ...previous,
           steps: previous.steps.filter((item) => item.id !== stepId),
-          resolutions: result.resolution
-            ? previous.resolutions.map((item) =>
-                item.id === result.resolution!.id ? result.resolution! : item,
-              )
-            : previous.resolutions,
         }
       })
       setToast('Step removed.')
     },
     async saveCategory(draft: CategoryDraft, id?: string) {
       if (id) {
-        const result = await request<{ category: Category }>(
-          `/api/categories/${id}`,
-          json('PATCH', draft),
-        )
+        const result = await updateCategory(user, id, draft)
         setData((previous) =>
           previous
             ? {
                 ...previous,
                 categories: previous.categories.map((item) =>
-                  item.id === id ? result.category : item,
+                  item.id === id ? result : item,
                 ),
               }
             : previous,
         )
         setToast('Area updated.')
       } else {
-        const result = await request<{ category: Category }>('/api/categories', json('POST', draft))
+        const result = await createCategory(user, {
+          name: draft.name,
+          theme: draft.theme,
+          banner: draft.banner,
+        })
         setData((previous) =>
           previous
-            ? { ...previous, categories: [...previous.categories, result.category] }
+            ? { ...previous, categories: [...previous.categories, result] }
             : previous,
         )
-        setToast(`${result.category.name} added with its own themed page.`)
+        setToast(`${result.name} added with its own themed page.`)
       }
     },
     async deleteCategory(id: string) {
-      await request(`/api/categories/${id}`, { method: 'DELETE' })
+      await deleteCategory(user, id)
       setData((previous) => {
         if (!previous) return previous
         const removed = new Set(
@@ -576,8 +583,8 @@ export function Shell({
       if (window.location.hash.startsWith('#/c/')) navigate('/')
     },
     async savePrefs(prefs) {
-      const result = await request<{ prefs: AppData['prefs'] }>('/api/prefs', json('PUT', prefs))
-      setData((previous) => (previous ? { ...previous, prefs: result.prefs } : previous))
+      const result = await savePrefs(user, prefs)
+      setData((previous) => (previous ? { ...previous, prefs: result } : previous))
       setToast('Settings saved.')
     },
     testAlarm(sample?: AlarmSample) {
@@ -590,14 +597,20 @@ export function Shell({
       )
     },
     async deleteAccount() {
-      await request('/api/account', { method: 'DELETE' })
+      await deleteAccount(user)
+      // Also delete Firebase Auth user
+      const { deleteUser } = await import('firebase/auth')
+      const { auth } = await import('./firebase')
+      if (auth.currentUser) await deleteUser(auth.currentUser)
       onSignedOut()
     },
   }
 
   async function signOut() {
     try {
-      await request('/api/auth/signout', { method: 'POST' })
+      const { signOut: firebaseSignOut } = await import('firebase/auth')
+      const { auth } = await import('./firebase')
+      await firebaseSignOut(auth)
     } catch {
       // Sign out locally even if the request fails.
     }
@@ -768,7 +781,7 @@ export function Shell({
           />
           <div className="side-user-text">
             <strong>{firstName}</strong>
-            <small>{session.mode === 'local' ? 'Preview mode' : 'Signed in'}</small>
+            <small>Signed in</small>
           </div>
           <button className="side-signout" onClick={() => void signOut()} title="Sign out">
             ↩
@@ -780,11 +793,7 @@ export function Shell({
         <div className="mobile-mode-bar">
           <ColorModeToggle />
         </div>
-        {session.mode === 'local' && (
-          <p className="notice">
-            Preview mode on this computer. Google sign-in turns on after you add your Google Client ID.
-          </p>
-        )}
+
 
         {route === '/' && (
           <Home

@@ -1,197 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stride — Year Resolution Planner</title>
-  <meta name="description" content="Stride is a free personal yearly resolution planner with gamification. Set goals, track steps, earn XP, build streaks, unlock badges." />
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <style>
-    :root {
-      --bg: #1e2230;
-      --card: #282c37;
-      --ink: #f3f5f9;
-      --muted: #b9c1d2;
-      --line: rgba(255,255,255,0.12);
-      --accent: #f97316;
-      --accent-2: #6366f1;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      background: linear-gradient(135deg, #2b303b 0%, #1e2230 100%);
-      color: var(--ink);
-      min-height: 100vh;
-      line-height: 1.6;
-    }
-    .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; }
-    .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.25rem; }
-    .brand-mark {
-      width: 32px; height: 32px; border-radius: 8px;
-      background: linear-gradient(135deg, var(--accent), #ea580c);
-      display: flex; align-items: center; justify-content: center;
-    }
-    .brand-mark svg { width: 18px; height: 18px; stroke: white; }
-    .hero { text-align: center; padding: 4rem 0 2rem; }
-    .hero h1 { font-size: 3rem; font-weight: 800; line-height: 1.1; margin-bottom: 1rem; }
-    .hero h1 .accent { color: var(--accent); font-style: italic; }
-    .hero p { color: var(--muted); font-size: 1.15rem; max-width: 600px; margin: 0 auto 2rem; }
-    .cta {
-      display: inline-block; padding: 0.85rem 2rem; border-radius: 999px;
-      background: linear-gradient(135deg, var(--accent), #ea580c);
-      color: white; font-weight: 700; text-decoration: none; font-size: 1.05rem;
-      box-shadow: 0 4px 14px rgba(249,115,22,0.35);
-      transition: transform 0.15s;
-    }
-    .cta:hover { transform: translateY(-2px); }
-    .section { padding: 3rem 0; }
-    .section h2 { font-size: 1.75rem; margin-bottom: 1.5rem; text-align: center; }
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
-    .feature {
-      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-      padding: 1.5rem; transition: transform 0.15s;
-    }
-    .feature:hover { transform: translateY(-3px); }
-    .feature h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
-    .feature p { color: var(--muted); font-size: 0.95rem; }
-    .feature .icon { font-size: 1.5rem; margin-bottom: 0.75rem; }
-    .screenshots { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-    .screenshot { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
-    .screenshot img { width: 100%; height: auto; display: block; }
-    .screenshot figcaption { padding: 0.75rem; color: var(--muted); font-size: 0.9rem; text-align: center; }
-    .howto { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 2rem; }
-    .howto ol { padding-left: 1.5rem; }
-    .howto li { margin-bottom: 0.75rem; color: var(--muted); }
-    .howto li strong { color: var(--ink); }
-    footer { text-align: center; padding: 2rem 0; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); margin-top: 2rem; }
-    footer a { color: var(--accent); text-decoration: none; }
-    @media (max-width: 640px) {
-      .hero h1 { font-size: 2.25rem; }
-      .screenshots { grid-template-columns: 1fr; }
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <div class="brand">
-        <span class="brand-mark">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 14l5-5 4 4 5-5" />
-            <path d="M5 20l5-5 4 4 5-5" opacity="0.6" />
-          </svg>
-        </span>
-        Stride
-      </div>
-      <a class="cta" href="https://stride-s3kxa3.freebuff.site" target="_blank" rel="noopener">Open App</a>
-    </header>
-
-    <section class="hero">
-      <h1>Set goals. <span class="accent">Level up.</span> Feel great.</h1>
-      <p>Track health, money, mind and more. Every check-in earns XP, builds streaks and unlocks badges. Free, cloud-hosted, sign in with Google.</p>
-      <a class="cta" href="https://stride-s3kxa3.freebuff.site" target="_blank" rel="noopener">Get Started</a>
-    </section>
-
-    <section class="section">
-      <h2>Features</h2>
-      <div class="features">
-        <div class="feature">
-          <div class="icon">🎯</div>
-          <h3>Any goal, any category</h3>
-          <p>Create areas like Education, Health, Fitness, Finance, Career, Mind, Creative, Social, or your own with a chosen theme and banner.</p>
-        </div>
-        <div class="feature">
-          <div class="icon">📊</div>
-          <h3>Resolutions and steps</h3>
-          <p>Break each resolution into steps. A step is either a check-off or a counted target (e.g., 3,000 pages). Completing every step completes the resolution.</p>
-        </div>
-        <div class="feature">
-          <div class="icon">🔥</div>
-          <h3>Streaks and XP levels</h3>
-          <p>Earn XP for finished steps and completed resolutions. Build daily streaks. Level up as you progress.</p>
-        </div>
-        <div class="feature">
-          <div class="icon">🏅</div>
-          <h3>Badges for real progress</h3>
-          <p>Unlock 12 achievements as you hit milestones. View them all on the Achievements page with progress rings.</p>
-        </div>
-        <div class="feature">
-          <div class="icon">🎉</div>
-          <h3>Celebration page</h3>
-          <p>Every completed resolution triggers a confetti celebration with XP bonus, level progress, days taken, and unlocked achievements.</p>
-        </div>
-        <div class="feature">
-          <div class="icon">⏰</div>
-          <h3>Alarms and reminders</h3>
-          <p>Set daily check-in times, per-resolution reminders, and browser alerts. Alarms ring while the app is open in a tab.</p>
-        </div>
-        <div class="feature">
-          <div class="icon">🌤️</div>
-          <h3>Weather and time of day</h3>
-          <p>Live clock, location-based weather (Open-Meteo, free, no key), and a hero scene that changes with the time of day.</p>
-        </div>
-        <div class="feature">
-          <div class="icon">🎨</div>
-          <h3>Animated scenes</h3>
-          <p>Each area has its own palette and animated SVG artwork. Pick from multiple banner styles for each area.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>Screenshots</h2>
-      <div class="screenshots">
-        <figure class="screenshot">
-          <img src="signin.png" alt="Sign-in page" />
-          <figcaption>Sign-in page (light mode)</figcaption>
-        </figure>
-        <figure class="screenshot">
-          <img src="signin-dark.png" alt="Sign-in page dark mode" />
-          <figcaption>Sign-in page (dark mode)</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>How to use</h2>
-      <div class="howto">
-        <ol>
-          <li><strong>Sign in</strong> with your Google account at the live app URL. No email link or code needed.</li>
-          <li><strong>Create areas</strong> for the parts of your life you want to improve (Education, Health, etc.). Each area gets its own page with animated artwork.</li>
-          <li><strong>Add resolutions</strong> inside each area. Give each one a title, why it matters, start and end dates, and break it into steps.</li>
-          <li><strong>Track progress</strong> by checking off steps or logging amounts (e.g., pages read). Earn XP and build streaks.</li>
-          <li><strong>Celebrate</strong> when a resolution is complete. View your achievements and stats on the Achievements page.</li>
-          <li><strong>Set alarms</strong> in Settings for daily check-ins and per-resolution reminders.</li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>Tech stack</h2>
-      <div class="features">
-        <div class="feature">
-          <h3>Frontend</h3>
-          <p>React 19, TypeScript, Vite, animated SVG scenes.</p>
-        </div>
-        <div class="feature">
-          <h3>Backend</h3>
-          <p>Cloudflare Workers (Hono), D1 database, Google Identity Services.</p>
-        </div>
-        <div class="feature">
-          <h3>Mobile</h3>
-          <p>Capacitor for Android APK. Built in GitHub Actions.</p>
-        </div>
-        <div class="feature">
-          <h3>Cost</h3>
-          <p>Free. Cloudflare free tier, Google sign-in free, Open-Meteo weather free.</p>
-        </div>
-      </div>
-    </section>
-
-    <footer>
-      <p>Stride is free and open source. <a href="https://github.com/Abhixcult/stride">View on GitHub</a> · <a href="https://stride-s3kxa3.freebuff.site">Live App</a></p>
-    </footer>
-  </div>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Stride is a year resolution planner. Set resolutions in any area, break them into steps, track progress and celebrate every win."
+    />
+    <meta name="theme-color" content="#f6f1e7" />
+    <link rel="icon" type="image/svg+xml" href="/stride/favicon.svg" />
+    <link rel="apple-touch-icon" href="/stride/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,600;1,9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <title>Stride — Year Resolution Planner</title>
+    <script type="module" crossorigin src="/stride/assets/index-COhbibqg.js"></script>
+    <link rel="stylesheet" crossorigin href="/stride/assets/index-DEtxjmU7.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
 </html>
