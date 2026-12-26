@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { signInWithPopup } from 'firebase/auth'
+import { Capacitor } from '@capacitor/core'
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
+import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'firebase/auth'
 import { auth, googleProvider } from './firebase'
 import { ColorModeToggle } from './colorMode'
 import { ResolvLogo } from './ResolvLogo'
@@ -27,7 +29,15 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(true)
     setError('')
     try {
-      await signInWithPopup(auth, googleProvider)
+      if (Capacitor.isNativePlatform()) {
+        const result = await FirebaseAuthentication.signInWithGoogle()
+        const idToken = result.credential?.idToken
+        if (!idToken) throw new Error('Could not complete Google sign-in on this device.')
+        const credential = GoogleAuthProvider.credential(idToken)
+        await signInWithCredential(auth, credential)
+      } else {
+        await signInWithPopup(auth, googleProvider)
+      }
       onSignedIn()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not sign you in.')

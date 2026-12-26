@@ -13,6 +13,10 @@ const config: CapacitorConfig = {
       backgroundColor: '#f6f1e7',
       showSpinner: false,
     },
+    FirebaseAuthentication: {
+      skipNativeAuth: false,
+      providers: ['google.com'],
+    },
   },
 }
 

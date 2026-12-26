@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core'
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
 import { ResolvLogo } from './ResolvLogo'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -609,6 +611,9 @@ export function Shell({
 
   async function signOut() {
     try {
+      if (Capacitor.isNativePlatform()) {
+        await FirebaseAuthentication.signOut()
+      }
       const { signOut: firebaseSignOut } = await import('firebase/auth')
       const { auth } = await import('./firebase')
       await firebaseSignOut(auth)
@@ -885,6 +890,45 @@ export function Shell({
           />
         )}
       </main>
+
+      {/* Floating bottom navigation dock for mobile & Android app */}
+      <nav className="mobile-dock" aria-label="Mobile navigation">
+        <a href="#/" className={`mobile-dock-item ${route === '/' ? 'active' : ''}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 11.5 12 4l8 7.5" />
+            <path d="M6 10v9h12v-9" />
+            <path d="M10 19v-5h4v5" />
+          </svg>
+          <span>Today</span>
+        </a>
+        <button
+          type="button"
+          className="mobile-dock-item mobile-dock-add"
+          onClick={() => setGoalModal(true)}
+          aria-label="Add a resolution for this year"
+        >
+          <span className="mobile-dock-add-circle" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span>Add</span>
+        </button>
+        <a href="#/awards" className={`mobile-dock-item ${route === '/awards' ? 'active' : ''}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="9" r="5.5" />
+            <path d="M8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5" />
+          </svg>
+          <span>Awards</span>
+        </a>
+        <a href="#/settings" className={`mobile-dock-item ${route === '/settings' ? 'active' : ''}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+          <span>Settings</span>
+        </a>
+      </nav>
 
       {showTop && (
         <button
