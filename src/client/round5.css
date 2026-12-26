@@ -1667,16 +1667,16 @@
 /* Dark mode across the whole app (overrides [data-app-theme] light vars too) */
 html[data-color-mode='dark'],
 html[data-color-mode='dark'] [data-app-theme] {
-  --bg: #22262f;
-  --card: #2c313d;
-  --cream: #363c49;
-  --ink: #f6f7fa;
-  --muted: #c2c8d6;
-  --line: rgba(255, 255, 255, 0.16);
-  --shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.45);
-  --shadow-soft: 0 6px 14px -10px rgba(0, 0, 0, 0.35);
-  --glow-a: rgba(115, 85, 173, 0.06);
-  --glow-b: rgba(46, 115, 179, 0.05);
+  --bg: #2b303b;
+  --card: #353b48;
+  --cream: #3f4654;
+  --ink: #f3f5f9;
+  --muted: #b9c1d2;
+  --line: rgba(255, 255, 255, 0.18);
+  --shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.5);
+  --shadow-soft: 0 8px 18px -12px rgba(0, 0, 0, 0.4);
+  --glow-a: rgba(115, 85, 173, 0.04);
+  --glow-b: rgba(46, 115, 179, 0.03);
 }
 
 html[data-color-mode='dark'] body,
@@ -1892,8 +1892,9 @@ html[data-color-mode='dark'] .cat-glow.g1 { opacity: 0.18; }
 }
 
 html[data-color-mode='dark'] .auth-card {
-  background: rgba(34, 38, 48, 0.92);
+  background: rgba(53, 59, 72, 0.94);
   border-color: var(--line);
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.7);
 }
 
 html[data-color-mode='dark'] .setup {
