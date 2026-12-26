@@ -1923,3 +1923,501 @@ html[data-color-mode='dark'] .setup {
 html[data-color-mode='dark'] .auth-features {
   border-top-color: var(--line);
 }
+
+/* ------------------------------------------------------------------ */
+/*  Dark mode complete contrast & surface polish (web + app)           */
+/* ------------------------------------------------------------------ */
+
+/* Derive dark-safe accent & area tone tokens so every themed surface,
+   badge, chip, banner, and label keeps high contrast in dark mode. */
+html[data-color-mode='dark'],
+html[data-color-mode='dark'] [data-app-theme] {
+  --accent-light: color-mix(in srgb, var(--accent, #b4532a) 22%, var(--card));
+  --accent-soft: color-mix(in srgb, var(--accent, #b4532a) 34%, var(--card));
+  --accent-deep: color-mix(in srgb, var(--accent, #b4532a) 34%, #ffffff);
+}
+
+html[data-color-mode='dark'] [data-theme] {
+  --tone-light: color-mix(in srgb, var(--tone, #5f7086) 20%, var(--card));
+  --tone-soft: color-mix(in srgb, var(--tone, #5f7086) 32%, var(--card));
+  --tone-deep: color-mix(in srgb, var(--tone, #5f7086) 42%, #ffffff);
+}
+
+html[data-color-mode='dark'] ::selection {
+  background: color-mix(in srgb, var(--accent, #b4532a) 55%, #1e222b);
+  color: #fff;
+}
+
+/* Mobile drawer sidebar */
+@media (max-width: 900px) {
+  html[data-color-mode='dark'] .sidebar {
+    background: rgba(30, 34, 43, 0.96);
+  }
+}
+
+html[data-color-mode='dark'] .side-link.active {
+  background: var(--accent-light);
+  color: var(--accent-deep);
+}
+
+html[data-color-mode='dark'] .side-label button {
+  background: var(--cream);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .side-signout:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* Subtle ambient blobs in dark mode */
+html[data-color-mode='dark'] .ambient span {
+  opacity: 0.14;
+}
+
+/* Home stat tiles */
+html[data-color-mode='dark'] .tile-text span,
+html[data-color-mode='dark'] .tile-text small {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .tile-art {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Progress bars & tracks */
+html[data-color-mode='dark'] .bar,
+html[data-color-mode='dark'] .time-meter,
+html[data-color-mode='dark'] .step-bar,
+html[data-color-mode='dark'] .level-dress-bar,
+html[data-color-mode='dark'] .area-bar {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html[data-color-mode='dark'] .ring-percent {
+  color: var(--tone-deep, var(--ink));
+}
+
+/* Home achievements mini-cards */
+html[data-color-mode='dark'] .badge-mini {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .badge-mini:hover {
+  background: color-mix(in srgb, var(--accent) 18%, var(--cream));
+}
+
+html[data-color-mode='dark'] .badge-mini small {
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .badge-mini.locked {
+  opacity: 0.62;
+  filter: grayscale(0.65);
+}
+
+html[data-color-mode='dark'] .badge-mini.locked small {
+  color: var(--muted);
+}
+
+/* Up next & empty states */
+html[data-color-mode='dark'] .mini-empty {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .upnext-list li:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-color-mode='dark'] .upnext-mark {
+  background: var(--tone-light);
+  color: var(--tone-deep);
+}
+
+/* Area cards & category banner */
+html[data-color-mode='dark'] .area-card,
+html[data-color-mode='dark'] .manage-area {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tone-light) 78%, var(--accent-light)) 0%,
+    color-mix(in srgb, var(--tone-soft) 70%, var(--accent-soft)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--tone) 34%, var(--line));
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .area-text strong,
+html[data-color-mode='dark'] .manage-area h3,
+html[data-color-mode='dark'] .manage-area-text strong {
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .area-text small,
+html[data-color-mode='dark'] .manage-area-text small {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .area-blob {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-color-mode='dark'] .area-blob.b2 {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+html[data-color-mode='dark'] .area-badge,
+html[data-color-mode='dark'] .manage-area-mark {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .area-art,
+html[data-color-mode='dark'] .manage-area-art {
+  background: rgba(255, 255, 255, 0.88);
+}
+
+html[data-color-mode='dark'] .back-btn {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .back-btn:hover {
+  background: var(--accent-light);
+  color: var(--accent-deep);
+}
+
+html[data-color-mode='dark'] .cat-banner {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--tone-light) 78%, var(--accent-light)) 0%,
+    color-mix(in srgb, var(--tone-soft) 66%, var(--accent-soft)) 56%,
+    var(--card) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--line));
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .cat-banner h1,
+html[data-color-mode='dark'] .cat-stats strong {
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .cat-tagline,
+html[data-color-mode='dark'] .cat-stats span {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .cat-banner::before {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-color-mode='dark'] .cat-banner .ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .cat-banner .ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+/* Resolution cards & steps */
+html[data-color-mode='dark'] .res-status {
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .res-chip {
+  background: var(--tone-light);
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .quick {
+  background: var(--tone-soft);
+  border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent);
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .quick:hover {
+  background: color-mix(in srgb, var(--tone) 46%, var(--card));
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .check-btn,
+html[data-color-mode='dark'] .step-check {
+  background: #262b36;
+  border-color: color-mix(in srgb, var(--tone, #8f9ab0) 65%, rgba(255, 255, 255, 0.25));
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .step-check.done,
+html[data-color-mode='dark'] .check-btn.done {
+  background: var(--tone);
+  border-color: var(--tone);
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .add-step input {
+  background: #262b36;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .done-strip {
+  background: rgba(35, 141, 124, 0.2);
+  border-color: rgba(35, 141, 124, 0.4);
+  color: #9be8d6;
+}
+
+html[data-color-mode='dark'] .idea-chip {
+  background: var(--tone-light);
+  border-color: color-mix(in srgb, var(--tone) 45%, rgba(255, 255, 255, 0.16));
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .idea-chip:hover {
+  background: var(--tone-soft);
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .template-mark {
+  background: var(--tone-light);
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .template-target {
+  background: var(--tone-light);
+  color: var(--tone-deep);
+}
+
+/* Modals, forms, step editor */
+html[data-color-mode='dark'] .field > span {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .step-editor,
+html[data-color-mode='dark'] .res-form-tip {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .res-form-tip,
+html[data-color-mode='dark'] .step-editor .hint {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .field select:focus,
+html[data-color-mode='dark'] .field input:focus {
+  border-color: color-mix(in srgb, var(--accent) 65%, #fff);
+}
+
+html[data-color-mode='dark'] .chip-btn {
+  background: var(--cream);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .chip-btn:hover {
+  background: color-mix(in srgb, var(--accent) 22%, var(--cream));
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .add-goal-area.active {
+  background: var(--tone-soft);
+  border-color: var(--tone);
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .add-goal-kind.blank {
+  background: color-mix(in srgb, var(--tone-soft) 45%, var(--card));
+}
+
+html[data-color-mode='dark'] .theme-opt.active {
+  background: var(--tone-soft);
+  border-color: var(--tone);
+}
+
+html[data-color-mode='dark'] .theme-opt-mark {
+  background: var(--tone-soft);
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .theme-opt.active .theme-opt-mark {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .banner-opt-for {
+  color: var(--tone-deep);
+}
+
+/* Settings tabs, areas, notifications, alarms, danger zone */
+html[data-color-mode='dark'] .settings-tabs {
+  background: rgba(30, 34, 43, 0.85);
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .settings-tab {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .settings-tab:hover,
+html[data-color-mode='dark'] .settings-tab.active {
+  background: var(--accent-light);
+  color: var(--accent-deep);
+}
+
+html[data-color-mode='dark'] .manage-area-actions .ghost,
+html[data-color-mode='dark'] .alarm-list li .ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .manage-area-actions .ghost:hover,
+html[data-color-mode='dark'] .alarm-list li .ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .banner-style-opt {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .banner-style-opt.active {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .banner-style-opt.active strong {
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .banner-style-opt.active small {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .reminder-type-icon {
+  background: var(--accent-light);
+  color: var(--accent-deep);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+html[data-color-mode='dark'] .switch {
+  background: #525a6c;
+}
+
+html[data-color-mode='dark'] .switch span {
+  background: #f3f5f9;
+}
+
+html[data-color-mode='dark'] .danger-zone {
+  border-color: rgba(255, 138, 128, 0.3);
+}
+
+html[data-color-mode='dark'] .danger-zone h2 {
+  color: #ff9a91;
+}
+
+html[data-color-mode='dark'] .danger-text,
+html[data-color-mode='dark'] .ghost.danger-text,
+html[data-color-mode='dark'] .manage-area-actions .ghost.danger-text {
+  color: #ff8a80;
+  border-color: rgba(255, 138, 128, 0.38);
+}
+
+html[data-color-mode='dark'] .danger-text:hover,
+html[data-color-mode='dark'] .ghost.danger-text:hover,
+html[data-color-mode='dark'] .manage-area-actions .ghost.danger-text:hover {
+  background: rgba(235, 87, 87, 0.2);
+  border-color: rgba(255, 138, 128, 0.6);
+  color: #ffc2bc;
+}
+
+html[data-color-mode='dark'] .danger-confirm,
+html[data-color-mode='dark'] .error {
+  background: rgba(235, 87, 87, 0.16);
+  border-color: rgba(255, 138, 128, 0.38);
+  color: #ffc2bc;
+}
+
+/* Avatars */
+html[data-color-mode='dark'] .avatar,
+html[data-color-mode='dark'] .avatar-img,
+html[data-color-mode='dark'] .avatar-emoji,
+html[data-color-mode='dark'] .avatar-art,
+html[data-color-mode='dark'] .avatar-choice {
+  background: var(--cream);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .avatar-choice:hover,
+html[data-color-mode='dark'] .avatar-choice.active {
+  background: var(--accent-light);
+  border-color: var(--accent);
+}
+
+/* Celebration, completion, and alarm popups */
+html[data-color-mode='dark'] .complete-card,
+html[data-color-mode='dark'] .cheer-card,
+html[data-color-mode='dark'] .alarm {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .complete-stat {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .complete-stat:hover {
+  background: var(--accent-light);
+}
+
+html[data-color-mode='dark'] .complete-badge {
+  background: var(--tone-light);
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .cheer-title,
+html[data-color-mode='dark'] .alarm strong,
+html[data-color-mode='dark'] .alarm p,
+html[data-color-mode='dark'] .cheer-dismiss:hover {
+  color: var(--tone-deep, var(--ink));
+}
+
+html[data-color-mode='dark'] .cheer-pill {
+  background: #3a3520;
+  color: #f7de9c;
+}
+
+html[data-color-mode='dark'] .cheer-pill.level {
+  background: #362e4d;
+  border-color: #6b569e;
+  color: #e2d5ff;
+}
+
+html[data-color-mode='dark'] .alarm-icon {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--tone-deep);
+}
+
+html[data-color-mode='dark'] .settings-row,
+html[data-color-mode='dark'] .inline-form input {
+  background: #262b36;
+  border-color: var(--line);
+  color: var(--ink);
+}
