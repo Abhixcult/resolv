@@ -2,11 +2,10 @@
   <defs>
     <mask id="m">
       <rect width="100" height="100" fill="white" />
-      <path d="M26 88 C36 81 52 75 50 64 C48 55 32 52 38 43 C41 38 47 36 51 35" stroke="black" stroke-width="11.5" stroke-linecap="round" fill="none" />
-      <path d="M18 88 Q38 82 48 88 Z" fill="black" />
-      <circle cx="52" cy="34.5" r="8.2" fill="black" />
+      <path d="M30 88 C42 79 52 70 49 60 C46.5 51 35 47 41 39.5 C44 36 48 34.8 52 34.5" stroke="black" stroke-width="10.8" stroke-linecap="round" fill="none" />
+      <circle cx="52" cy="34.5" r="7.8" fill="black" />
     </mask>
   </defs>
   <rect width="100" height="100" rx="24" fill="#b4532a" />
-  <path d="M20 14 H52 C69 14 79 23 79 36 C79 47 71 54 61 56 C67 60 72 68 82 86 H61 C54 73 49 65 44 61 H38 V86 H20 Z" fill="#fffdf8" mask="url(#m)" />
+  <path d="M20 14 H53 C70 14 80 23.5 80 36.5 C80 47.5 72 54.5 61 57 C68 62 74 71 82 86 H61 C54 72 48 63 41 61 H37 C36 69 36 77 36 86 H20 Z" fill="#fffdf8" mask="url(#m)" />
 </svg>

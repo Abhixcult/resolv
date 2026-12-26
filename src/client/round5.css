@@ -2556,17 +2556,17 @@ html[data-color-mode='dark'] .resolv-auth-card {
 }
 
 .resolv-path-flow {
-  stroke-dasharray: 28 110;
-  stroke-dashoffset: 138;
+  stroke-dasharray: 26 100;
+  stroke-dashoffset: 26;
   opacity: 0.92;
-  animation: resolv-flow 2.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: resolv-flow 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes resolv-flow {
-  0% { stroke-dashoffset: 138; opacity: 0; }
-  18% { opacity: 0.92; }
+  0% { stroke-dashoffset: 26; opacity: 0; }
+  10% { opacity: 0.92; }
   78% { opacity: 0.92; }
-  100% { stroke-dashoffset: 0; opacity: 0; }
+  82%, 100% { stroke-dashoffset: -100; opacity: 0; }
 }
 
 .resolv-milestone-halo {
@@ -2690,29 +2690,11 @@ html[data-color-mode='dark'] .resolv-google-btn {
   filter: drop-shadow(0 0 4px rgba(255, 224, 158, 0.9));
 }
 
-.resolv-mote {
-  transform-box: fill-box;
-  transform-origin: center;
-  opacity: 0;
-  animation: resolv-mote-rise 2.8s ease-out infinite;
-}
-
-.resolv-mote.m1 { animation-delay: 1.9s; }
-.resolv-mote.m2 { animation-delay: 2.15s; }
-
-@keyframes resolv-mote-rise {
-  0% { opacity: 0; transform: translateY(4px) scale(0.5); }
-  25% { opacity: 0.95; transform: translateY(-2px) scale(1.1); }
-  65% { opacity: 0.35; transform: translateY(-10px) scale(0.7); }
-  100% { opacity: 0; transform: translateY(-14px) scale(0.3); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .resolv-glow-ring,
   .resolv-path-flow,
   .resolv-milestone-halo,
   .resolv-milestone-dot,
-  .resolv-mote,
   .resolv-dots span {
     animation: none;
   }

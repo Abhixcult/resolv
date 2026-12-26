@@ -3,7 +3,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Resolv adaptive launcher foreground: cream R with terracotta winding path & milestone dot -->
+    <!-- Resolv adaptive launcher foreground: smooth cream R with terracotta S-path & summit dot -->
     <group
         android:translateX="18"
         android:translateY="18"
@@ -11,17 +11,14 @@
         android:scaleY="0.72">
         <path
             android:fillColor="#FFFDF8"
-            android:pathData="M20,14 H52 C69,14 79,23 79,36 C79,47 71,54 61,56 C67,60 72,68 82,86 H61 C54,73 49,65 44,61 H38 V86 H20 Z" />
+            android:pathData="M20,14 H53 C70,14 80,23.5 80,36.5 C80,47.5 72,54.5 61,57 C68,62 74,71 82,86 H61 C54,72 48,63 41,61 H37 C36,69 36,77 36,86 H20 Z" />
         <path
-            android:pathData="M26,88 C36,81 52,75 50,64 C48,55 32,52 38,43 C41,38 47,36 51,35"
+            android:pathData="M30,88 C42,79 52,70 49,60 C46.5,51 35,47 41,39.5 C44,36 48,34.8 52,34.5"
             android:strokeColor="#B4532A"
-            android:strokeWidth="11.5"
+            android:strokeWidth="10.8"
             android:strokeLineCap="round" />
         <path
             android:fillColor="#B4532A"
-            android:pathData="M18,88 Q38,82 48,88 Z" />
-        <path
-            android:fillColor="#B4532A"
-            android:pathData="M52,26.3 A8.2,8.2 0 1,0 52,42.7 A8.2,8.2 0 1,0 52,26.3 Z" />
+            android:pathData="M52,26.7 A7.8,7.8 0 1,0 52,42.3 A7.8,7.8 0 1,0 52,26.7 Z" />
     </group>
 </vector>
