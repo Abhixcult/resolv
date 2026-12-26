@@ -1,0 +1,780 @@
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import type { AppTheme, BannerId, BannerStyle, Category, Prefs, Theme, User } from '../shared/types'
+import { APP_THEME_META, BANNER_TEMPLATES, THEME_META } from './game'
+import { AVATAR_PRESETS, AvatarArt, isImageAvatar, ProfileAvatar, ThemeMark, ThemeScene } from './illustrations'
+import type { Actions, AppData } from './store'
+
+type Tab = 'profile' | 'look' | 'areas' | 'alerts' | 'alarms' | 'account'
+
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'look', label: 'Appearance' },
+  { id: 'areas', label: 'Areas' },
+  { id: 'alerts', label: 'Notifications' },
+  { id: 'alarms', label: 'Alarms' },
+  { id: 'account', label: 'Account' },
+]
+
+function loadPhoto(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve(image)
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('Could not read that image. Try another photo.'))
+    }
+    image.src = url
+  })
+}
+
+/** Crops a photo to a centred square and shrinks it so it saves quickly. */
+async function squarePhoto(file: File): Promise<string> {
+  const image = await loadPhoto(file)
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Could not prepare that photo.')
+  const side = Math.min(image.naturalWidth, image.naturalHeight)
+  context.drawImage(
+    image,
+    (image.naturalWidth - side) / 2,
+    (image.naturalHeight - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    size,
+    size,
+  )
+  return canvas.toDataURL('image/jpeg', 0.86)
+}
+
+const BANNER_STYLE_META: Array<{ id: BannerStyle; label: string; hint: string }> = [
+  { id: 'themed', label: 'Themed banner', hint: 'A full banner in the theme colour with a bell and a clear message.' },
+  { id: 'compact', label: 'Compact banner', hint: 'A slim, quiet banner that takes less space.' },
+  { id: 'off', label: 'No in-app banner', hint: 'Only browser alerts and the alarm sound. No card in the app.' },
+]
+
+function bannerLabel(banner: BannerId, theme: Theme): string {
+  if (banner === 'theme') return `${THEME_META[theme].label} art`
+  return BANNER_TEMPLATES.find((item) => item.id === banner)?.label ?? 'Theme art'
+}
+
+export function Settings({
+  data,
+  user,
+  actions,
+  perm,
+  onEnableAlerts,
+  onSignOut,
+  onNewCategory,
+  onEditCategory,
+}: {
+  data: AppData
+  user: User
+  actions: Actions
+  perm: 'granted' | 'denied' | 'default' | 'unsupported'
+  onEnableAlerts: () => void
+  onSignOut: () => void
+  onNewCategory: () => void
+  onEditCategory: (category: Category) => void
+}) {
+  const [tab, setTab] = useState<Tab>('profile')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [profileName, setProfileName] = useState(data.prefs.displayName)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [deleting, setDeleting] = useState(false)
+  const prefs = data.prefs
+  const displayName = prefs.displayName || user.name || user.email || 'friend'
+
+  useEffect(() => {
+    setProfileName(data.prefs.displayName)
+  }, [data.prefs.displayName])
+
+  async function save(patch: Partial<Prefs>) {
+    setSaving(true)
+    setError('')
+    try {
+      await actions.savePrefs({ ...prefs, ...patch })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save your settings.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function saveName(event: FormEvent) {
+    event.preventDefault()
+    await save({ displayName: profileName.trim() })
+  }
+
+  async function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setError('Choose an image file, like a JPG, PNG or WebP photo.')
+      return
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setError('Pick a photo under 8 MB.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      const photo = await squarePhoto(file)
+      await actions.savePrefs({ ...prefs, avatar: photo })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that photo.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeCategory(category: Category) {
+    if (
+      !window.confirm(
+        `Delete the area "${category.name}" and all of its resolutions? This cannot be undone.`,
+      )
+    )
+      return
+    setError('')
+    try {
+      await actions.deleteCategory(category.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete the area.')
+    }
+  }
+
+  async function deleteAccount() {
+    setDeleting(true)
+    setError('')
+    try {
+      await actions.deleteAccount()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete your account.')
+      setDeleting(false)
+    }
+  }
+
+  const withReminders = data.resolutions
+    .filter((resolution) => resolution.reminderTime)
+    .sort((a, b) => (a.reminderTime ?? '').localeCompare(b.reminderTime ?? ''))
+
+  const previewBanner = (
+    <div className="alarm alarm-preview" data-theme="app" aria-hidden="true">
+      <span className="alarm-icon">
+        <span className="alarm-bell">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 15V10a6 6 0 0 0-12 0v5l-1.5 2.5h15Z" />
+            <path d="M10 20a2 2 0 0 0 4 0" />
+          </svg>
+        </span>
+      </span>
+      <div>
+        <span className="alarm-label">Daily check-in</span>
+        <strong>Time to move one step</strong>
+        <p>This banner follows your app theme colour.</p>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="page settings-page">
+      <div className="page-head">
+        <span className="eyebrow">Your account</span>
+        <h1>Settings</h1>
+        <p>Your profile, theme, areas, reminders and alarms all live here.</p>
+      </div>
+
+      <div className="settings-tabs" role="tablist" aria-label="Settings sections">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            role="tab"
+            aria-selected={tab === item.id}
+            className={`settings-tab ${tab === item.id ? 'active' : ''}`}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <p role="alert" className="error settings-error">
+          {error}
+        </p>
+      )}
+
+      {tab === 'profile' && (
+        <>
+          <section className="card settings-card">
+            <div className="setting-row column">
+              <div className="profile-preview">
+                <ProfileAvatar
+                  picture={user.picture}
+                  avatar={prefs.avatar}
+                  name={displayName}
+                  size={78}
+                />
+                <div>
+                  <h2>{displayName}</h2>
+                  <p>{user.email || 'Google account'}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="setting-row column">
+              <div>
+                <h2>Profile picture</h2>
+                <p>Use your Google photo, upload your own picture, or pick an animated avatar.</p>
+              </div>
+              <div className="avatar-picker">
+                <button
+                  type="button"
+                  className={`avatar-choice ${prefs.avatar === '' ? 'active' : ''}`}
+                  disabled={saving}
+                  onClick={() => void save({ avatar: '' })}
+                  title="Use my Google photo"
+                >
+                  {user.picture ? (
+                    <img src={user.picture} alt="" referrerPolicy="no-referrer" className="avatar-img" />
+                  ) : (
+                    <span className="avatar">{displayName.slice(0, 1).toUpperCase()}</span>
+                  )}
+                  <small>Google</small>
+                </button>
+                {AVATAR_PRESETS.map((item) => (
+                  <button
+                    type="button"
+                    key={item.emoji}
+                    className={`avatar-choice art ${prefs.avatar === item.emoji ? 'active' : ''}`}
+                    disabled={saving}
+                    aria-label={`Use the ${item.label} avatar`}
+                    title={item.label}
+                    aria-pressed={prefs.avatar === item.emoji}
+                    onClick={() => void save({ avatar: item.emoji })}
+                  >
+                    <AvatarArt emoji={item.emoji} />
+                  </button>
+                ))}
+              </div>
+              <div className="avatar-upload">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="visually-hidden"
+                  onChange={(event) => void uploadAvatar(event)}
+                />
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={saving}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  Upload a photo
+                </button>
+                <small className="hint">JPG, PNG or WebP. Stride crops it to a square.</small>
+              </div>
+              {isImageAvatar(prefs.avatar) && (
+                <small className="hint">Your own photo is on. Pick an avatar above to replace it.</small>
+              )}
+            </div>
+
+            <div className="setting-row column">
+              <div>
+                <h2>Display name</h2>
+                <p>This name appears on your greeting. Leave it empty to use your Google name.</p>
+              </div>
+              <form className="inline-form" onSubmit={saveName}>
+                <input
+                  maxLength={40}
+                  value={profileName}
+                  onChange={(event) => setProfileName(event.target.value)}
+                  placeholder={user.name || 'Your name'}
+                  aria-label="Display name"
+                />
+                <button type="submit" className="primary small" disabled={saving}>
+                  Save name
+                </button>
+              </form>
+            </div>
+          </section>
+        </>
+      )}
+
+      {tab === 'look' && (
+        <>
+          <section className="card settings-card">
+            <div className="setting-row column">
+              <div>
+                <h2>App theme</h2>
+                <p>
+                  Choose the colour and mood of Stride. It changes the background, buttons, the area
+                  banners and the colour of your daily check-in reminders.
+                </p>
+              </div>
+              <div className="app-theme-grid" role="radiogroup" aria-label="App theme">
+                {APP_THEME_META.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={prefs.appTheme === item.id}
+                    className={`app-theme-opt ${prefs.appTheme === item.id ? 'active' : ''}`}
+                    data-app-theme={item.id}
+                    disabled={saving}
+                    onClick={() => void save({ appTheme: item.id as AppTheme })}
+                  >
+                    <span className="app-theme-swatch" aria-hidden="true">
+                      {item.swatch.map((color) => (
+                        <i key={color} style={{ background: color }} />
+                      ))}
+                    </span>
+                    <span className="app-theme-text">
+                      <strong>{item.label}</strong>
+                      <small>{item.tagline}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="card settings-card theme-preview-card">
+            <div className="setting-row column">
+              <div>
+                <h2>Check-in banner preview</h2>
+                <p>
+                  Your app check-in reminders use the app theme. Area reminders use that area&apos;s
+                  own colour and icon.
+                </p>
+              </div>
+              {previewBanner}
+            </div>
+          </section>
+        </>
+      )}
+
+      {tab === 'areas' && (
+        <section className="card settings-card">
+          <div className="setting-row">
+            <div>
+              <h2>All areas</h2>
+              <p>
+                Every area lives here. Only the areas with a goal for this year show on Today. Rename
+                an area, change its colour theme or pick a new banner for each one.
+              </p>
+            </div>
+            <button className="primary" onClick={onNewCategory}>
+              + New area
+            </button>
+          </div>
+          <ul className="manage-areas">
+            {data.categories.map((category) => {
+              const meta = THEME_META[category.theme]
+              const count = data.resolutions.filter((item) => item.categoryId === category.id).length
+              return (
+                <li key={category.id} data-theme={category.theme} className="manage-area">
+                  <a className="manage-area-art" href={`#/c/${category.id}`} aria-hidden="true" tabIndex={-1}>
+                    <ThemeScene theme={category.theme} banner={category.banner} name={category.name} />
+                  </a>
+                  <div className="manage-area-text">
+                    <strong>
+                      <span className="manage-area-mark" aria-hidden="true">
+                        <ThemeMark theme={category.theme} size={15} />
+                      </span>
+                      {category.name}
+                    </strong>
+                    <small>
+                      {meta.label} theme · {bannerLabel(category.banner, category.theme)} ·{' '}
+                      {count} resolution{count === 1 ? '' : 's'}
+                    </small>
+                  </div>
+                  <div className="manage-area-actions">
+                    <button
+                      type="button"
+                      className="ghost small"
+                      title="Preview the reminder banner for this area"
+                      onClick={() =>
+                        actions.testAlarm({
+                          theme: category.theme,
+                          label: `${category.name} reminder`,
+                          title: `Time for ${category.name}`,
+                          body: `One small step today keeps ${category.name} moving.`,
+                        })
+                      }
+                    >
+                      Test banner
+                    </button>
+                    <button type="button" className="ghost small" onClick={() => onEditCategory(category)}>
+                      Edit
+                    </button>
+                    <a className="ghost small" href={`#/c/${category.id}`}>
+                      Open
+                    </a>
+                    <button
+                      type="button"
+                      className="ghost small danger-text"
+                      onClick={() => void removeCategory(category)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="muted small-note">
+            New areas can use any of 9 colour themes and 7 animated banners. Area reminders and
+            celebration screens always match the area colour.
+          </p>
+        </section>
+      )}
+
+      {tab === 'alerts' && (
+        <>
+          <section className="card settings-card">
+            <div className="setting-row">
+              <div>
+                <h2>Reminders</h2>
+                <p>Turn all alarms and nudges on or off.</p>
+              </div>
+              <button
+                role="switch"
+                aria-checked={prefs.notifications}
+                aria-label="Reminders on or off"
+                className={`switch ${prefs.notifications ? 'on' : ''}`}
+                disabled={saving}
+                onClick={() => void save({ notifications: !prefs.notifications })}
+              >
+                <span />
+              </button>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <h2>Notification banner</h2>
+                <p>
+                  Choose how in-app reminders look. Every banner uses the theme colour of its area.
+                  Check-in banners use your app theme colour.
+                </p>
+              </div>
+            </div>
+            <div className="banner-style-row" role="radiogroup" aria-label="Notification banner style">
+              {BANNER_STYLE_META.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={prefs.bannerStyle === item.id}
+                  className={`banner-style-opt ${prefs.bannerStyle === item.id ? 'active' : ''}`}
+                  disabled={saving}
+                  onClick={() => void save({ bannerStyle: item.id })}
+                >
+                  <strong>{item.label}</strong>
+                  <small>{item.hint}</small>
+                </button>
+              ))}
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <h2>What reminders do you want?</h2>
+                <p>Pick the kinds of nudges Stride sends you.</p>
+              </div>
+            </div>
+            <ul className="reminder-types">
+              {(
+                [
+                  { key: 'reminderDaily', label: 'Daily check-in', desc: 'One nudge each day to move a resolution forward.', icon: 'sun' },
+                  { key: 'reminderResolutions', label: 'Resolution alarms', desc: 'Reminders at the time set on each resolution.', icon: 'clock' },
+                  { key: 'reminderAchievements', label: 'Win alerts', desc: 'A browser alert when you unlock a badge or level up.', icon: 'trophy' },
+                ] as const
+              ).map((item) => (
+                <li key={item.key}>
+                  <span className="reminder-type-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                      {item.icon === 'sun' ? (
+                        <>
+                          <circle cx="12" cy="12" r="4" />
+                          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" />
+                        </>
+                      ) : item.icon === 'clock' ? (
+                        <>
+                          <circle cx="12" cy="13" r="7.5" />
+                          <path d="M12 9.5V13l2.4 1.6M5 4.5 2.8 6.6M19 4.5l2.2 2.1" />
+                        </>
+                      ) : (
+                        <>
+                          <circle cx="12" cy="9" r="5.5" />
+                          <path d="M8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5" />
+                        </>
+                      )}
+                    </svg>
+                  </span>
+                  <div className="reminder-type-text">
+                    <strong>{item.label}</strong>
+                    <small>{item.desc}</small>
+                  </div>
+                  <button
+                    role="switch"
+                    aria-checked={prefs[item.key]}
+                    aria-label={`${item.label} reminders`}
+                    className={`switch ${prefs[item.key] ? 'on' : ''}`}
+                    disabled={saving}
+                    onClick={() => void save({ [item.key]: !prefs[item.key] } as Pick<Prefs, typeof item.key>)}
+                  >
+                    <span />
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            <div className="setting-row">
+              <div>
+                <h2>Browser alerts</h2>
+                <p>
+                  {perm === 'granted'
+                    ? 'On. Reminders also show as system notifications in the reminder colour.'
+                    : perm === 'denied'
+                      ? 'Blocked by your browser. Allow notifications for this site in your browser settings.'
+                      : perm === 'unsupported'
+                        ? 'This browser does not support system alerts. In-app alarms still work.'
+                        : 'Turn on system notifications for Stride.'}
+                </p>
+              </div>
+              {perm === 'default' && (
+                <button className="primary" onClick={onEnableAlerts}>
+                  Turn on browser alerts
+                </button>
+              )}
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <h2>Preview a banner</h2>
+                <p>See how the check-in banner looks in your app theme.</p>
+              </div>
+              <button
+                className="ghost"
+                onClick={() =>
+                  actions.testAlarm({
+                    theme: 'app',
+                    label: 'Daily check-in',
+                    title: 'Daily check-in',
+                    body: `Pick one step and move it forward today, ${displayName.split(' ')[0] ?? 'friend'}.`,
+                  })
+                }
+              >
+                Show app banner
+              </button>
+            </div>
+          </section>
+        </>
+      )}
+
+      {tab === 'alarms' && (
+        <>
+          <section className="card settings-card">
+            <div className="setting-row">
+              <div>
+                <h2>Daily check-in alarm</h2>
+                <p>One nudge each day to move a resolution forward. Uses your app theme colour.</p>
+              </div>
+              <input
+                type="time"
+                className="time-input"
+                value={prefs.dailyTime}
+                disabled={saving}
+                aria-label="Daily check-in time"
+                onChange={(event) => void save({ dailyTime: event.target.value })}
+              />
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <h2>Alarm sound</h2>
+                <p>Play a short chime when a reminder rings.</p>
+              </div>
+              <button
+                role="switch"
+                aria-checked={prefs.alarmSound}
+                aria-label="Alarm sound on or off"
+                className={`switch ${prefs.alarmSound ? 'on' : ''}`}
+                disabled={saving}
+                onClick={() => void save({ alarmSound: !prefs.alarmSound })}
+              >
+                <span />
+              </button>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <h2>Test the alarm</h2>
+                <p>Check the sound, banner and notification before your real reminder.</p>
+              </div>
+              <button
+                className="ghost"
+                onClick={() =>
+                  actions.testAlarm({
+                    theme: 'app',
+                    label: 'Test alarm',
+                    title: 'Test alarm',
+                    body: 'This is how your Stride reminder looks and sounds.',
+                  })
+                }
+              >
+                Ring the test alarm
+              </button>
+            </div>
+
+            <p className="muted small-note">
+              Alarms ring while Stride is open in a browser tab. Keep this tab open at your reminder
+              time. Times use your device&apos;s clock.
+            </p>
+          </section>
+
+          <section className="card settings-card">
+            <div className="setting-row column">
+              <div>
+                <h2>Resolution alarms</h2>
+                <p>
+                  Each resolution can have its own daily reminder time and rings in its area colour.
+                  Edit a resolution to change its time.
+                </p>
+              </div>
+              {withReminders.length === 0 ? (
+                <p className="muted">No resolution alarms yet. Add a reminder time when you edit a resolution.</p>
+              ) : (
+                <ul className="alarm-list">
+                  {withReminders.map((resolution) => {
+                    const category = data.categories.find((item) => item.id === resolution.categoryId)
+                    return (
+                      <li key={resolution.id} data-theme={category?.theme ?? 'other'}>
+                        <span className="alarm-time">{resolution.reminderTime}</span>
+                        <span className="alarm-title">
+                          {resolution.title}
+                          {category && <small>{category.name}</small>}
+                        </span>
+                        {category && (
+                          <>
+                            <button
+                              type="button"
+                              className="ghost small"
+                              onClick={() =>
+                                actions.testAlarm({
+                                  theme: category.theme,
+                                  label: `${category.name} reminder`,
+                                  title: resolution.title,
+                                  body: 'Time to work on your resolution.',
+                                })
+                              }
+                            >
+                              Preview
+                            </button>
+                            <a className="ghost small" href={`#/c/${category.id}`}>
+                              Open
+                            </a>
+                          </>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          </section>
+        </>
+      )}
+
+      {tab === 'account' && (
+        <>
+          <section className="card settings-card">
+            <div className="setting-row">
+              <div className="account-row">
+                <ProfileAvatar
+                  picture={user.picture}
+                  avatar={prefs.avatar}
+                  name={displayName}
+                  size={52}
+                  className="big"
+                />
+                <div>
+                  <h2>{displayName}</h2>
+                  <p>{user.email || 'Google account'}</p>
+                </div>
+              </div>
+              <button className="ghost" onClick={onSignOut}>
+                Sign out
+              </button>
+            </div>
+            <div className="setting-row">
+              <div>
+                <h2>How XP works</h2>
+                <p>
+                  Finish a step for +20 XP. Partial progress on a counted step gives +5 XP. Complete
+                  a resolution for +100 XP.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="card settings-card danger-zone">
+            <div className="setting-row">
+              <div>
+                <h2>Delete account</h2>
+                <p>
+                  Delete your account and everything in it: areas, resolutions, steps, awards and
+                  settings. This cannot be undone.
+                </p>
+              </div>
+              {!confirmDelete && (
+                <button
+                  className="ghost danger-text"
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  Delete my account
+                </button>
+              )}
+            </div>
+            {confirmDelete && (
+              <div className="danger-confirm" role="alertdialog" aria-label="Confirm account deletion">
+                <p>
+                  Are you sure? All of your Stride data will be removed from the cloud right away.
+                </p>
+                <div className="danger-actions">
+                  <button
+                    className="danger-btn"
+                    disabled={deleting}
+                    onClick={() => void deleteAccount()}
+                  >
+                    {deleting ? 'Deleting…' : 'Yes, delete everything'}
+                  </button>
+                  <button
+                    className="ghost"
+                    disabled={deleting}
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Keep my account
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,591 @@
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import type { Category, User } from '../shared/types'
+import {
+  THEME_META,
+  dayOfYear,
+  daysInYear,
+  formatLongDate,
+  formatNumber,
+  greetingFor,
+  phaseFor,
+  resolutionStats,
+  type Badge,
+  type LevelInfo,
+  type Template,
+} from './game'
+import { HeroScene } from './HeroScene'
+import { BadgeArt, ThemeMark, ThemeScene } from './illustrations'
+import { Ring } from './Ring'
+import { loadWeather, type Weather, type WeatherIcon } from './weather'
+import type { Actions, AppData } from './store'
+import { navigate } from './store'
+
+function CalendarGlyph({ day }: { day: number }) {
+  return (
+    <svg className="widget-ico wi-cal" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="4.5" width="18" height="16.5" rx="3.2" fill="#fffdf8" stroke="#c8553d" strokeWidth="1.6" />
+      <path d="M3 7.7A3.2 3.2 0 0 1 6.2 4.5h11.6A3.2 3.2 0 0 1 21 7.7v2.6H3V7.7Z" fill="#e8654f" />
+      <line x1="8" y1="2.4" x2="8" y2="6.2" stroke="#8a3d1e" strokeWidth="2" strokeLinecap="round" />
+      <line x1="16" y1="2.4" x2="16" y2="6.2" stroke="#8a3d1e" strokeWidth="2" strokeLinecap="round" />
+      <text x="12" y="18.1" textAnchor="middle" fontSize="8.8" fontWeight="800" fontFamily="system-ui, sans-serif" fill="#2b2622">
+        {day}
+      </text>
+    </svg>
+  )
+}
+
+function ClockGlyph({ hour, minute }: { hour: number; minute: number }) {
+  const minAngle = minute * 6
+  const hourAngle = ((hour % 12) + minute / 60) * 30
+  return (
+    <svg className="widget-ico wi-clock" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" fill="#e8f4fc" stroke="#2e73b3" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="6.8" fill="#fffdf8" />
+      {/* subtle hour tick dots */}
+      <circle cx="12" cy="5.8" r="0.8" fill="#2e73b3" />
+      <circle cx="18.2" cy="12" r="0.8" fill="#2e73b3" />
+      <circle cx="12" cy="18.2" r="0.8" fill="#2e73b3" />
+      <circle cx="5.8" cy="12" r="0.8" fill="#2e73b3" />
+      {/* hour hand */}
+      <line
+        x1="12"
+        y1="12"
+        x2="12"
+        y2="8"
+        stroke="#1e4b78"
+        strokeWidth="2"
+        strokeLinecap="round"
+        transform={`rotate(${hourAngle} 12 12)`}
+      />
+      {/* minute hand */}
+      <line
+        x1="12"
+        y1="12"
+        x2="12"
+        y2="6.6"
+        stroke="#e8654f"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        transform={`rotate(${minAngle} 12 12)`}
+      />
+      <circle cx="12" cy="12" r="1.4" fill="#e8654f" />
+    </svg>
+  )
+}
+
+function WeatherGlyph({ icon, night = false }: { icon: WeatherIcon; night?: boolean }) {
+  if (night && (icon === 'sun' || icon === 'partly'))
+    return (
+      <svg className="widget-ico wi-moon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M19.2 14.5A7.6 7.6 0 0 1 9.5 4.8a6.8 6.8 0 1 0 9.7 9.7Z"
+          fill="#ffd970"
+          stroke="#c99322"
+          strokeWidth="1.3"
+          strokeLinejoin="round"
+        />
+        <circle cx="16.5" cy="7.2" r="1" fill="#fff6cf" opacity="0.9" />
+      </svg>
+    )
+  if (icon === 'sun')
+    return (
+      <svg className="widget-ico wi-sun" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <g className="wi-sun-rays" stroke="#f0a224" strokeWidth="1.9" strokeLinecap="round">
+          <path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7" />
+        </g>
+        <circle cx="12" cy="12" r="4.6" fill="#ffd44f" stroke="#e0921a" strokeWidth="1.4" />
+      </svg>
+    )
+  if (icon === 'partly')
+    return (
+      <svg className="widget-ico wi-partly" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <g className="wi-sun-rays-slow" style={{ transformOrigin: '9px 9px' }} stroke="#f0a224" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M9 2.6v1.8M2.6 9h1.8M4.5 4.5l1.2 1.2M13.5 4.5l-1.2 1.2" />
+        </g>
+        <circle cx="9" cy="9" r="3.6" fill="#ffd44f" stroke="#e0921a" strokeWidth="1.2" />
+        <path
+          d="M8.5 19.2h9a3.1 3.1 0 0 0 .4-6.2 4.6 4.6 0 0 0-8.8 1.1 2.6 2.6 0 0 0-.6 5.1Z"
+          fill="#f2f7fc"
+          stroke="#6d9cc4"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      </svg>
+    )
+  if (icon === 'storm')
+    return (
+      <svg className="widget-ico wi-storm" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M7 14.2h10.2a3.1 3.1 0 0 0 .4-6.2 4.6 4.6 0 0 0-8.8 1.1A2.5 2.5 0 0 0 7 14.2Z" fill="#a8b8c9" stroke="#4f657d" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M12.6 13.8l-2.2 4.2h2.6l-1.6 4" stroke="#f0a818" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    )
+  if (icon === 'rain')
+    return (
+      <svg className="widget-ico wi-rain" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M7 14.2h10.2a3.1 3.1 0 0 0 .4-6.2 4.6 4.6 0 0 0-8.8 1.1A2.5 2.5 0 0 0 7 14.2Z" fill="#dcebf7" stroke="#538bb8" strokeWidth="1.5" strokeLinejoin="round" />
+        <g stroke="#2d8cd6" strokeWidth="1.9" strokeLinecap="round">
+          <line className="wi-drop d1" x1="8.8" y1="16.4" x2="7.8" y2="19.4" />
+          <line className="wi-drop d2" x1="12.8" y1="16.8" x2="11.8" y2="19.8" />
+          <line className="wi-drop d3" x1="16.8" y1="16.2" x2="15.8" y2="19.2" />
+        </g>
+      </svg>
+    )
+  if (icon === 'snow')
+    return (
+      <svg className="widget-ico wi-snow" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M7 13.8h10.2a3.1 3.1 0 0 0 .4-6.2 4.6 4.6 0 0 0-8.8 1.1A2.5 2.5 0 0 0 7 13.8Z" fill="#eef5fc" stroke="#789ebd" strokeWidth="1.5" strokeLinejoin="round" />
+        <circle className="wi-flake d1" cx="9" cy="17.8" r="1.2" fill="#7cb8e8" />
+        <circle className="wi-flake d2" cx="13" cy="19.2" r="1.3" fill="#5da0d8" />
+        <circle className="wi-flake d3" cx="16.6" cy="17.4" r="1.1" fill="#7cb8e8" />
+      </svg>
+    )
+  return (
+    <svg className="widget-ico wi-cloud" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M6.8 17h10.6a3.3 3.3 0 0 0 .4-6.6 5 5 0 0 0-9.6 1.3A2.8 2.8 0 0 0 6.8 17Z" fill="#eaf1f7" stroke="#6f8da8" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M5.4 20.2h13.2" stroke="#8ea7bf" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+    </svg>
+  )
+}
+
+function useNow(): Date {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 20_000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
+
+function useWeather(): Weather | null {
+  const [weather, setWeather] = useState<Weather | null>(null)
+  useEffect(() => {
+    let live = true
+    void loadWeather().then((result) => {
+      if (live) setWeather(result)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+  return weather
+}
+
+function areaProgress(category: Category, data: AppData): { resolutions: number; percent: number } {
+  const resolutions = data.resolutions.filter((item) => item.categoryId === category.id)
+  if (resolutions.length === 0) return { resolutions: 0, percent: 0 }
+  const percents = resolutions.map((item) => resolutionStats(item, data.steps).percent)
+  return {
+    resolutions: resolutions.length,
+    percent: Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length),
+  }
+}
+
+export function Home({
+  user,
+  data,
+  xp,
+  level,
+  streak,
+  badges,
+  actions,
+  onNewResolution,
+  onNewCategory,
+  onPickResolution,
+}: {
+  user: User
+  data: AppData
+  xp: number
+  level: LevelInfo
+  streak: { current: number; best: number }
+  badges: Badge[]
+  actions: Actions
+  onNewResolution: (categoryId?: string, template?: Template | null) => void
+  onNewCategory: () => void
+  onPickResolution: () => void
+}) {
+  const now = useNow()
+  const weather = useWeather()
+  const hour = now.getHours()
+  const phaseParam = new URLSearchParams(window.location.search).get('phase')
+  const phase =
+    phaseParam === 'dawn' || phaseParam === 'morning' || phaseParam === 'afternoon' || phaseParam === 'dusk' || phaseParam === 'night'
+      ? phaseParam
+      : phaseFor(hour)
+  const doy = dayOfYear(now)
+  const diy = daysInYear(now.getFullYear())
+  const yearPercent = Math.round((doy / diy) * 100)
+  const base = user.name || user.email || 'friend'
+  const firstName = base.split(' ')[0]!
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  // The hero scene follows the pointer a little for a lively parallax feel.
+  function moveHero(event: React.PointerEvent<HTMLElement>) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const mx = ((event.clientX - rect.left) / rect.width - 0.5) * 2
+    const my = ((event.clientY - rect.top) / rect.height - 0.5) * 2
+    event.currentTarget.style.setProperty('--hs-mx', mx.toFixed(2))
+    event.currentTarget.style.setProperty('--hs-my', my.toFixed(2))
+  }
+
+  function resetHero(event: React.PointerEvent<HTMLElement>) {
+    event.currentTarget.style.setProperty('--hs-mx', '0')
+    event.currentTarget.style.setProperty('--hs-my', '0')
+  }
+
+  const year = now.getFullYear()
+  // Today shows only the areas where this year has a goal.
+  const goalAreas = data.categories.filter((category) =>
+    data.resolutions.some((resolution) => resolution.categoryId === category.id),
+  )
+  const activeResolutions = data.resolutions.filter(
+    (resolution) => resolutionStats(resolution, data.steps).done === false,
+  )
+  const completedCount = data.resolutions.length - activeResolutions.length
+  const stepsDone = data.steps.filter((step) => step.done).length
+  const totalSteps = data.steps.length
+  const earned = badges.filter((badge) => badge.unlocked).length
+
+  const upNext = useMemo(() => {
+    const rows: Array<{
+      resolutionId: string
+      resolutionTitle: string
+      category: Category
+      step: AppData['steps'][number]
+    }> = []
+    for (const resolution of data.resolutions) {
+      if (data.resolutions.some((item) => item.id === resolution.id && item.completedAt !== null))
+        continue
+      const category = data.categories.find((item) => item.id === resolution.categoryId)
+      if (!category) continue
+      const mine = data.steps
+        .filter((step) => step.resolutionId === resolution.id && !step.done)
+        .sort((a, b) => a.position - b.position)
+      if (mine.length === 0) continue
+      if (data.steps.some((step) => step.resolutionId === resolution.id && step.done)) {
+        // Started resolutions first: suggest the next unfinished step.
+        rows.push({ resolutionId: resolution.id, resolutionTitle: resolution.title, category, step: mine[0]! })
+      }
+    }
+    const started = new Set(rows.map((row) => row.resolutionId))
+    for (const resolution of data.resolutions) {
+      if (started.has(resolution.id) || resolution.completedAt !== null) continue
+      const category = data.categories.find((item) => item.id === resolution.categoryId)
+      if (!category) continue
+      const mine = data.steps
+        .filter((step) => step.resolutionId === resolution.id && !step.done)
+        .sort((a, b) => a.position - b.position)
+      if (mine.length > 0)
+        rows.push({ resolutionId: resolution.id, resolutionTitle: resolution.title, category, step: mine[0]! })
+    }
+    return rows.slice(0, 5)
+  }, [data])
+
+  async function completeStep(stepId: string) {
+    if (busyId) return
+    setBusyId(stepId)
+    setError('')
+    try {
+      await actions.setStepDone(stepId, true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save the step.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function addOne(stepId: string) {
+    if (busyId) return
+    setBusyId(stepId)
+    setError('')
+    try {
+      await actions.logStep(stepId, 1)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save progress.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="page home">
+      <section className="hero" data-phase={phase} onPointerMove={moveHero} onPointerLeave={resetHero}>
+        <HeroScene phase={phase} />
+        <div className="hero-content">
+          <div className="hero-chips">
+            <span className="glass-chip widget-chip">
+              <CalendarGlyph day={now.getDate()} />
+              {formatLongDate(now)}
+            </span>
+            <span className="glass-chip widget-chip">
+              <ClockGlyph hour={now.getHours()} minute={now.getMinutes()} />
+              {now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <span className="glass-chip widget-chip">
+              <WeatherGlyph icon={weather?.icon ?? (phase === 'night' ? 'partly' : 'sun')} night={phase === 'night'} />
+              {weather
+                ? `${weather.temp}°C · ${weather.label}${weather.city ? ` · ${weather.city}` : ''}`
+                : 'Weather needs your location'}
+            </span>
+          </div>
+          <h1>
+            {greetingFor(hour)}, <em>{firstName}</em>.
+          </h1>
+          <p className="hero-sub">
+            Day {doy} of {diy}.{' '}
+            {data.resolutions.length === 0
+              ? 'What will you make of this year?'
+              : `${activeResolutions.length} resolution${activeResolutions.length === 1 ? '' : 's'} in motion, ${completedCount} complete.`}
+          </p>
+          <div className="hero-actions">
+            <button className="primary big" onClick={onPickResolution}>
+              Add resolution
+            </button>
+            <button
+              className="glass-btn"
+              onClick={() => document.getElementById('areas')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              Explore your areas
+            </button>
+          </div>
+        </div>
+        <div className="hero-dial glass">
+          <Ring percent={yearPercent} color="#ffffff" track="rgba(255,255,255,0.22)" size={108} stroke={9}>
+            <div className="year-dial-label">
+              <span>DAY</span>
+              <strong>{doy}</strong>
+              <small>of {diy}</small>
+            </div>
+          </Ring>
+          <span className="year-dial-caption">{yearPercent}% of {now.getFullYear()} is behind you</span>
+        </div>
+      </section>
+
+      <section className="tiles" aria-label="Your progress">
+        <div className="tile tile-level">
+          <Ring percent={level.percent} color="var(--accent-deep, #7355ad)" size={66} stroke={7}>
+            <div className="ring-label">
+              <span>LVL</span>
+              <strong>{level.level}</strong>
+            </div>
+          </Ring>
+          <div className="tile-text">
+            <strong>Level {level.level}</strong>
+            <span>{level.toNext} XP to reach level {level.level + 1}</span>
+            <div className="bar">
+              <i style={{ width: `${level.percent}%`, background: 'linear-gradient(90deg,#8b6fd4,#7355ad)' }} />
+            </div>
+            <small>{formatNumber(xp)} XP total</small>
+          </div>
+        </div>
+        <div className="tile tile-streak">
+          <span className="tile-art flame" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none">
+              <path d="M12 2.5c1 3.4 5.8 5.6 5.8 11a5.8 5.8 0 0 1-11.6 0c0-2.2 1-3.8 2.2-5.3.4 1.6 1.3 2.4 2.2 2.8C10.4 8 10.6 5 12 2.5Z" fill="#f28a3c" />
+              <path d="M12 11.6c.8 1.6 2.6 2.6 2.6 4.7a2.6 2.6 0 0 1-5.2 0c0-1 .5-1.8 1.2-2.6.3.7.8 1.1 1.4 1.3-.2-1.2 0-2.4 0-3.4Z" fill="#ffd66b" />
+            </svg>
+          </span>
+          <div className="tile-text">
+            <strong>{streak.current} day{streak.current === 1 ? '' : 's'}</strong>
+            <span>Current streak</span>
+            <small>Best: {streak.best} day{streak.best === 1 ? '' : 's'}</small>
+          </div>
+        </div>
+        <div className="tile tile-done">
+          <span className="tile-art" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#1d7a61" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" fill="#cdeee7" />
+              <path d="M8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11" />
+              <path d="M12 13v4M8.5 20h7M10 17h4v3h-4z" />
+            </svg>
+          </span>
+          <div className="tile-text">
+            <strong>{data.resolutions.length}</strong>
+            <span>Resolutions set</span>
+            <small>
+              {completedCount} complete · {activeResolutions.length} in progress
+            </small>
+          </div>
+        </div>
+        <div className="tile tile-steps">
+          <span className="tile-art" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#153f69" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" fill="#cfe4f6" />
+              <path d="M8 12.3l2.6 2.6L16.2 9" />
+            </svg>
+          </span>
+          <div className="tile-text">
+            <strong>{stepsDone} of {totalSteps}</strong>
+            <span>Steps achieved</span>
+            <small>
+              {Math.max(0, totalSteps - stepsDone)} to go · {formatNumber(xp)} XP so far
+            </small>
+          </div>
+        </div>
+      </section>
+
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+
+      <section id="areas" className="section">
+        <div className="section-head">
+          <div>
+            <h2>
+              Your <span className="year-pill">{year}</span> resolutions
+            </h2>
+            <p>Only the areas where you set a goal in {year}. Each one has its own page and artwork.</p>
+          </div>
+          <div className="area-head-actions">
+            <button className="primary" onClick={onPickResolution}>
+              Add resolution
+            </button>
+            <button className="ghost" onClick={onNewCategory}>
+              New area
+            </button>
+          </div>
+        </div>
+        {goalAreas.length === 0 ? (
+          <div className="mini-empty area-empty">
+            <p>
+              No resolutions in {year} yet. Add your resolution here. You pick the area and the kind
+              of goal that fits you.
+            </p>
+            <div className="area-empty-actions">
+              <button className="primary" onClick={onPickResolution}>
+                Add your resolution here
+              </button>
+              <button className="ghost" onClick={onNewCategory}>
+                New area
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="area-grid">
+            {goalAreas.map((category) => {
+              const meta = THEME_META[category.theme]
+              const info = areaProgress(category, data)
+              return (
+                <a
+                  key={category.id}
+                  href={`#/c/${category.id}`}
+                  className="area-card"
+                  data-theme={category.theme}
+                  style={{ ['--tone' as string]: meta.accent, ['--tone-soft' as string]: meta.soft } as CSSProperties}
+                >
+                  <span className="area-art" aria-hidden="true">
+                    <ThemeScene theme={category.theme} banner={category.banner} name={category.name} />
+                  </span>
+                  <span className="area-badge">
+                    <ThemeMark theme={category.theme} size={26} />
+                  </span>
+                  <div className="area-text">
+                    <strong>{category.name}</strong>
+                    <small>
+                      {info.resolutions} goal{info.resolutions === 1 ? '' : 's'} in {year} ·{' '}
+                      {info.percent}% done
+                    </small>
+                  </div>
+                  <div className="area-bar">
+                    <i style={{ width: `${info.percent}%` }} />
+                  </div>
+                  <span className="area-go" aria-hidden="true">→</span>
+                </a>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="two-col">
+        <div className="card upnext">
+          <div className="card-head">
+            <h2>Up next</h2>
+            <span className="muted">One small step today</span>
+          </div>
+          {upNext.length === 0 ? (
+            <div className="mini-empty">
+              <p>
+                {data.resolutions.length === 0
+                  ? 'No resolutions yet. Pick an area and set your first one.'
+                  : 'All steps are done. Add a new resolution or a new step to keep going.'}
+              </p>
+              <button className="primary" onClick={onPickResolution}>
+                Add resolution
+              </button>
+            </div>
+          ) : (
+            <ul className="upnext-list">
+              {upNext.map(({ step, resolutionTitle, category }) => (
+                <li key={step.id} data-theme={category.theme}>
+                  <span className="upnext-mark">
+                    <ThemeMark theme={category.theme} size={18} />
+                  </span>
+                  <div className="upnext-text">
+                    <strong>{step.title}</strong>
+                    <small>
+                      {resolutionTitle} · {category.name}
+                      {step.target !== null
+                        ? ` · ${formatNumber(step.current)}/${formatNumber(step.target)} ${step.unit}`
+                        : ''}
+                    </small>
+                  </div>
+                  {step.target !== null ? (
+                    <button
+                      className="quick"
+                      disabled={busyId === step.id}
+                      onClick={() => void addOne(step.id)}
+                    >
+                      +1 {step.unit}
+                    </button>
+                  ) : (
+                    <button
+                      className="check-btn"
+                      disabled={busyId === step.id}
+                      aria-label={`Complete step: ${step.title}`}
+                      onClick={() => void completeStep(step.id)}
+                    >
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="card badges-mini">
+          <div className="card-head">
+            <h2>Achievements</h2>
+            <a href="#/awards" className="muted link">
+              {earned} of {badges.length} unlocked →
+            </a>
+          </div>
+          <div className="badge-mini-grid">
+            {badges.map((badge) => (
+              <a
+                key={badge.id}
+                href="#/awards"
+                className={`badge-mini ${badge.unlocked ? '' : 'locked'}`}
+                title={`${badge.title}: ${badge.desc}`}
+              >
+                <span className="badge-art">
+                  <BadgeArt id={badge.id} unlocked={badge.unlocked} />
+                </span>
+                <small>{badge.title}</small>
+              </a>
+            ))}
+          </div>
+          <p className="muted small-note">
+            Finish steps, keep streaks and complete resolutions to unlock them all.
+          </p>
+        </div>
+      </section>
+    </div>
+  )
+}

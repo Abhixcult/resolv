@@ -1,0 +1,965 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  DEFAULT_PREFS,
+  type Category,
+  type Resolution,
+  type Session,
+  type Step,
+  type Theme,
+  type User,
+} from '../shared/types'
+import { request } from './api'
+import { ColorModeToggle } from './colorMode'
+import {
+  APP_THEME_META,
+  THEME_META,
+  badgesFor,
+  formatNumber,
+  levelInfo,
+  streaks,
+  todayISO,
+  xpFrom,
+  type Badge,
+  type LevelInfo,
+  type Template,
+} from './game'
+import { Home } from './Home'
+import { CategoryPage } from './CategoryPage'
+import { Completion } from './Completion'
+import { Awards } from './Awards'
+import { Settings } from './Settings'
+import { AddGoalModal, CategoryModal, ResolutionModal } from './Modals'
+import { NotFound } from './NotFound'
+import { ProfileAvatar, ThemeMark } from './illustrations'
+import { CelebrationOverlay, type CelebrationData } from './Celebration'
+import { askPermission, permissionState, playChime, showNotification, unlockAudio } from './notify'
+import {
+  navigate,
+  useRoute,
+  type Actions,
+  type AlarmSample,
+  type AppData,
+  type CategoryDraft,
+  type ResolutionDraft,
+  type StepDraft,
+} from './store'
+
+type StepResult = {
+  step: Step
+  resolution: Resolution | null
+  completedNow: boolean
+}
+
+type Alarm = { title: string; body: string; theme: Theme | 'app'; label: string }
+
+type Stats = {
+  xp: number
+  level: LevelInfo
+  streak: { current: number; best: number }
+  stepsDone: number
+  completed: number
+  badges: Badge[]
+}
+
+const EMPTY_DATA: AppData = {
+  categories: [],
+  resolutions: [],
+  steps: [],
+  prefs: { ...DEFAULT_PREFS },
+}
+
+function statsOf(source: AppData): Stats {
+  const resolutions = source.resolutions
+  const steps = source.steps
+  const xp = xpFrom(resolutions, steps)
+  const level = levelInfo(xp)
+  const streak = streaks(steps)
+  const stepsDone = steps.filter((step) => step.done).length
+  const completed = resolutions.filter(
+    (resolution) =>
+      resolution.completedAt !== null ||
+      (steps.some((step) => step.resolutionId === resolution.id) &&
+        steps.filter((step) => step.resolutionId === resolution.id).every((step) => step.done)),
+  ).length
+  const activeAreas = new Set(resolutions.map((resolution) => resolution.categoryId)).size
+  const badges = badgesFor({
+    stepsDone,
+    completed,
+    bestStreak: streak.best,
+    level: level.level,
+    categories: activeAreas,
+  })
+  return { xp, level, streak, stepsDone, completed, badges }
+}
+
+function mergeStep(previous: AppData, result: StepResult): AppData {
+  const resolutions = result.resolution
+    ? previous.resolutions.map((item) =>
+        item.id === result.resolution!.id ? result.resolution! : item,
+      )
+    : previous.resolutions
+  const steps = previous.steps.map((item) => (item.id === result.step.id ? result.step : item))
+  return { ...previous, resolutions, steps }
+}
+
+function freshAwards(before: Stats, after: Stats) {
+  const unlocked = new Set(before.badges.filter((badge) => badge.unlocked).map((badge) => badge.id))
+  const badges = after.badges.filter((badge) => badge.unlocked && !unlocked.has(badge.id))
+  const levelUp =
+    after.level.level > before.level.level
+      ? { from: before.level.level, to: after.level.level }
+      : undefined
+  return { badges, levelUp }
+}
+
+function pad(value: number) {
+  return String(value).padStart(2, '0')
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+export function Shell({
+  session,
+  user,
+  onSignedOut,
+}: {
+  session: Session
+  user: User
+  onSignedOut: () => void
+}) {
+  const route = useRoute()
+  const [data, setData] = useState<AppData | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState('')
+  const [toast, setToast] = useState('')
+  const [alarm, setAlarm] = useState<Alarm | null>(null)
+  const [celebration, setCelebration] = useState<CelebrationData | null>(null)
+  const cheerSeq = useRef(0)
+
+  const openCelebration = useCallback((input: Omit<CelebrationData, 'key'>) => {
+    cheerSeq.current += 1
+    setCelebration({ ...input, key: cheerSeq.current })
+  }, [])
+
+  const closeCelebration = useCallback(() => setCelebration(null), [])
+
+  // The app theme colours the whole page, including check-in reminders.
+  useEffect(() => {
+    if (data) document.body.dataset.appTheme = data.prefs.appTheme
+  }, [data])
+
+  // Browsers allow sounds only after the first click or key press.
+  useEffect(() => {
+    const wake = () => unlockAudio()
+    window.addEventListener('pointerdown', wake, { passive: true })
+    window.addEventListener('keydown', wake)
+    return () => {
+      window.removeEventListener('pointerdown', wake)
+      window.removeEventListener('keydown', wake)
+    }
+  }, [])
+
+  const [perm, setPerm] = useState(permissionState())
+  const [resModal, setResModal] = useState<{
+    resolution: Resolution | null
+    preset?: { categoryId?: string; template?: Template | null }
+  } | null>(null)
+  const [catModal, setCatModal] = useState<Category | 'new' | null>(null)
+  const [goalModal, setGoalModal] = useState(false)
+  const [showTop, setShowTop] = useState(false)
+  const year = new Date().getFullYear()
+
+  const load = useCallback(async () => {
+    setError('')
+    try {
+      setData(await request<AppData>('/api/data'))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load your planner.')
+    } finally {
+      setLoaded(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // Each screen gets its own browser tab title.
+  useEffect(() => {
+    if (!data) return
+    let title = 'Stride — Year Resolution Planner'
+    if (route === '/') title = 'Today · Stride'
+    else if (route === '/awards') title = 'Achievements · Stride'
+    else if (route === '/settings') title = 'Settings · Stride'
+    else if (route.startsWith('/c/')) {
+      const category = data.categories.find((item) => item.id === route.slice(3))
+      title = category ? `${category.name} · Stride` : 'Area not found · Stride'
+    } else if (route.startsWith('/complete/')) {
+      const resolution = data.resolutions.find((item) => item.id === route.slice(10))
+      title = resolution ? `${resolution.title} · Complete · Stride` : 'Resolution not found · Stride'
+    } else title = 'Page not found · Stride'
+    document.title = title
+  }, [route, data])
+
+  // Show a back-to-top button once the page is long.
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 520)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(''), 3200)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  const fireAlarm = useCallback(
+    (title: string, body: string, theme: Theme | 'app', label: string) => {
+      const color =
+        theme === 'app'
+          ? APP_THEME_META.find((item) => item.id === data?.prefs.appTheme)?.swatch[1]
+          : THEME_META[theme].accent
+      // bannerStyle "off" keeps only browser alerts and sound.
+      if (data?.prefs.bannerStyle !== 'off') setAlarm({ title, body, theme, label })
+      showNotification(`${label}: ${title}`, body, color)
+      if (data?.prefs.alarmSound !== false) playChime(theme === 'app' ? 'app' : 'category')
+    },
+    [data],
+  )
+
+  // Alarm clock: checks the time every 15 seconds while the app is open.
+  useEffect(() => {
+    if (!data || !data.prefs.notifications) return
+    const check = () => {
+      const now = new Date()
+      const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`
+      const day = todayISO()
+      let fired: Record<string, boolean> = {}
+      try {
+        fired = JSON.parse(localStorage.getItem('stride:alarms') ?? '{}') as Record<string, boolean>
+      } catch {
+        fired = {}
+      }
+      let changed = false
+      const fire = (
+        key: string,
+        title: string,
+        body: string,
+        theme: Theme | 'app',
+        label: string,
+      ) => {
+        const full = `${day}:${key}`
+        if (fired[full]) return
+        fired[full] = true
+        changed = true
+        fireAlarm(title, body, theme, label)
+      }
+      if (data.prefs.reminderDaily && hhmm === data.prefs.dailyTime)
+        fire(
+          'daily',
+          'Daily check-in',
+          `Pick one step and move it forward today, ${user.name?.split(' ')[0] ?? 'friend'}.`,
+          'app',
+          'Daily check-in',
+        )
+      if (data.prefs.reminderResolutions)
+        for (const resolution of data.resolutions) {
+          if (resolution.reminderTime !== hhmm || resolution.completedAt !== null) continue
+          const category = data.categories.find((item) => item.id === resolution.categoryId)
+          fire(
+            `r:${resolution.id}`,
+            resolution.title,
+            `Time to work on ${category ? category.name : 'your resolution'}.`,
+            category?.theme ?? 'other',
+            `${category?.name ?? 'Resolution'} reminder`,
+          )
+        }
+      if (changed) {
+        // Keep only today's keys.
+        const next: Record<string, boolean> = {}
+        for (const key of Object.keys(fired)) if (key.startsWith(`${day}:`)) next[key] = true
+        try {
+          localStorage.setItem('stride:alarms', JSON.stringify(next))
+        } catch {
+          // Ignore storage errors.
+        }
+      }
+    }
+    check()
+    const timer = setInterval(check, 15_000)
+    return () => clearInterval(timer)
+  }, [data, fireAlarm, user.name])
+
+  const stats = useMemo(() => statsOf(data ?? EMPTY_DATA), [data])
+
+  // A browser alert for badges and level ups when the user wants win alerts.
+  function notifyAwards(
+    awards: { badges: Badge[]; levelUp?: { from: number; to: number } },
+    theme: Theme,
+    areaName: string,
+  ) {
+    if (!data || !data.prefs.notifications || !data.prefs.reminderAchievements) return
+    const wins = [
+      ...awards.badges.map((badge) => badge.title),
+      ...(awards.levelUp ? [`Level ${awards.levelUp.to} unlocked`] : []),
+    ]
+    if (wins.length === 0) return
+    showNotification(`New win in ${areaName}`, wins.join(' · '), THEME_META[theme].accent)
+  }
+
+  // Shows a big cheer pop-up for every finished step, progress mark, badge or win.
+  function commitStep(result: StepResult) {
+    if (!data) return
+    const before = statsOf(data)
+    const previousStep = data.steps.find((item) => item.id === result.step.id)
+    const next = mergeStep(data, result)
+    const after = statsOf(next)
+    setData(next)
+    const awards = freshAwards(before, after)
+    const step = result.step
+    const resolution =
+      result.resolution ??
+      data.resolutions.find((item) => item.id === step.resolutionId) ??
+      null
+    const category = data.categories.find((item) => item.id === resolution?.categoryId)
+    const theme = category?.theme ?? 'other'
+
+    if (result.completedNow && resolution) {
+      setToast('')
+      navigate(`/complete/${resolution.id}`)
+      openCelebration({
+        kind: 'resolution',
+        eyebrow: 'Resolution complete',
+        title: resolution.title,
+        subtitle: category ? `${category.name} · every step done` : 'Every step done',
+        xp: '+100 XP',
+        theme,
+        ...awards,
+      })
+      notifyAwards(awards, theme, category?.name ?? 'Stride')
+      return
+    }
+
+    if (step.done && !previousStep?.done) {
+      setToast('')
+      openCelebration({
+        kind: 'step',
+        eyebrow: 'Step complete',
+        title: step.title,
+        subtitle: resolution ? `Inside “${resolution.title}”` : '',
+        xp: '+20 XP',
+        theme,
+        ...awards,
+      })
+      notifyAwards(awards, theme, category?.name ?? 'Stride')
+      return
+    }
+
+    if (!step.done) {
+      const gained = step.current > (previousStep?.current ?? 0)
+      if (previousStep?.done || !gained) {
+        setToast('Step reopened.')
+        return
+      }
+    }
+
+    // Counted step with a little more progress.
+    const unit = step.unit ? ` ${step.unit}` : ''
+    const target = step.target !== null ? formatNumber(step.target) : ''
+    setToast('')
+    openCelebration({
+      kind: 'progress',
+      eyebrow: 'Progress logged',
+      title: step.title,
+      subtitle: `${formatNumber(step.current)} / ${target}${unit}${resolution ? ` · ${resolution.title}` : ''}`,
+      xp: '+5 XP',
+      theme,
+      ...awards,
+    })
+    notifyAwards(awards, theme, category?.name ?? 'Stride')
+  }
+
+  const actions: Actions = {
+    async saveResolution(draft: ResolutionDraft, id?: string) {
+      if (id) {
+        const result = await request<{ resolution: Resolution }>(
+          `/api/resolutions/${id}`,
+          json('PATCH', {
+            title: draft.title,
+            why: draft.why,
+            startDate: draft.startDate,
+            endDate: draft.endDate,
+            reminderTime: draft.reminderTime,
+          }),
+        )
+        setData((previous) =>
+          previous
+            ? {
+                ...previous,
+                resolutions: previous.resolutions.map((item) =>
+                  item.id === id ? result.resolution : item,
+                ),
+              }
+            : previous,
+        )
+        setToast('Resolution updated.')
+      } else {
+        const result = await request<{ resolution: Resolution; steps: Step[] }>(
+          '/api/resolutions',
+          json('POST', draft),
+        )
+        setData((previous) =>
+          previous
+            ? {
+                ...previous,
+                resolutions: [result.resolution, ...previous.resolutions],
+                steps: [...previous.steps, ...result.steps],
+              }
+            : previous,
+        )
+        setToast(
+          draft.steps && draft.steps.length > 0
+            ? 'Resolution added. Your steps are ready!'
+            : 'Resolution added. Let’s go!',
+        )
+      }
+    },
+    async deleteResolution(id: string) {
+      await request(`/api/resolutions/${id}`, { method: 'DELETE' })
+      setData((previous) =>
+        previous
+          ? {
+              ...previous,
+              resolutions: previous.resolutions.filter((item) => item.id !== id),
+              steps: previous.steps.filter((item) => item.resolutionId !== id),
+            }
+          : previous,
+      )
+      setToast('Resolution deleted.')
+    },
+    async reopenResolution(id: string) {
+      const result = await request<{ resolution: Resolution }>(
+        `/api/resolutions/${id}/complete`,
+        { method: 'DELETE' },
+      )
+      setData((previous) =>
+        previous
+          ? {
+              ...previous,
+              resolutions: previous.resolutions.map((item) =>
+                item.id === id ? result.resolution : item,
+              ),
+            }
+          : previous,
+      )
+      setToast('Resolution reopened. You can keep going.')
+    },
+    async completeResolution(id: string) {
+      const result = await request<{ resolution: Resolution; completedNow: boolean }>(
+        `/api/resolutions/${id}/complete`,
+        { method: 'POST' },
+      )
+      if (!data) return
+      const before = statsOf(data)
+      const next: AppData = {
+        ...data,
+        resolutions: data.resolutions.map((item) =>
+          item.id === id ? result.resolution : item,
+        ),
+      }
+      setData(next)
+      if (result.completedNow) {
+        const category = data.categories.find((item) => item.id === result.resolution.categoryId)
+        setToast('')
+        navigate(`/complete/${id}`)
+        const awards = freshAwards(before, statsOf(next))
+        const theme = category?.theme ?? 'other'
+        openCelebration({
+          kind: 'resolution',
+          eyebrow: 'Resolution complete',
+          title: result.resolution.title,
+          subtitle: category ? `${category.name} · you did it!` : 'You did it!',
+          xp: '+100 XP',
+          theme,
+          ...awards,
+        })
+        notifyAwards(awards, theme, category?.name ?? 'Stride')
+      }
+    },
+    async addStep(resolutionId: string, draft: StepDraft) {
+      const result = await request<{ step: Step }>(
+        `/api/resolutions/${resolutionId}/steps`,
+        json('POST', draft),
+      )
+      setData((previous) =>
+        previous ? { ...previous, steps: [...previous.steps, result.step] } : previous,
+      )
+      setToast('Step added.')
+    },
+    async setStepDone(stepId: string, done: boolean) {
+      const result = await request<StepResult>(`/api/steps/${stepId}`, json('PATCH', { done }))
+      commitStep(result)
+    },
+    async logStep(stepId: string, amount: number) {
+      const result = await request<StepResult>(`/api/steps/${stepId}/log`, json('POST', { amount }))
+      commitStep(result)
+    },
+    async deleteStep(stepId: string) {
+      const result = await request<{
+        resolution: Resolution | null
+        completedNow: boolean
+      }>(`/api/steps/${stepId}`, { method: 'DELETE' })
+      setData((previous) => {
+        if (!previous) return previous
+        return {
+          ...previous,
+          steps: previous.steps.filter((item) => item.id !== stepId),
+          resolutions: result.resolution
+            ? previous.resolutions.map((item) =>
+                item.id === result.resolution!.id ? result.resolution! : item,
+              )
+            : previous.resolutions,
+        }
+      })
+      setToast('Step removed.')
+    },
+    async saveCategory(draft: CategoryDraft, id?: string) {
+      if (id) {
+        const result = await request<{ category: Category }>(
+          `/api/categories/${id}`,
+          json('PATCH', draft),
+        )
+        setData((previous) =>
+          previous
+            ? {
+                ...previous,
+                categories: previous.categories.map((item) =>
+                  item.id === id ? result.category : item,
+                ),
+              }
+            : previous,
+        )
+        setToast('Area updated.')
+      } else {
+        const result = await request<{ category: Category }>('/api/categories', json('POST', draft))
+        setData((previous) =>
+          previous
+            ? { ...previous, categories: [...previous.categories, result.category] }
+            : previous,
+        )
+        setToast(`${result.category.name} added with its own themed page.`)
+      }
+    },
+    async deleteCategory(id: string) {
+      await request(`/api/categories/${id}`, { method: 'DELETE' })
+      setData((previous) => {
+        if (!previous) return previous
+        const removed = new Set(
+          previous.resolutions
+            .filter((item) => item.categoryId === id)
+            .map((item) => item.id),
+        )
+        return {
+          ...previous,
+          categories: previous.categories.filter((item) => item.id !== id),
+          resolutions: previous.resolutions.filter((item) => item.categoryId !== id),
+          steps: previous.steps.filter((item) => !removed.has(item.resolutionId)),
+        }
+      })
+      setToast('Area deleted.')
+      if (window.location.hash.startsWith('#/c/')) navigate('/')
+    },
+    async savePrefs(prefs) {
+      const result = await request<{ prefs: AppData['prefs'] }>('/api/prefs', json('PUT', prefs))
+      setData((previous) => (previous ? { ...previous, prefs: result.prefs } : previous))
+      setToast('Settings saved.')
+    },
+    testAlarm(sample?: AlarmSample) {
+      const next = sample ?? { theme: 'app' as const }
+      fireAlarm(
+        next.title ?? 'Test alarm',
+        next.body ?? 'This is how your Stride reminder looks and sounds.',
+        next.theme,
+        next.label ?? 'Test alarm',
+      )
+    },
+    async deleteAccount() {
+      await request('/api/account', { method: 'DELETE' })
+      onSignedOut()
+    },
+  }
+
+  async function signOut() {
+    try {
+      await request('/api/auth/signout', { method: 'POST' })
+    } catch {
+      // Sign out locally even if the request fails.
+    }
+    onSignedOut()
+  }
+
+  async function enableBrowserAlerts() {
+    const next = await askPermission()
+    setPerm(next)
+    if (next === 'granted') {
+      if (data && !data.prefs.notifications) {
+        try {
+          await actions.savePrefs({ ...data.prefs, notifications: true })
+          setData((previous) =>
+            previous ? { ...previous, prefs: { ...previous.prefs, notifications: true } } : previous,
+          )
+        } catch {
+          // The toggle still lets the user save again.
+        }
+      } else {
+        const color =
+          APP_THEME_META.find((item) => item.id === data?.prefs.appTheme)?.swatch[1] ?? '#b4532a'
+        showNotification('Stride alerts are on', 'You will get your reminders here.', color)
+      }
+    }
+  }
+
+  if (!loaded)
+    return (
+      <div className="boot">
+        <div className="spinner" aria-label="Loading" />
+      </div>
+    )
+
+  if (error || !data)
+    return (
+      <div className="boot">
+        <div className="boot-card">
+          <p role="alert" className="error">
+            {error || 'Could not load your planner.'}
+          </p>
+          <div className="boot-actions">
+            <button
+              className="primary"
+              onClick={() => {
+                setLoaded(false)
+                void load()
+              }}
+            >
+              Try again
+            </button>
+            <button className="ghost" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+
+  const base = data.prefs.displayName || user.name || user.email || 'friend'
+  const firstName = base.split(' ')[0]!
+  const profile: User = { ...user, name: base }
+  const activeCategoryId = route.startsWith('/c/') ? route.slice(3) : null
+  const completeId = route.startsWith('/complete/') ? route.slice(10) : null
+
+  return (
+    <div className="layout" data-app-theme={data.prefs.appTheme}>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault()
+          const main = document.getElementById('main-content')
+          main?.focus()
+          main?.scrollIntoView()
+        }}
+      >
+        Skip to main content
+      </a>
+      <div className="ambient" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+      <aside className="sidebar">
+        <a className="side-brand" href="#/">
+          <span className="brand-seal" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 14l5-5 4 4 5-5" />
+              <path d="M5 20l5-5 4 4 5-5" opacity="0.6" />
+            </svg>
+          </span>
+          <span className="side-brand-text">
+            <strong>Stride</strong>
+            <small>Year Planner {year}</small>
+          </span>
+        </a>
+        <nav className="side-nav" aria-label="Main">
+          <a href="#/" className={`side-link ${route === '/' ? 'active' : ''}`}>
+            <span className="side-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 11.5 12 4l8 7.5" />
+                <path d="M6 10v9h12v-9" />
+                <path d="M10 19v-5h4v5" />
+              </svg>
+            </span>
+            Today
+          </a>
+          <div className="side-label">
+            <span>Your {new Date().getFullYear()} Resolutions</span>
+            <button
+              className="side-add"
+              onClick={() => setGoalModal(true)}
+              aria-label="Add a resolution or area"
+              title="Add a resolution or area"
+            >
+              Add
+            </button>
+          </div>
+          {data.categories
+            .filter(
+              (category) =>
+                category.id === activeCategoryId ||
+                data.resolutions.some((resolution) => resolution.categoryId === category.id),
+            )
+            .map((category) => (
+            <a
+              key={category.id}
+              href={`#/c/${category.id}`}
+              className={`side-link ${activeCategoryId === category.id ? 'active' : ''}`}
+              data-theme={category.theme}
+            >
+              <span className="side-ico">
+                <ThemeMark theme={category.theme} size={19} />
+              </span>
+              {category.name}
+            </a>
+          ))}
+          <div className="side-label"><span>More</span></div>
+          <a href="#/awards" className={`side-link ${route === '/awards' ? 'active' : ''}`}>
+            <span className="side-ico" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="9" r="5.5" />
+                <path d="M8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5" />
+              </svg>
+            </span>
+            Achievements
+          </a>
+          <a href="#/settings" className={`side-link ${route === '/settings' ? 'active' : ''}`}>
+            <span className="side-ico" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 15V10a6 6 0 0 0-12 0v5l-1.5 2.5h15Z" />
+                <path d="M10 20a2 2 0 0 0 4 0" />
+              </svg>
+            </span>
+            Settings
+          </a>
+        </nav>
+        <div className="side-mode-wrap">
+          <ColorModeToggle />
+        </div>
+        <div className="side-user">
+          <ProfileAvatar
+            picture={user.picture}
+            avatar={data.prefs.avatar}
+            name={base}
+            size={36}
+          />
+          <div className="side-user-text">
+            <strong>{firstName}</strong>
+            <small>{session.mode === 'local' ? 'Preview mode' : 'Signed in'}</small>
+          </div>
+          <button className="side-signout" onClick={() => void signOut()} title="Sign out">
+            ↩
+          </button>
+        </div>
+      </aside>
+
+      <main className="main" id="main-content" tabIndex={-1}>
+        <div className="mobile-mode-bar">
+          <ColorModeToggle />
+        </div>
+        {session.mode === 'local' && (
+          <p className="notice">
+            Preview mode on this computer. Google sign-in turns on after you add your Google Client ID.
+          </p>
+        )}
+
+        {route === '/' && (
+          <Home
+            user={profile}
+            data={data}
+            xp={stats.xp}
+            level={stats.level}
+            streak={stats.streak}
+            badges={stats.badges}
+            actions={actions}
+            onNewResolution={(categoryId, template) =>
+              setResModal({ resolution: null, preset: { categoryId, template } })
+            }
+            onNewCategory={() => setCatModal('new')}
+            onPickResolution={() => setGoalModal(true)}
+          />
+        )}
+
+        {activeCategoryId && (() => {
+          const category = data.categories.find((item) => item.id === activeCategoryId)
+          if (!category)
+            return (
+              <NotFound
+                title="This area could not be found"
+                message="The area may have been deleted, or the link is not correct. Pick an area from the today page."
+              />
+            )
+          return (
+            <CategoryPage
+              category={category}
+              resolutions={data.resolutions.filter((item) => item.categoryId === category.id)}
+              steps={data.steps}
+              actions={actions}
+              onNewResolution={(template) =>
+                setResModal({ resolution: null, preset: { categoryId: category.id, template } })
+              }
+              onEditResolution={(resolution) => setResModal({ resolution })}
+              onEditCategory={() => setCatModal(category)}
+            />
+          )
+        })()}
+
+        {completeId && (() => {
+          const resolution = data.resolutions.find((item) => item.id === completeId)
+          const category = resolution
+            ? data.categories.find((item) => item.id === resolution.categoryId)
+            : undefined
+          if (!resolution || !category)
+            return (
+              <NotFound
+                title="This resolution could not be found"
+                message="It may have been deleted, or the link is not correct. Open an area to see your resolutions."
+              />
+            )
+          return (
+            <Completion
+              resolution={resolution}
+              category={category}
+              steps={data.steps.filter((step) => step.resolutionId === resolution.id)}
+              level={stats.level}
+              badges={stats.badges}
+            />
+          )
+        })()}
+
+        {route === '/awards' && (
+          <Awards
+            data={data}
+            level={stats.level}
+            streak={stats.streak}
+            badges={stats.badges}
+            stepsDone={stats.stepsDone}
+            completed={stats.completed}
+          />
+        )}
+
+        {!['/', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && (
+          <NotFound />
+        )}
+
+        {route === '/settings' && (
+          <Settings
+            data={data}
+            user={profile}
+            actions={actions}
+            perm={perm}
+            onEnableAlerts={() => void enableBrowserAlerts()}
+            onSignOut={() => void signOut()}
+            onNewCategory={() => setCatModal('new')}
+            onEditCategory={(category) => setCatModal(category)}
+          />
+        )}
+      </main>
+
+      {showTop && (
+        <button
+          type="button"
+          className="to-top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Back to top"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19V5M6 11l6-6 6 6" />
+          </svg>
+          Top
+        </button>
+      )}
+
+      {resModal && (
+        <ResolutionModal
+          resolution={resModal.resolution}
+          preset={resModal.preset}
+          categories={data.categories}
+          onClose={() => setResModal(null)}
+          onSave={(draft) => actions.saveResolution(draft, resModal.resolution?.id)}
+        />
+      )}
+      {goalModal && (
+        <AddGoalModal
+          categories={data.categories}
+          onClose={() => setGoalModal(false)}
+          onNewArea={() => {
+            setGoalModal(false)
+            setCatModal('new')
+          }}
+          onPick={(categoryId, template) => {
+            setGoalModal(false)
+            setResModal({ resolution: null, preset: { categoryId, template } })
+          }}
+        />
+      )}
+      {catModal && (
+        <CategoryModal
+          category={catModal === 'new' ? null : catModal}
+          onClose={() => setCatModal(null)}
+          onSave={(draft) => actions.saveCategory(draft, catModal === 'new' ? undefined : catModal.id)}
+        />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+      {alarm && (
+        <div
+          className={`alarm ${data.prefs.bannerStyle === 'compact' ? 'compact' : ''}`}
+          data-theme={alarm.theme}
+          role="alertdialog"
+          aria-label={alarm.label}
+        >
+          <span className="alarm-icon" aria-hidden="true">
+            <span className="alarm-bell">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 15V10a6 6 0 0 0-12 0v5l-1.5 2.5h15Z" />
+                <path d="M10 20a2 2 0 0 0 4 0" />
+              </svg>
+            </span>
+          </span>
+          <div>
+            <span className="alarm-label">{alarm.label}</span>
+            <strong>{alarm.title}</strong>
+            <p>{alarm.body}</p>
+          </div>
+          <button className="primary small" onClick={() => setAlarm(null)}>
+            Got it
+          </button>
+        </div>
+      )}
+      {celebration && (
+        <CelebrationOverlay
+          key={celebration.key}
+          data={celebration}
+          onClose={closeCelebration}
+        />
+      )}
+    </div>
+  )
+}
