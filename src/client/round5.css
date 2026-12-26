@@ -1715,9 +1715,9 @@ html[data-color-mode='dark'] .chip-btn,
 html[data-color-mode='dark'] .icon-btn,
 html[data-color-mode='dark'] .side-add,
 html[data-color-mode='dark'] .to-top {
-  background: #2a2f3b;
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #f0f3f8;
+  background: var(--cream);
+  border-color: var(--line);
+  color: var(--ink);
 }
 
 html[data-color-mode='dark'] .ghost:hover,
@@ -1728,13 +1728,13 @@ html[data-color-mode='dark'] .side-add:hover {
 }
 
 html[data-color-mode='dark'] .notice {
-  background: rgba(217, 154, 42, 0.16);
-  border-color: rgba(217, 154, 42, 0.38);
-  color: #f7de9c;
+  background: rgba(217, 154, 42, 0.14);
+  border-color: rgba(217, 154, 42, 0.35);
+  color: #f4d89a;
 }
 
 html[data-color-mode='dark'] .year-pill {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
 }
 
@@ -1746,7 +1746,6 @@ html[data-color-mode='dark'] .modal,
 html[data-color-mode='dark'] .auth-card,
 html[data-color-mode='dark'] .boot-card,
 html[data-color-mode='dark'] .badge-card,
-html[data-color-mode='dark'] .badge-card.unlocked,
 html[data-color-mode='dark'] .not-found-card,
 html[data-color-mode='dark'] .banner-gallery {
   background: var(--card);
@@ -1756,7 +1755,7 @@ html[data-color-mode='dark'] .banner-gallery {
 
 html[data-color-mode='dark'] .badge-card.unlocked {
   background: linear-gradient(140deg, #3a3520, #2f3340);
-  border-color: #5a4f2a;
+  border-color: #756534;
 }
 
 html[data-color-mode='dark'] .badge-card-icon {
@@ -1798,16 +1797,6 @@ html[data-color-mode='dark'] textarea {
   color: var(--ink);
 }
 
-html[data-color-mode='dark'] .ghost,
-html[data-color-mode='dark'] .chip-btn,
-html[data-color-mode='dark'] .icon-btn,
-html[data-color-mode='dark'] .side-add,
-html[data-color-mode='dark'] .to-top {
-  background: var(--cream);
-  border-color: var(--line);
-  color: var(--ink);
-}
-
 html[data-color-mode='dark'] .primary {
   background: var(--accent, #d96a24);
   color: #fff;
@@ -1825,12 +1814,6 @@ html[data-color-mode='dark'] .toast {
   border: 1px solid var(--line);
 }
 
-html[data-color-mode='dark'] .notice {
-  background: rgba(217, 154, 42, 0.14);
-  border-color: rgba(217, 154, 42, 0.35);
-  color: #f4d89a;
-}
-
 html[data-color-mode='dark'] .mode-btn.active {
   background: #363c4b;
   color: #fff;
@@ -1840,11 +1823,6 @@ html[data-color-mode='dark'] .hero-chips .glass-chip {
   background: rgba(20, 24, 34, 0.56);
   border-color: rgba(255, 255, 255, 0.2);
   color: #f6f7fb;
-}
-
-html[data-color-mode='dark'] .year-pill {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
 }
 
 html[data-color-mode='dark'] .hero:not([data-phase='night']) .glass-chip {
@@ -2152,6 +2130,11 @@ html[data-color-mode='dark'] .check-btn,
 html[data-color-mode='dark'] .step-check {
   background: #262b36;
   border-color: color-mix(in srgb, var(--tone, #8f9ab0) 65%, rgba(255, 255, 255, 0.25));
+  color: transparent;
+}
+
+html[data-color-mode='dark'] .check-btn:hover,
+html[data-color-mode='dark'] .step-check:hover {
   color: var(--tone-deep);
 }
 
@@ -2318,6 +2301,10 @@ html[data-color-mode='dark'] .switch {
   background: #525a6c;
 }
 
+html[data-color-mode='dark'] .switch.on {
+  background: var(--accent, #d96a24);
+}
+
 html[data-color-mode='dark'] .switch span {
   background: #f3f5f9;
 }
@@ -2399,6 +2386,10 @@ html[data-color-mode='dark'] .cheer-dismiss:hover {
   color: var(--tone-deep, var(--ink));
 }
 
+html[data-color-mode='dark'] .cheer-dismiss {
+  color: #d0d7e6;
+}
+
 html[data-color-mode='dark'] .cheer-pill {
   background: #3a3520;
   color: #f7de9c;
@@ -2420,10 +2411,6 @@ html[data-color-mode='dark'] .inline-form input {
   background: #262b36;
   border-color: var(--line);
   color: var(--ink);
-}
-
-html[data-color-mode='dark'] .badge-card.unlocked {
-  border-color: #756534;
 }
 
 html[data-color-mode='dark'] .badge-card-text .bar i {
