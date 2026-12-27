@@ -5,7 +5,7 @@
 A free personal yearly resolution planner with reminders, streaks, XP, and achievements.
 
 **Web app:** https://abhixcult.github.io/resolv/
-**Android APK:** https://github.com/Abhixcult/resolv/releases/tag/latest
+**Android APK:** https://github.com/Abhixcult/resolv/releases/tag/latest (`Resolv.apk`)
 
 ---
 
@@ -46,4 +46,4 @@ React 19 · TypeScript · Vite · Firebase Auth + Firestore · GitHub Pages · C
 
 ---
 
-[Download Android APK](https://github.com/Abhixcult/resolv/releases/tag/latest) · [Source code](https://github.com/Abhixcult/resolv)
+[Download Android APK (Resolv.apk)](https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk) · [Source code](https://github.com/Abhixcult/resolv)
