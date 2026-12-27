@@ -44,6 +44,7 @@ import {
   type Template,
 } from './game'
 import { Home } from './Home'
+import { Tour } from './Tour'
 import { CategoryPage } from './CategoryPage'
 import { Completion } from './Completion'
 import { Awards } from './Awards'
@@ -762,7 +763,7 @@ export function Shell({
             </span>
             Achievements
           </a>
-          <a href="#/settings" className={`side-link ${route === '/settings' ? 'active' : ''}`}>
+          <a href="#/settings" className={`side-link ${route === '/settings' ? 'active' : ''}`} data-tour="settings">
             <span className="side-ico" aria-hidden="true">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 15V10a6 6 0 0 0-12 0v5l-1.5 2.5h15Z" />
@@ -1011,6 +1012,7 @@ export function Shell({
           onClose={closeCelebration}
         />
       )}
+      {!data.prefs.tourDone && <Tour data={data} actions={actions} />}
     </div>
   )
 }
