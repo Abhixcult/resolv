@@ -3255,4 +3255,18 @@ html[data-color-mode='dark'] .mini-empty {
 .tour-actions .primary {
   flex: 1 1 0;
   justify-content: center;
+  min-height: 44px;
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+}
+
+/* Highlight the section the tour is currently describing. */
+.tour-highlight {
+  outline: 3px solid #a07bff;
+  outline-offset: 6px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 6px rgba(160, 123, 255, 0.18);
+  transition: outline-color 0.2s ease, box-shadow 0.2s ease;
 }

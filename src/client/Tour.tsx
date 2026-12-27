@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AppData } from './store'
 import type { Actions } from './store'
 
@@ -25,7 +25,7 @@ const STEPS: Array<{ title: string; body: string; target: string }> = [
   },
   {
     title: 'Settings',
-    body: 'Change your name, photo, theme, reminders and alarms from the Settings tab.',
+    body: 'Change your name, photo, theme, reminders and alarms from the Settings tab at the bottom.',
     target: 'settings',
   },
 ]
@@ -34,14 +34,25 @@ export function Tour({
   data,
   actions,
   onClose,
+  onHighlight,
 }: {
   data: AppData
   actions: Actions
   onClose: () => void
+  onHighlight: (target: string) => void
 }) {
   const [index, setIndex] = useState(0)
   const step = STEPS[index]!
   const isLast = index === STEPS.length - 1
+
+  useEffect(() => {
+    onHighlight(step.target)
+    // Scroll the highlighted section into view.
+    const el = document.querySelector(`[data-tour="${step.target}"]`)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [index, step.target, onHighlight])
 
   async function finish() {
     try {
@@ -49,24 +60,40 @@ export function Tour({
     } catch {
       // Ignore save errors; the tour still closes.
     }
+    onHighlight('')
     onClose()
+  }
+
+  function handleTap(event: React.PointerEvent | React.TouchEvent) {
+    // Ensure the tap is not swallowed by the backdrop.
+    event.stopPropagation()
   }
 
   return (
     <div className="tour-backdrop" role="dialog" aria-modal="true" aria-label="Welcome tour">
-      <div className="tour-card">
+      <div className="tour-card" onPointerDown={handleTap}>
         <span className="tour-step">
           Step {index + 1} of {STEPS.length}
         </span>
         <h2>{step.title}</h2>
         <p>{step.body}</p>
         <div className="tour-actions">
-          <button type="button" className="ghost" onClick={() => void finish()}>
+          <button
+            type="button"
+            className="ghost"
+            onPointerDown={(e) => {
+              e.stopPropagation()
+            }}
+            onClick={() => void finish()}
+          >
             Skip
           </button>
           <button
             type="button"
             className="primary"
+            onPointerDown={(e) => {
+              e.stopPropagation()
+            }}
             onClick={() => {
               if (isLast) void finish()
               else setIndex(index + 1)

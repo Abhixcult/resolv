@@ -220,6 +220,7 @@ export function Home({
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [showTour, setShowTour] = useState(() => !data.prefs.tourDone)
+  const [tourHighlight, setTourHighlight] = useState('')
   useEffect(() => {
     setShowTour(!data.prefs.tourDone)
   }, [data.prefs.tourDone])
@@ -366,9 +367,7 @@ export function Home({
 
   return (
     <div className="page home">
-      <section
-        className="hero"
-        data-phase={phase}
+            <section className={`hero ${tourHighlight === 'hero' ? 'tour-highlight' : ''}`} data-tour="hero" data-phase={phase}
         onPointerDown={startPan}
         onPointerMove={(event) => {
           movePan(event)
@@ -429,7 +428,7 @@ export function Home({
         </div>
       </section>
 
-      <section className="tiles" aria-label="Your progress">
+      <section className={`tiles ${tourHighlight === 'tiles' ? 'tour-highlight' : ''}`} data-tour="tiles" aria-label="Your progress">
         <div className="tile tile-level">
           <Ring percent={level.percent} color="var(--accent-deep, #7355ad)" size={66} stroke={7}>
             <div className="ring-label">
@@ -498,7 +497,7 @@ export function Home({
         </p>
       )}
 
-      <section id="areas" className="section">
+      <section id="areas" className={`section ${tourHighlight === 'areas' ? 'tour-highlight' : ''}`} data-tour="areas">
         <div className="section-head">
           <div>
             <h2>
@@ -567,7 +566,7 @@ export function Home({
       </section>
 
       <section className="two-col">
-        <div className="card upnext">
+        <div className={`card upnext ${tourHighlight === 'upnext' ? 'tour-highlight' : ''}`} data-tour="upnext">
           <div className="card-head">
             <h2>Up next</h2>
             <span className="muted">One small step today</span>
@@ -651,7 +650,15 @@ export function Home({
       </section>
 
       {showTour && (
-        <Tour data={data} actions={actions} onClose={() => setShowTour(false)} />
+        <Tour
+          data={data}
+          actions={actions}
+          onClose={() => {
+            setTourHighlight('')
+            setShowTour(false)
+          }}
+          onHighlight={setTourHighlight}
+        />
       )}
     </div>
   )
