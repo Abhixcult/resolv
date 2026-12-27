@@ -3196,3 +3196,63 @@ html[data-color-mode='dark'] .mini-empty {
     font-size: 22px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  App welcome tour                                                   */
+/* ------------------------------------------------------------------ */
+
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgba(20, 18, 15, 0.62);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.tour-card {
+  width: min(420px, 100%);
+  border-radius: 24px;
+  padding: 22px 22px 18px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 60px -24px rgba(43, 38, 34, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tour-step {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-deep, #8a3d1e);
+}
+
+.tour-card h2 {
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.tour-card p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.tour-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.tour-actions .ghost,
+.tour-actions .primary {
+  flex: 1 1 0;
+  justify-content: center;
+}

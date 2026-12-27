@@ -102,6 +102,8 @@ export type Prefs = {
   bannerStyle: BannerStyle
   /** Play a sound when an alarm rings. */
   alarmSound: boolean
+  /** Whether the user has seen the app welcome tour. */
+  tourDone?: boolean
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -115,6 +117,7 @@ export const DEFAULT_PREFS: Prefs = {
   reminderAchievements: true,
   bannerStyle: 'themed',
   alarmSound: true,
+  tourDone: false,
 }
 
 export type Session = {

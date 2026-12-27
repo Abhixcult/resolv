@@ -19,6 +19,7 @@ import { Ring } from './Ring'
 import { loadWeather, type Weather, type WeatherIcon } from './weather'
 import type { Actions, AppData } from './store'
 import { navigate } from './store'
+import { Tour } from './Tour'
 
 function CalendarGlyph({ day }: { day: number }) {
   return (
@@ -218,6 +219,10 @@ export function Home({
   const firstName = base.split(' ')[0]!
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [showTour, setShowTour] = useState(() => !data.prefs.tourDone)
+  useEffect(() => {
+    setShowTour(!data.prefs.tourDone)
+  }, [data.prefs.tourDone])
 
   // The hero scene follows the mouse a little for a lively parallax feel.
   function moveHero(event: React.PointerEvent<HTMLElement>) {
@@ -511,14 +516,14 @@ export function Home({
           </div>
         </div>
         {goalAreas.length === 0 ? (
-          <div className="mini-empty area-empty">
+                      <div className="mini-empty area-empty">
             <p>
-              No resolutions in {year} yet. Add your resolution here. You pick the area and the kind
-              of goal that fits you.
+              No resolutions in {year} yet. Pick an area and set your first goal. You can also create
+              a new area if none fits.
             </p>
             <div className="area-empty-actions">
               <button className="primary" onClick={onPickResolution}>
-                Add your resolution here
+                Add your first resolution
               </button>
               <button className="ghost" onClick={onNewCategory}>
                 New area
@@ -574,9 +579,6 @@ export function Home({
                   ? 'No resolutions yet. Pick an area and set your first one.'
                   : 'All steps are done. Add a new resolution or a new step to keep going.'}
               </p>
-              <button className="primary" onClick={onPickResolution}>
-                Add resolution
-              </button>
             </div>
           ) : (
             <ul className="upnext-list">
@@ -647,6 +649,10 @@ export function Home({
           </p>
         </div>
       </section>
+
+      {showTour && (
+        <Tour data={data} actions={actions} onClose={() => setShowTour(false)} />
+      )}
     </div>
   )
 }
