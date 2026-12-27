@@ -47,9 +47,14 @@ export function Tour({
 
   useEffect(() => {
     onHighlight(step.target)
-    // Scroll the highlighted section into view.
+    // Remove highlight from any previously highlighted element.
+    document.querySelectorAll('.tour-highlight').forEach((el) => {
+      el.classList.remove('tour-highlight')
+    })
+    // Scroll the highlighted section into view and add the highlight class.
     const el = document.querySelector(`[data-tour="${step.target}"]`)
     if (el) {
+      el.classList.add('tour-highlight')
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
   }, [index, step.target, onHighlight])
@@ -60,6 +65,10 @@ export function Tour({
     } catch {
       // Ignore save errors; the tour still closes.
     }
+    // Remove highlight from all elements when the tour ends.
+    document.querySelectorAll('.tour-highlight').forEach((el) => {
+      el.classList.remove('tour-highlight')
+    })
     onHighlight('')
     onClose()
   }

@@ -2,7 +2,6 @@ package com.resolv.yearplanner;
 
 import android.os.Build;
 import android.os.Bundle;
-import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.WebView;
 
@@ -43,17 +42,5 @@ public class MainActivity extends BridgeActivity {
         } else {
             super.onBackPressed();
         }
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            WebView webView = getBridge().getWebView();
-            if (webView != null && webView.canGoBack()) {
-                webView.goBack();
-                return true;
-            }
-        }
-        return super.onKeyDown(keyCode, event);
     }
 }

@@ -6,7 +6,6 @@ import { auth } from './firebase'
 import { initColorMode } from './colorMode'
 import { Shell } from './Shell'
 import { SignIn } from './SignIn'
-import { App as CapacitorApp } from '@capacitor/app'
 import './style.css'
 import './round5.css'
 
@@ -32,24 +31,6 @@ function App() {
       setLoaded(true)
     })
     return () => unsub()
-  }, [])
-
-  // Android: handle the system back button so swiping from the edge goes back
-  // one page instead of exiting the app immediately.
-  useEffect(() => {
-    let handle: { remove: () => Promise<void> } | null = null
-    void CapacitorApp.addListener('backButton', (event) => {
-      if (event.canGoBack) {
-        window.history.back()
-      } else {
-        CapacitorApp.exitApp()
-      }
-    }).then((h) => {
-      handle = h
-    })
-    return () => {
-      void handle?.remove()
-    }
   }, [])
 
   const onSignedIn = useCallback(() => {
