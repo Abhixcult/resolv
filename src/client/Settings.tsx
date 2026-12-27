@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import type { AppTheme, BannerId, BannerStyle, Category, Prefs, Theme, User } from '../shared/types'
 import { APP_THEME_META, BANNER_TEMPLATES, THEME_META } from './game'
 import { AVATAR_PRESETS, AvatarArt, isImageAvatar, ProfileAvatar, ThemeMark, ThemeScene } from './illustrations'
+import { ResolvLogo } from './ResolvLogo'
+import bbhAttrixLogo from '../assets/bbh-attrix.png'
 import type { Actions, AppData } from './store'
 
 type Tab = 'profile' | 'look' | 'areas' | 'alerts' | 'alarms' | 'account'
@@ -195,6 +197,23 @@ export function Settings({
         <h1>Settings</h1>
         <p>Your profile, theme, areas, reminders and alarms all live here.</p>
       </div>
+
+      <section className="brand-card" aria-label="About Resolv">
+        <div className="brand-resolv">
+          <ResolvLogo size={58} variant="icon" />
+          <div className="brand-resolv-text">
+            <strong>Resolv</strong>
+            <span>Plan your year around what truly matters.</span>
+          </div>
+        </div>
+        <div className="brand-developer">
+          <span>Developed by</span>
+          <span className="brand-company">
+            <img src={bbhAttrixLogo} alt="BBH Attrix logo" />
+            <strong>BBH Attrix</strong>
+          </span>
+        </div>
+      </section>
 
       <div className="settings-tabs" role="tablist" aria-label="Settings sections">
         {TABS.map((item) => (

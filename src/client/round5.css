@@ -2960,3 +2960,239 @@ html[data-color-mode='dark'] .resolv-google-btn {
     white-space: nowrap;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 10: smooth touch feel, swipeable hero art, clean overscroll  */
+/* ------------------------------------------------------------------ */
+
+html {
+  background-color: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+html[data-color-mode='dark'] {
+  background-color: #2b303b;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+body {
+  overflow-x: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+button,
+a,
+[role='button'],
+.area-card,
+.tile,
+.badge-mini,
+.settings-tab,
+.mobile-dock-item,
+.upnext-list li,
+.manage-area,
+.template-card,
+.banner-opt,
+.banner-gallery-card,
+.theme-opt,
+.app-theme-opt,
+.avatar-choice {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+svg,
+.hero-scene,
+.theme-scene {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* Dark mode: the empty "Up next" block sits on the card, so it gets no box. */
+html[data-color-mode='dark'] .mini-empty {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+/* Touch screens: no sticky hover lift or flash on cards and scene art. */
+@media (hover: none) {
+  .hero:hover .hero-scene,
+  .cat-banner:hover .theme-scene,
+  .area-card:hover .area-art,
+  .banner-opt:hover .theme-scene,
+  .area-card:hover,
+  .res-card:hover,
+  .tile:hover,
+  .template-card:hover,
+  .badge-card:hover,
+  .badge-mini:hover,
+  .manage-area:hover .manage-area-art,
+  .banner-gallery-card:hover,
+  .back-btn:hover {
+    transform: none;
+  }
+
+  .area-card:hover .area-text strong {
+    letter-spacing: 0;
+  }
+
+  .area-card:hover .area-badge svg,
+  .side-link:hover .side-ico,
+  .badge-mini:hover span,
+  .template-card:hover .template-mark svg,
+  .tile:hover .tile-art:not(.flame) svg {
+    animation: none;
+  }
+
+  .upnext-list li:hover {
+    padding-left: 0;
+    background: transparent;
+  }
+
+  html[data-color-mode='dark'] .upnext-list li:hover {
+    background: transparent;
+  }
+
+  html[data-color-mode='dark'] .badge-mini:hover {
+    background: var(--cream);
+  }
+}
+
+/* Settings brand card: Resolv mark, name, tagline and the BBH Attrix credit. */
+.brand-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin: 14px 0 16px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+}
+
+.brand-resolv {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-resolv .resolv-logo {
+  flex: none;
+  border-radius: 16px;
+}
+
+.brand-resolv-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.brand-resolv-text strong {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+
+.brand-resolv-text span {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.brand-developer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.brand-developer > span:first-child {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.brand-company {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+}
+
+.brand-company img {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.brand-company strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+/* Phones: the hero scene is wider than the screen and pans left and right. */
+@media (max-width: 640px) {
+  .hero {
+    touch-action: pan-y;
+  }
+
+  .hero-scene {
+    inset: 0 auto 0 50%;
+    width: max(100%, 1190px);
+    transform: translateX(calc(-50% + var(--hs-pan, 0px)));
+    transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+    will-change: transform;
+  }
+
+  .hero.is-panning .hero-scene {
+    transition: none;
+  }
+
+  .hero:hover .hero-scene {
+    transform: translateX(calc(-50% + var(--hs-pan, 0px)));
+  }
+
+  .brand-card {
+    margin: 12px 0 14px;
+    padding: 12px 14px;
+  }
+
+  .brand-resolv-text strong {
+    font-size: 22px;
+  }
+}

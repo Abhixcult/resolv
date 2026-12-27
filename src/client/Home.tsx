@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Category, User } from '../shared/types'
 import {
   THEME_META,
@@ -219,8 +219,9 @@ export function Home({
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
 
-  // The hero scene follows the pointer a little for a lively parallax feel.
+  // The hero scene follows the mouse a little for a lively parallax feel.
   function moveHero(event: React.PointerEvent<HTMLElement>) {
+    if (event.pointerType !== 'mouse') return
     const rect = event.currentTarget.getBoundingClientRect()
     if (!rect.width || !rect.height) return
     const mx = ((event.clientX - rect.left) / rect.width - 0.5) * 2
@@ -232,6 +233,56 @@ export function Home({
   function resetHero(event: React.PointerEvent<HTMLElement>) {
     event.currentTarget.style.setProperty('--hs-mx', '0')
     event.currentTarget.style.setProperty('--hs-my', '0')
+  }
+
+  // On phones the hero scene is wider than the screen. Swipe it left and right
+  // to see the whole picture. The scene starts centred.
+  const panRef = useRef({ pointerId: -1, startX: 0, startPan: 0, pan: 0 })
+
+  function startPan(event: React.PointerEvent<HTMLElement>) {
+    if (event.pointerType === 'mouse') return
+    if (!window.matchMedia?.('(max-width: 640px)').matches) return
+    const target = event.target
+    if (target instanceof Element && target.closest('button, a, input, select, textarea, [role="button"]'))
+      return
+    const hero = event.currentTarget
+    panRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startPan: panRef.current.pan,
+      pan: panRef.current.pan,
+    }
+    hero.classList.add('is-panning')
+    try {
+      hero.setPointerCapture(event.pointerId)
+    } catch {
+      // Pointer capture is optional. The pan still works without it.
+    }
+  }
+
+  function movePan(event: React.PointerEvent<HTMLElement>) {
+    const state = panRef.current
+    if (state.pointerId !== event.pointerId) return
+    const hero = event.currentTarget
+    const scene = hero.querySelector<SVGElement>('.hero-scene')
+    const limit = scene ? Math.max(0, (scene.getBoundingClientRect().width - hero.clientWidth) / 2) : 0
+    if (limit === 0) return
+    const next = Math.min(limit, Math.max(-limit, state.startPan + (event.clientX - state.startX)))
+    state.pan = next
+    hero.style.setProperty('--hs-pan', `${next.toFixed(1)}px`)
+  }
+
+  function endPan(event: React.PointerEvent<HTMLElement>) {
+    const state = panRef.current
+    if (state.pointerId !== event.pointerId) return
+    state.pointerId = -1
+    const hero = event.currentTarget
+    hero.classList.remove('is-panning')
+    try {
+      hero.releasePointerCapture(event.pointerId)
+    } catch {
+      // Ignore when capture was not taken.
+    }
   }
 
   const year = now.getFullYear()
@@ -310,7 +361,18 @@ export function Home({
 
   return (
     <div className="page home">
-      <section className="hero" data-phase={phase} onPointerMove={moveHero} onPointerLeave={resetHero}>
+      <section
+        className="hero"
+        data-phase={phase}
+        onPointerDown={startPan}
+        onPointerMove={(event) => {
+          movePan(event)
+          moveHero(event)
+        }}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+        onPointerLeave={resetHero}
+      >
         <HeroScene phase={phase} />
         <div className="hero-content">
           <div className="hero-chips">
