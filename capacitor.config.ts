@@ -14,7 +14,7 @@ const config: CapacitorConfig = {
       showSpinner: false,
     },
     FirebaseAuthentication: {
-      skipNativeAuth: true,
+      skipNativeAuth: false,
       providers: ['google.com'],
     },
   },

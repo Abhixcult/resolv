@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "403152747408",
+    "project_id": "stride-year-planner",
+    "storage_bucket": "stride-year-planner.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:403152747408:android:c8cff674f04a6d85341115",
+        "android_client_info": {
+          "package_name": "com.resolv.yearplanner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "403152747408-gnqajvbqi3sfkufmmbqo7dbs6f0f23k1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.resolv.yearplanner",
+            "certificate_hash": "f4613cd9cd00db8c8e83be2fb64d959116db6d7f"
+          }
+        },
+        {
+          "client_id": "403152747408-qfnqulr9auspnmmkep96kqaslkqavfah.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBS39YAhym9zOK3RTh709-h0N35gPHXwQU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "403152747408-qfnqulr9auspnmmkep96kqaslkqavfah.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

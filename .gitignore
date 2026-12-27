@@ -16,17 +16,16 @@ deploy.json
 sites.json
 wrangler.jsonc
 
-# Screenshots (local only)
-screenshots/
+# Screenshots (local only, root-level only)
+/screenshots/
 
 # Debug and log files
 *.log
 *.err
 _dev*
 
-# Screenshots (keep in docs/ only)
-screenshots/
 
 # Android build output
 android/app/build/
 android/.gradle/
+android/local.properties
