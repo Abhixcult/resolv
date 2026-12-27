@@ -35,6 +35,10 @@ jobs:
         with:
           name: resolv-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Remove old latest release
+        run: gh release delete latest --yes --cleanup-tag || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
