@@ -17,11 +17,16 @@ android {
         }
     }
     signingConfigs {
-        debug {
-            storeFile file('../keystore/resolv-debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+        // The release keystore is not in the repo. CI provides it from GitHub secrets
+        // through the ANDROID_KEYSTORE_* environment variables.
+        release {
+            def keystorePath = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
         }
     }
     buildTypes {
@@ -29,6 +34,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
+            signingConfig System.getenv("ANDROID_KEYSTORE_FILE") ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

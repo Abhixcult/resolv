@@ -29,3 +29,6 @@ _dev*
 android/app/build/
 android/.gradle/
 android/local.properties
+
+# Android signing keys (kept in GitHub secrets, never in the repo)
+android/keystore/

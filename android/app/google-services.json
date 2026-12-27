@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "403152747408-b5fmmdgm7tmo2tkll4eaqej8hn9m08t0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.resolv.yearplanner",
+            "certificate_hash": "24474ff9ecfaa444d091ed7a7022e47d8caaab37"
+          }
+        },
+        {
           "client_id": "403152747408-gnqajvbqi3sfkufmmbqo7dbs6f0f23k1.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
