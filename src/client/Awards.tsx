@@ -1,10 +1,14 @@
 import { formatNumber, type Badge, type LevelInfo } from './game'
 import { BadgeArt } from './illustrations'
 import { Ring } from './Ring'
+import { Friends } from './Friends'
+import type { PublicProfile } from './social'
 import type { AppData } from './store'
+import type { User } from '../shared/types'
 
 export function Awards({
   data,
+  user,
   level,
   streak,
   badges,
@@ -12,6 +16,7 @@ export function Awards({
   completed,
 }: {
   data: AppData
+  user: User
   level: LevelInfo
   streak: { current: number; best: number }
   badges: Badge[]
@@ -19,6 +24,20 @@ export function Awards({
   completed: number
 }) {
   const earned = badges.filter((badge) => badge.unlocked).length
+  const me: PublicProfile = {
+    uid: user.sub,
+    name: user.name || user.email || 'friend',
+    picture: user.picture ?? '',
+    level: level.level,
+    xp: level.xp,
+    streakCurrent: streak.current,
+    streakBest: streak.best,
+    areas: new Set(data.resolutions.map((resolution) => resolution.categoryId)).size,
+    resolutionsSet: data.resolutions.length,
+    resolutionsCompleted: completed,
+    stepsDone,
+    updatedAt: 0,
+  }
   return (
     <div className="page awards-page">
       <div className="page-head">
@@ -75,6 +94,8 @@ export function Awards({
           </div>
         </div>
       </section>
+
+      <Friends user={user} me={me} />
 
       {data.resolutions.length === 0 && (
         <section className="section">

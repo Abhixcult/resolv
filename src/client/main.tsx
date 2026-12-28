@@ -6,10 +6,20 @@ import { auth } from './firebase'
 import { initColorMode } from './colorMode'
 import { Shell } from './Shell'
 import { SignIn } from './SignIn'
+import { navigate } from './store'
+import { readNativeInviteCode } from './social'
 import './style.css'
 import './round5.css'
 
 initColorMode()
+
+// A link opened in the Android app sends an invite code. Show it at once.
+function applyNativeInvite() {
+  const code = readNativeInviteCode()
+  if (code) navigate(`/invite/${code}`)
+}
+applyNativeInvite()
+window.addEventListener('resolv-invite', applyNativeInvite)
 
 const AUTH_CACHE_KEY = 'resolv:auth-user'
 

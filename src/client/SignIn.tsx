@@ -21,6 +21,8 @@ function GoogleGlyph() {
 export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const invitePending =
+    typeof window !== 'undefined' && window.location.hash.startsWith('#/invite/')
 
   useEffect(() => {
     document.title = 'Sign in · Resolv'
@@ -39,8 +41,8 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       } else {
         await signInWithPopup(auth, googleProvider)
       }
-      // Always open the home page after a fresh sign-in.
-      navigate('/')
+      // Open the home page after sign-in, unless an invite is waiting to be accepted.
+      if (!invitePending) navigate('/')
       onSignedIn()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not sign you in.')
@@ -88,6 +90,10 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
           <span className="d2" />
           <span className="d3" />
         </div>
+
+        {invitePending && (
+          <p className="resolv-sub invite-signin-note">You have an invite. Sign in to accept it.</p>
+        )}
 
         <button
           className="resolv-google-btn"

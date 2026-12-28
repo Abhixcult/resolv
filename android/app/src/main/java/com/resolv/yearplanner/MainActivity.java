@@ -1,13 +1,18 @@
 package com.resolv.yearplanner;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static String pendingInviteCode = null;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -15,7 +20,12 @@ public class MainActivity extends BridgeActivity {
         if (webView != null) {
             // Stop the Android top and bottom stretch/glow effect in the app.
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            // Let the web app read an invite code from a link that opened the app.
+            webView.addJavascriptInterface(new InviteBridge(), "ResolvNative");
         }
+
+        // Read an invite link on a cold start.
+        handleInviteIntent(getIntent());
 
         // Android 13+ uses the predictive back gesture. Register a callback so
         // swiping from the screen edge goes back one page instead of exiting.
@@ -31,6 +41,56 @@ public class MainActivity extends BridgeActivity {
                         }
                     }
             );
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // Read an invite link when the app is already open.
+        if (handleInviteIntent(intent)) {
+            WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+            if (webView != null) {
+                webView.post(() ->
+                        webView.evaluateJavascript(
+                                "window.dispatchEvent(new Event('resolv-invite'))", null));
+            }
+        }
+    }
+
+    /** Pull the invite code from a deep link and keep it for the web app. */
+    private boolean handleInviteIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return false;
+        Uri data = intent.getData();
+        if (data == null) return false;
+        String url = data.toString();
+        int idx = url.lastIndexOf("/invite/");
+        if (idx < 0) return false;
+        String rest = url.substring(idx + "/invite/".length());
+        int cut = rest.length();
+        for (char stop : new char[] { '/', '?', '#' }) {
+            int pos = rest.indexOf(stop);
+            if (pos >= 0 && pos < cut) cut = pos;
+        }
+        String code = rest.substring(0, cut).trim().toUpperCase();
+        if (code.isEmpty()) return false;
+        pendingInviteCode = code;
+        return true;
+    }
+
+    /** Bridge the web app uses to collect the invite code once. */
+    private static class InviteBridge {
+        @JavascriptInterface
+        public String getInviteCode() {
+            return pendingInviteCode == null ? "" : pendingInviteCode;
+        }
+
+        @JavascriptInterface
+        public String consumeInviteCode() {
+            String code = pendingInviteCode == null ? "" : pendingInviteCode;
+            pendingInviteCode = null;
+            return code;
         }
     }
 

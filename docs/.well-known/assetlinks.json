@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.resolv.yearplanner",
+      "sha256_cert_fingerprints": [
+        "74:86:2F:55:BF:76:41:C3:50:A6:1F:36:88:C2:1C:D5:4A:CC:38:C3:AA:2A:10:A2:29:DE:4B:62:CE:74:F8:DA"
+      ]
+    }
+  }
+]

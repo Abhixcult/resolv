@@ -46,6 +46,8 @@ import {
 } from './game'
 import { Home } from './Home'
 import { Tour } from './Tour'
+import { InvitePage } from './Invite'
+import { saveProfile } from './social'
 import { CategoryPage } from './CategoryPage'
 import { Completion } from './Completion'
 import { Awards } from './Awards'
@@ -228,6 +230,7 @@ export function Shell({
     if (route === '/') title = 'Today · Resolv'
     else if (route === '/awards') title = 'Achievements · Resolv'
     else if (route === '/settings') title = 'Settings · Resolv'
+    else if (route.startsWith('/invite/')) title = 'Invite · Resolv'
     else if (route.startsWith('/c/')) {
       const category = data.categories.find((item) => item.id === route.slice(3))
       title = category ? `${category.name} · Resolv` : 'Area not found · Resolv'
@@ -330,6 +333,29 @@ export function Shell({
   }, [data, fireAlarm, user.name])
 
   const stats = useMemo(() => statsOf(data ?? EMPTY_DATA), [data])
+
+  // Publish only progress counts for friends and groups. Titles stay private.
+  useEffect(() => {
+    if (!data) return
+    const timer = window.setTimeout(() => {
+      const name = data.prefs.displayName || user.name || user.email || 'friend'
+      void saveProfile(user, {
+        name,
+        picture: user.picture ?? '',
+        level: stats.level.level,
+        xp: stats.xp,
+        streakCurrent: stats.streak.current,
+        streakBest: stats.streak.best,
+        areas: new Set(data.resolutions.map((item) => item.categoryId)).size,
+        resolutionsSet: data.resolutions.length,
+        resolutionsCompleted: stats.completed,
+        stepsDone: stats.stepsDone,
+      }).catch(() => {
+        // Sharing is optional; a failed profile save must not stop the app.
+      })
+    }, 500)
+    return () => window.clearTimeout(timer)
+  }, [data, stats, user])
 
   // A browser alert for badges and level ups when the user wants win alerts.
   function notifyAwards(
@@ -694,6 +720,7 @@ export function Shell({
   const profile: User = { ...user, name: base }
   const activeCategoryId = route.startsWith('/c/') ? route.slice(3) : null
   const completeId = route.startsWith('/complete/') ? route.slice(10) : null
+  const inviteCode = route.startsWith('/invite/') ? route.slice(8) : null
 
   return (
     <div className="layout" data-app-theme={data.prefs.appTheme}>
@@ -878,6 +905,7 @@ export function Shell({
         {route === '/awards' && (
           <Awards
             data={data}
+            user={profile}
             level={stats.level}
             streak={stats.streak}
             badges={stats.badges}
@@ -886,7 +914,9 @@ export function Shell({
           />
         )}
 
-        {!['/', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && (
+        {inviteCode && <InvitePage code={inviteCode} user={profile} />}
+
+        {!['/', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
           <NotFound />
         )}
 
@@ -1024,7 +1054,7 @@ export function Shell({
           onClose={closeCelebration}
         />
       )}
-      {!data.prefs.tourDone && <Tour data={data} actions={actions} />}
+      {!data.prefs.tourDone && !inviteCode && <Tour data={data} actions={actions} />}
     </div>
   )
 }
