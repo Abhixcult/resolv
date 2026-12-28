@@ -4,6 +4,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
   query,
@@ -273,8 +274,18 @@ export async function leaveGroup(user: User, group: GroupDoc): Promise<void> {
 }
 
 export async function getGroupMembers(group: GroupDoc): Promise<PublicProfile[]> {
-  const profiles = await Promise.all(group.memberUids.map((member) => getProfile(member)))
-  return profiles.filter((profile): profile is PublicProfile => profile !== null)
+  const ids = group.memberUids
+  if (ids.length === 0) return []
+  // Fetch member profiles in batches of 30 instead of one request per member.
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length; i += 30) chunks.push(ids.slice(i, i + 30))
+  const batches = await Promise.all(
+    chunks.map(async (chunk) => {
+      const snap = await getDocs(query(collection(db, 'profiles'), where(documentId(), 'in', chunk)))
+      return snap.docs.map((item) => ({ ...(item.data() as PublicProfile), uid: item.id }))
+    }),
+  )
+  return batches.flat()
 }
 
 /** Turn a list of profiles into a sorted leaderboard, highest XP first. */

@@ -32,12 +32,14 @@ function LeaderRow({
   rank,
   isMe,
   removeLabel,
+  removeArmed,
   onRemove,
 }: {
   profile: PublicProfile
   rank: number
   isMe?: boolean
   removeLabel?: string
+  removeArmed?: boolean
   onRemove?: () => void
 }) {
   return (
@@ -61,8 +63,14 @@ function LeaderRow({
         <span title="Steps finished">{profile.stepsDone}</span>
       </div>
       {onRemove && (
-        <button type="button" className="lb-remove" onClick={onRemove} title={removeLabel} aria-label={removeLabel}>
-          ×
+        <button
+          type="button"
+          className={`lb-remove ${removeArmed ? 'armed' : ''}`}
+          onClick={onRemove}
+          title={removeLabel}
+          aria-label={removeLabel}
+        >
+          {removeArmed ? 'Remove?' : '×'}
         </button>
       )}
     </div>
@@ -72,10 +80,12 @@ function LeaderRow({
 function Leaderboard({
   profiles,
   meUid,
+  armedUid,
   onRemove,
 }: {
   profiles: PublicProfile[]
   meUid: string
+  armedUid?: string
   onRemove?: (profile: PublicProfile) => void
 }) {
   return (
@@ -96,7 +106,14 @@ function Leaderboard({
           profile={profile}
           rank={index + 1}
           isMe={profile.uid === meUid}
-          removeLabel={profile.uid === meUid || !onRemove ? undefined : `Remove ${profile.name}`}
+          removeLabel={
+            profile.uid === meUid || !onRemove
+              ? undefined
+              : armedUid === profile.uid
+                ? 'Tap again to remove'
+                : `Remove ${profile.name}`
+          }
+          removeArmed={armedUid === profile.uid}
           onRemove={profile.uid === meUid || !onRemove ? undefined : () => onRemove(profile)}
         />
       ))}
@@ -400,7 +417,12 @@ export function Friends({ user, me }: { user: User; me: PublicProfile }) {
             <p className="muted social-loading">Loading your friends…</p>
           ) : (
             <>
-              <Leaderboard profiles={rankedFriends} meUid={user.sub} onRemove={(profile) => void handleRemove(profile)} />
+              <Leaderboard
+                profiles={rankedFriends}
+                meUid={user.sub}
+                armedUid={confirmKey.startsWith('friend:') ? confirmKey.slice(7) : undefined}
+                onRemove={(profile) => void handleRemove(profile)}
+              />
               {friendCount === 0 && (
                 <p className="mini-empty social-empty">
                   No friends yet. Invite a friend with a link to start a friendly challenge.
