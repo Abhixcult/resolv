@@ -27,7 +27,8 @@ import {
   deleteCategory,
   savePrefs,
   deleteAccount,
-  ensureDefaultCategories,
+  readDataCache,
+  writeDataCache,
 } from './firebase-data'
 import { ColorModeToggle } from './colorMode'
 import {
@@ -194,12 +195,18 @@ export function Shell({
 
   const load = useCallback(async () => {
     setError('')
+    // Show the last saved planner at once, then refresh it from the cloud.
+    const cached = readDataCache(user)
+    if (cached) {
+      setData(cached as AppData)
+      setLoaded(true)
+    }
     try {
-      await ensureDefaultCategories(user)
       const loaded = await loadAllData(user)
       setData(loaded)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load your planner.')
+      // Keep the cached view if one exists, so a slow network does not stop the app.
+      if (!cached) setError(e instanceof Error ? e.message : 'Could not load your planner.')
     } finally {
       setLoaded(true)
     }
@@ -208,6 +215,11 @@ export function Shell({
   useEffect(() => {
     void load()
   }, [load])
+
+  // Keep the device cache in step with the latest changes.
+  useEffect(() => {
+    if (data) writeDataCache(user, data)
+  }, [data, user])
 
   // Each screen gets its own browser tab title.
   useEffect(() => {

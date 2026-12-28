@@ -25,6 +25,41 @@ import { DEFAULT_PREFS } from '../shared/types'
 
 const uid = (user: User) => user.sub
 
+// Keep the last loaded planner on the device so the home page opens at once.
+const CACHE_PREFIX = 'resolv:data-cache:v1:'
+
+export type CachedData = {
+  categories: Category[]
+  resolutions: Resolution[]
+  steps: Step[]
+  prefs: Prefs
+}
+
+export function readDataCache(user: User): CachedData | null {
+  try {
+    const raw = window.localStorage.getItem(CACHE_PREFIX + uid(user))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<CachedData>
+    if (!parsed || !Array.isArray(parsed.categories)) return null
+    return {
+      categories: parsed.categories,
+      resolutions: Array.isArray(parsed.resolutions) ? parsed.resolutions : [],
+      steps: Array.isArray(parsed.steps) ? parsed.steps : [],
+      prefs: { ...DEFAULT_PREFS, ...(parsed.prefs ?? {}) },
+    }
+  } catch {
+    return null
+  }
+}
+
+export function writeDataCache(user: User, data: CachedData): void {
+  try {
+    window.localStorage.setItem(CACHE_PREFIX + uid(user), JSON.stringify(data))
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 // --- Prefs ---
 export async function getPrefs(user: User): Promise<Prefs> {
   const ref = doc(db, 'users', uid(user), 'prefs', 'main')
@@ -192,9 +227,8 @@ export async function completeResolution(user: User, id: string): Promise<{ reso
   const wasCompleted = resolution.completedAt !== null
   const now = Date.now()
   await updateDoc(ref, { completedAt: now, updatedAt: now })
-  const updated = await getDoc(ref)
   return {
-    resolution: { id: updated.id, ...updated.data() } as Resolution,
+    resolution: { ...resolution, id, completedAt: now, updatedAt: now } as Resolution,
     completedNow: !wasCompleted,
   }
 }
@@ -246,13 +280,18 @@ export async function setStepDone(
   const snap = await getDoc(ref)
   const step = snap.data() as Step
   const now = Date.now()
-  await updateDoc(ref, {
+  const updatedStep = {
+    ...step,
+    id,
     done,
     doneAt: done ? (step.doneAt || now) : null,
     updatedAt: now,
+  } as Step
+  await updateDoc(ref, {
+    done: updatedStep.done,
+    doneAt: updatedStep.doneAt,
+    updatedAt: now,
   })
-  const updated = await getDoc(ref)
-  const updatedStep = { id: updated.id, ...updated.data() } as Step
 
   let resolution: Resolution | null = null
   let completedNow = false
@@ -315,14 +354,21 @@ export async function logStep(
   const wasDone = step.done
   const done = wasDone || (step.target !== null && newCurrent >= (step.target || 0))
   const doneAt = done ? (step.doneAt || Date.now()) : null
+  const now = Date.now()
+  const updatedStep = {
+    ...step,
+    id,
+    current: newCurrent,
+    done,
+    doneAt,
+    updatedAt: now,
+  } as Step
   await updateDoc(ref, {
     current: newCurrent,
     done,
     doneAt,
-    updatedAt: Date.now(),
+    updatedAt: now,
   })
-  const updated = await getDoc(ref)
-  const updatedStep = { id: updated.id, ...updated.data() } as Step
 
   // Check if resolution is completed
   let resolution: Resolution | null = null
@@ -376,27 +422,52 @@ export async function loadAllData(user: User): Promise<{
     getSteps(user),
     getPrefs(user),
   ])
-  return { categories, resolutions, steps, prefs }
+  const loaded = {
+    categories: categories.length > 0 ? categories : await createDefaultCategories(user),
+    resolutions,
+    steps,
+    prefs,
+  }
+  writeDataCache(user, loaded)
+  return loaded
 }
 
 // --- Default Categories ---
+const DEFAULT_CATEGORIES = [
+  { name: 'Education', theme: 'education' },
+  { name: 'Health', theme: 'health' },
+  { name: 'Fitness', theme: 'fitness' },
+  { name: 'Finance', theme: 'finance' },
+  { name: 'Career', theme: 'career' },
+  { name: 'Mind', theme: 'mind' },
+  { name: 'Creative', theme: 'creative' },
+  { name: 'Social', theme: 'social' },
+]
+
+// Write all default areas in one batch instead of one request per area.
+async function createDefaultCategories(user: User): Promise<Category[]> {
+  const batch = writeBatch(db)
+  const now = Date.now()
+  const created: Category[] = []
+  DEFAULT_CATEGORIES.forEach((d, i) => {
+    const ref = doc(collection(db, 'users', uid(user), 'categories'))
+    const cat = {
+      id: ref.id,
+      name: d.name,
+      theme: d.theme,
+      banner: 'theme',
+      createdAt: now + i,
+      updatedAt: now + i,
+    }
+    batch.set(ref, cat)
+    created.push(cat as Category)
+  })
+  await batch.commit()
+  return created
+}
+
 export async function ensureDefaultCategories(user: User): Promise<Category[]> {
   const categories = await getCategories(user)
   if (categories.length > 0) return categories
-  const defaults = [
-    { name: 'Education', theme: 'education' },
-    { name: 'Health', theme: 'health' },
-    { name: 'Fitness', theme: 'fitness' },
-    { name: 'Finance', theme: 'finance' },
-    { name: 'Career', theme: 'career' },
-    { name: 'Mind', theme: 'mind' },
-    { name: 'Creative', theme: 'creative' },
-    { name: 'Social', theme: 'social' },
-  ]
-  const created: Category[] = []
-  for (const d of defaults) {
-    const cat = await createCategory(user, { name: d.name, theme: d.theme, banner: 'theme' })
-    created.push(cat)
-  }
-  return created
+  return createDefaultCategories(user)
 }

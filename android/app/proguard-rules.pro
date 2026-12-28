@@ -1,3 +1,9 @@
+# Keep Capacitor plugins that are loaded by reflection.
+-keep class com.getcapacitor.** { *; }
+-keep class com.capacitorjs.** { *; }
+-keep class com.resolv.yearplanner.** { *; }
+-keep class com.google.firebase.auth.** { *; }
+
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the
 # proguardFiles setting in build.gradle.

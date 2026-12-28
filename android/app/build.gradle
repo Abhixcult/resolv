@@ -34,8 +34,9 @@ android {
         }
         release {
             signingConfig System.getenv("ANDROID_KEYSTORE_FILE") ? signingConfigs.release : null
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
