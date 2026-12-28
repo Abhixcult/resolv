@@ -5,6 +5,7 @@ import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'fireb
 import { auth, googleProvider } from './firebase'
 import { ColorModeToggle } from './colorMode'
 import { ResolvLogo } from './ResolvLogo'
+import { navigate } from './store'
 
 function GoogleGlyph() {
   return (
@@ -38,6 +39,8 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       } else {
         await signInWithPopup(auth, googleProvider)
       }
+      // Always open the home page after a fresh sign-in.
+      navigate('/')
       onSignedIn()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not sign you in.')
