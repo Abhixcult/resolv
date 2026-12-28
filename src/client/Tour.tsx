@@ -98,9 +98,11 @@ const STEPS: TourStep[] = [
 export function Tour({
   data,
   actions,
+  onClose,
 }: {
   data: AppData
   actions: Actions
+  onClose?: () => void
 }) {
   const [index, setIndex] = useState(0)
   const step = STEPS[index]!
@@ -147,6 +149,7 @@ export function Tour({
     document.querySelectorAll('.tour-highlight').forEach((el) => {
       el.classList.remove('tour-highlight')
     })
+    onClose?.()
   }
 
   return (

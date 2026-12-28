@@ -77,6 +77,7 @@ export function Settings({
   onSignOut,
   onNewCategory,
   onEditCategory,
+  onReplayTour,
 }: {
   data: AppData
   user: User
@@ -86,6 +87,7 @@ export function Settings({
   onSignOut: () => void
   onNewCategory: () => void
   onEditCategory: (category: Category) => void
+  onReplayTour: () => void
 }) {
   const [tab, setTab] = useState<Tab>('profile')
   const [error, setError] = useState('')
@@ -222,6 +224,18 @@ export function Settings({
             <img src={bbhAttrixLogo} alt="BBH Attrix logo" />
             <strong>BBH Attrix</strong>
           </span>
+        </div>
+      </section>
+
+      <section className="card settings-card rewatch-card" aria-label="Welcome tour">
+        <div className="setting-row">
+          <div>
+            <h2>Welcome tour</h2>
+            <p>See the quick tour of Resolv again. It shows every part of the app.</p>
+          </div>
+          <button type="button" className="ghost" onClick={onReplayTour}>
+            Replay tour
+          </button>
         </div>
       </section>
 

@@ -160,6 +160,7 @@ export function Shell({
   const [toast, setToast] = useState('')
   const [alarm, setAlarm] = useState<Alarm | null>(null)
   const [celebration, setCelebration] = useState<CelebrationData | null>(null)
+  const [replayTour, setReplayTour] = useState(false)
   const cheerSeq = useRef(0)
 
   const openCelebration = useCallback((input: Omit<CelebrationData, 'key'>) => {
@@ -930,6 +931,7 @@ export function Shell({
             onSignOut={() => void signOut()}
             onNewCategory={() => setCatModal('new')}
             onEditCategory={(category) => setCatModal(category)}
+            onReplayTour={() => setReplayTour(true)}
           />
         )}
       </main>
@@ -1054,7 +1056,14 @@ export function Shell({
           onClose={closeCelebration}
         />
       )}
-      {!data.prefs.tourDone && !inviteCode && <Tour data={data} actions={actions} />}
+      {(!data.prefs.tourDone || replayTour) && !inviteCode && (
+        <Tour
+          key={replayTour ? 'replay' : 'first'}
+          data={data}
+          actions={actions}
+          onClose={() => setReplayTour(false)}
+        />
+      )}
     </div>
   )
 }
