@@ -3205,8 +3205,8 @@ html[data-color-mode='dark'] .mini-empty {
   position: fixed;
   inset: 0;
   z-index: 1400;
-  background: rgba(20, 18, 15, 0.32);
-  backdrop-filter: blur(2px);
+  /* Keep the page behind the tour clear, sharp and fully visible. */
+  background: transparent;
   display: grid;
   place-items: end center;
   padding: 24px;
@@ -3265,6 +3265,13 @@ html[data-color-mode='dark'] .mini-empty {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   pointer-events: auto;
+}
+
+/* On phones, keep the tour card above the bottom tabs so the tabs stay visible. */
+@media (max-width: 900px) {
+  .tour-backdrop {
+    padding: 14px 14px calc(96px + env(safe-area-inset-bottom));
+  }
 }
 
 /* Highlight the section the tour is currently describing. */
