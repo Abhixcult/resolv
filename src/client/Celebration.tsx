@@ -38,7 +38,15 @@ export function CelebrationOverlay({
 
   useEffect(() => {
     playCelebration(sound)
-    buzz(sound === 'progress' ? 14 : sound === 'resolution' ? [24, 50, 30, 50, 80] : [18, 40, 28])
+    buzz(
+      sound === 'progress'
+        ? 35
+        : sound === 'resolution'
+          ? [40, 60, 40, 60, 60, 60, 120]
+          : sound === 'step'
+            ? [35, 50, 35]
+            : [40, 60, 40, 60, 70],
+    )
   }, [sound])
 
   // The cheer shows the win, then steps aside on its own after two seconds.

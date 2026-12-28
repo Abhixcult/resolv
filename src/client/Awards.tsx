@@ -46,7 +46,7 @@ export function Awards({
         <p>Every step, streak and finished resolution adds up. Here is your year so far.</p>
       </div>
 
-      <section className="level-hero">
+      <section className="level-hero" data-tour="achievements">
         <div className="level-hero-art" aria-hidden="true">
           <span className="lh-blob b1" />
           <span className="lh-blob b2" />
@@ -111,7 +111,7 @@ export function Awards({
         </section>
       )}
 
-      <section className="section">
+      <section className="section" data-tour="badges">
         <div className="section-head">
           <div>
             <h2>Badges</h2>

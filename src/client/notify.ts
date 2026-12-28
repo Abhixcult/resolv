@@ -41,6 +41,11 @@ export function showNotification(title: string, body: string, color?: string): v
 export type CelebrationSound = 'progress' | 'step' | 'badge' | 'level' | 'resolution'
 
 let shared: AudioContext | null = null
+let master: GainNode | null = null
+
+// Boost all sounds so they are easy to hear on phone speakers.
+// The compressor stops loud parts from cracking.
+const MASTER_GAIN = 3.2
 
 function audio(): AudioContext | null {
   try {
@@ -49,6 +54,19 @@ function audio(): AudioContext | null {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!Ctor) return null
     if (!shared) shared = new Ctor()
+    if (!master) {
+      const gain = shared.createGain()
+      gain.gain.value = MASTER_GAIN
+      const compressor = shared.createDynamicsCompressor()
+      compressor.threshold.value = -10
+      compressor.knee.value = 12
+      compressor.ratio.value = 8
+      compressor.attack.value = 0.003
+      compressor.release.value = 0.2
+      gain.connect(compressor)
+      compressor.connect(shared.destination)
+      master = gain
+    }
     if (shared.state === 'suspended') void shared.resume()
     return shared
   } catch {
@@ -80,7 +98,7 @@ function tone(
     gain.gain.exponentialRampToValueAtTime(peak, at + 0.018)
     gain.gain.exponentialRampToValueAtTime(0.0001, at + dur)
     osc.connect(gain)
-    gain.connect(ctx.destination)
+    gain.connect(master ?? ctx.destination)
     osc.start(at)
     osc.stop(at + dur + 0.05)
   } catch {
@@ -99,13 +117,13 @@ export function playChime(theme: 'category' | 'app' = 'category'): void {
   if (!ctx) return
   const t = ctx.currentTime + 0.02
   if (theme === 'app') {
-    // A softer two-note check-in sound.
-    tone(ctx, 587.33, t, 0.3, 'sine', 0.1)
-    tone(ctx, 783.99, t + 0.18, 0.38, 'sine', 0.1)
+    // A clear two-note check-in sound.
+    tone(ctx, 587.33, t, 0.32, 'triangle', 0.14)
+    tone(ctx, 783.99, t + 0.18, 0.42, 'triangle', 0.14)
     return
   }
-  tone(ctx, 660, t, 0.35, 'sine', 0.12)
-  tone(ctx, 880, t + 0.22, 0.42, 'sine', 0.12)
+  tone(ctx, 660, t, 0.36, 'triangle', 0.15)
+  tone(ctx, 880, t + 0.22, 0.46, 'triangle', 0.15)
 }
 
 // Cheer sounds for completions, badges and level ups.
@@ -166,10 +184,14 @@ export function playCelebration(kind: CelebrationSound): void {
   sparkle(ctx, t + 0.95)
 }
 
-// Small phone vibration for celebrations when the device supports it.
+// Phone vibration for celebrations when the device supports it.
+// Very short pulses are hard to feel, so each pulse gets a minimum length.
 export function buzz(pattern: number | number[]): void {
   try {
-    navigator.vibrate?.(pattern)
+    const scaled = Array.isArray(pattern)
+      ? pattern.map((value, i) => (i % 2 === 0 ? Math.max(35, value) : Math.max(50, value)))
+      : Math.max(35, pattern)
+    navigator.vibrate?.(scaled)
   } catch {
     // Ignore unsupported vibration.
   }

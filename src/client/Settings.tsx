@@ -101,6 +101,16 @@ export function Settings({
     setProfileName(data.prefs.displayName)
   }, [data.prefs.displayName])
 
+  // The welcome tour can open a Settings tab to show it.
+  useEffect(() => {
+    const onTourTab = (event: Event) => {
+      const next = (event as CustomEvent<Tab>).detail
+      if (typeof next === 'string' && TABS.some((item) => item.id === next)) setTab(next)
+    }
+    window.addEventListener('resolv-tour-settings-tab', onTourTab)
+    return () => window.removeEventListener('resolv-tour-settings-tab', onTourTab)
+  }, [])
+
   async function save(patch: Partial<Prefs>) {
     setSaving(true)
     setError('')
@@ -335,7 +345,7 @@ export function Settings({
 
       {tab === 'look' && (
         <>
-          <section className="card settings-card">
+          <section className="card settings-card" data-tour="theme">
             <div className="setting-row column">
               <div>
                 <h2>App theme</h2>
@@ -464,7 +474,7 @@ export function Settings({
 
       {tab === 'alerts' && (
         <>
-          <section className="card settings-card">
+          <section className="card settings-card" data-tour="notifications">
             <div className="setting-row">
               <div>
                 <h2>Reminders</h2>
@@ -606,7 +616,7 @@ export function Settings({
 
       {tab === 'alarms' && (
         <>
-          <section className="card settings-card">
+          <section className="card settings-card" data-tour="alarms">
             <div className="setting-row">
               <div>
                 <h2>Daily check-in alarm</h2>

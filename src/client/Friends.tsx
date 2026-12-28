@@ -199,6 +199,16 @@ export function Friends({ user, me }: { user: User; me: PublicProfile }) {
     void loadGroups()
   }, [loadFriends, loadGroups])
 
+  // The welcome tour can open the Friends or Groups tab to show it.
+  useEffect(() => {
+    const onTourTab = (event: Event) => {
+      const next = (event as CustomEvent<'friends' | 'groups'>).detail
+      if (next === 'friends' || next === 'groups') setTab(next)
+    }
+    window.addEventListener('resolv-tour-social-tab', onTourTab)
+    return () => window.removeEventListener('resolv-tour-social-tab', onTourTab)
+  }, [])
+
   function flashCopied(key: string) {
     setCopiedKey(key)
     window.setTimeout(() => setCopiedKey((current) => (current === key ? '' : current)), 1800)
@@ -375,7 +385,7 @@ export function Friends({ user, me }: { user: User; me: PublicProfile }) {
       </div>
 
       {tab === 'friends' && (
-        <div className="social-card">
+        <div className="social-card" data-tour="friends">
           <div className="social-card-head">
             <div>
               <h3>Your friends</h3>
@@ -440,7 +450,7 @@ export function Friends({ user, me }: { user: User; me: PublicProfile }) {
       )}
 
       {tab === 'groups' && (
-        <div className="social-card">
+        <div className="social-card" data-tour="groups">
           <div className="social-card-head">
             <div>
               <h3>Your groups</h3>
