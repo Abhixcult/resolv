@@ -238,7 +238,7 @@ export function Shell({
     let title = 'Resolv — Plan your year around what truly matters'
     if (route === '/') title = 'Today · Resolv'
     else if (route === '/calendar') title = 'Calendar · Resolv'
-    else if (route === '/goals') title = 'Goals · Resolv'
+    else if (route === '/resolutions' || route === '/goals') title = 'Resolutions · Resolv'
     else if (route === '/library') title = 'Library · Resolv'
     else if (route === '/journal') title = 'Journal · Resolv'
     else if (route === '/finance') title = 'Finance · Resolv'
@@ -804,7 +804,7 @@ export function Shell({
           {[
             { href: '#/', r: '/', label: 'Today', icon: 'M4 11.5 12 4l8 7.5M6 10v9h12v-9M10 19v-5h4v5' },
             { href: '#/calendar', r: '/calendar', label: 'Calendar', icon: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16' },
-            { href: '#/goals', r: '/goals', label: 'Goals', icon: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z' },
+            { href: '#/resolutions', r: '/resolutions', label: 'Resolutions', icon: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z' },
             { href: '#/journal', r: '/journal', label: 'Journal', icon: 'M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M18.5 3.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4 9.5-9.5Z' },
             { href: '#/library', r: '/library', label: 'Library', icon: 'M4 5.5h6.5A2.5 2.5 0 0 1 13 8v11a2 2 0 0 0-2-2H4V5.5ZM20 5.5h-6.5A2.5 2.5 0 0 0 11 8v11a2 2 0 0 1 2-2H20V5.5Z' },
             { href: '#/finance', r: '/finance', label: 'Finance', icon: 'M4 7h16v11H4zM15 12.5h5' },
@@ -1002,7 +1002,7 @@ export function Shell({
           />
         )}
 
-        {route === '/goals' && (
+        {(route === '/resolutions' || route === '/goals') && (
           <GoalsPage
             data={data}
             actions={actions}
@@ -1045,7 +1045,7 @@ export function Shell({
 
         {inviteCode && <InvitePage code={inviteCode} user={profile} />}
 
-        {!['/', '/calendar', '/goals', '/library', '/journal', '/finance', '/history', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
+        {!['/', '/calendar', '/resolutions', '/goals', '/library', '/journal', '/finance', '/history', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
           <NotFound />
         )}
 
@@ -1097,12 +1097,12 @@ export function Shell({
           </span>
           <span>Add</span>
         </button>
-        <a href="#/goals" className={`mobile-dock-item ${route === '/goals' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
+        <a href="#/resolutions" className={`mobile-dock-item ${route === '/resolutions' || route === '/goals' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="8" />
             <circle cx="12" cy="12" r="3" />
           </svg>
-          <span>Goals</span>
+          <span>Resolutions</span>
         </a>
         <button
           type="button"

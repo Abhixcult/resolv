@@ -54,21 +54,21 @@ export function GoalsPage({
     <div className="page goals-page" data-tour="goals">
       <div className="goals-top">
         <div>
-          <span className="eyebrow">Goals</span>
-          <h1>Where you&apos;re headed</h1>
+          <span className="eyebrow">Resolutions</span>
+          <h1>Your {year} resolutions</h1>
           <p className="muted">{activeCount} active, {doneCount} achieved</p>
         </div>
 
         <div className="goals-top-actions">
           <button type="button" className="primary small" onClick={onNewResolution}>
-            + Goal
+            + Resolution
           </button>
         </div>
       </div>
 
       {data.resolutions.length === 0 ? (
           <div className="bento-card">
-            <p className="muted">No goals yet. Add your first goal to track milestones and auto-link habits.</p>
+            <p className="muted">No resolutions yet. Add your first resolution to track milestones and auto-link habits.</p>
           </div>
         ) : (
           <div className="goals-grid">

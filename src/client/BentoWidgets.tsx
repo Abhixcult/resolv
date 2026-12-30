@@ -22,6 +22,8 @@ import {
 import { navigate } from './store'
 import {
   addDaysISO,
+  bookCoverTheme,
+  buildGoogleCalendarLink,
   consistencyGrid,
   dateISO,
   habitStreak,
@@ -249,6 +251,9 @@ export function HabitsCard({
   const [stepsModalHabit, setStepsModalHabit] = useState<Habit | null>(null)
   const [customSteps, setCustomSteps] = useState('')
   const [autoStepsOn, setAutoStepsOn] = useState(() => isAutoStepsActive())
+  const [habitFilter, setHabitFilter] = useState<'all' | 'individual' | 'linked'>('all')
+  const habitsRef = useRef(habits)
+  habitsRef.current = habits
 
   useEffect(() => {
     if (!timerId) return
@@ -306,17 +311,26 @@ export function HabitsCard({
     }
   }
 
-  function addStepsAmount(habit: Habit, delta: number) {
-    const cur = habit.logs[today] ?? 0
-    const wasDone = isHabitDoneOn(habit, today)
+  function addStepsAmountById(habitId: string, delta: number) {
+    const curHabits = habitsRef.current
+    const targetHabit = curHabits.find((h) => h.id === habitId)
+    if (!targetHabit) return
+    const cur = targetHabit.logs[today] ?? 0
+    const wasDone = isHabitDoneOn(targetHabit, today)
     const nextVal = Math.max(0, cur + delta)
-    onUpdateHabits(
-      habits.map((h) => (h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h)),
+    const nextHabits = curHabits.map((h) =>
+      h.id === habitId ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h,
     )
-    if (!wasDone && nextVal >= habit.target) {
-      triggerPop(habit.id, habit.xp)
-      syncLinkedResolution(habit, 1)
+    habitsRef.current = nextHabits
+    onUpdateHabits(nextHabits)
+    if (!wasDone && nextVal >= targetHabit.target) {
+      triggerPop(targetHabit.id, targetHabit.xp)
+      syncLinkedResolution(targetHabit, 1)
     }
+  }
+
+  function addStepsAmount(habit: Habit, delta: number) {
+    addStepsAmountById(habit.id, delta)
   }
 
   async function toggleAutoStepSync(habit: Habit) {
@@ -326,7 +340,7 @@ export function HabitsCard({
       return
     }
     const ok = await startAutoSteps((delta) => {
-      addStepsAmount(habit, delta)
+      addStepsAmountById(habit.id, delta)
     })
     setAutoStepsOn(ok)
   }
@@ -471,8 +485,29 @@ export function HabitsCard({
               )
             })}
           </div>
-          <button type="button" className="icon-circle-btn" onClick={() => setShowAdd((v) => !v)} aria-label="Add habit" title="Add habit">
-            +
+          <button
+            type="button"
+            className="primary small"
+            onClick={() => {
+              setEditHabit(null)
+              setShowAdd((v) => !v)
+            }}
+          >
+            + Add habit
+          </button>
+        </div>
+      </div>
+
+      <div className="hab-dual-bar">
+        <div className="cal-seg" role="tablist" aria-label="Habit type">
+          <button type="button" className={habitFilter === 'all' ? 'active' : ''} onClick={() => setHabitFilter('all')}>
+            All ({habits.length})
+          </button>
+          <button type="button" className={habitFilter === 'individual' ? 'active' : ''} onClick={() => setHabitFilter('individual')}>
+            Individual
+          </button>
+          <button type="button" className={habitFilter === 'linked' ? 'active' : ''} onClick={() => setHabitFilter('linked')}>
+            Resolution-linked
           </button>
         </div>
       </div>
@@ -564,7 +599,16 @@ export function HabitsCard({
       )}
 
       <div className="hab-grid">
-        {habits.map((habit) => {
+        {habits
+          .filter((habit) => {
+            const isLinked = resolutions.some(
+              (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+            )
+            if (habitFilter === 'linked') return isLinked
+            if (habitFilter === 'individual') return !isLinked
+            return true
+          })
+          .map((habit) => {
           const val = habitValueOn(habit, today)
           const done = val >= habit.target
           const pct = Math.min(100, Math.round((val / Math.max(1, habit.target)) * 100))
@@ -872,33 +916,33 @@ export function HydrationCard({
       </div>
 
       <div className={`water-stage ${pouring ? 'is-pouring' : ''}`}>
-        <svg className="water-pitcher" width="76" height="76" viewBox="0 0 84 84" aria-hidden="true">
+        {/* Small pouring glass/cup that tilts with spring easing */}
+        <svg className="water-pitcher" width="84" height="84" viewBox="0 0 90 90" aria-hidden="true">
           <defs>
-            <linearGradient id="pitcherGlass" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#b9d8f2" stopOpacity="0.45" />
+            <linearGradient id="smallGlassBody" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.88" />
+              <stop offset="100%" stopColor="#b5d8f4" stopOpacity="0.45" />
             </linearGradient>
-            <linearGradient id="pitcherWater" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#86bce8" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#4683be" stopOpacity="0.95" />
+            <linearGradient id="smallGlassWater" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#89c4f2" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#4683be" stopOpacity="0.98" />
             </linearGradient>
           </defs>
-          <path d="M18 22 L54 22 L50 62 Q48 68 42 68 L30 68 Q24 68 22 62 Z" fill="url(#pitcherGlass)" stroke="#7faed6" strokeWidth="2" />
-          <path d="M22 40 Q36 37 51 40 L50 62 Q48 67 42 67 L30 67 Q24 67 22 62 Z" fill="url(#pitcherWater)" />
-          <path d="M54 28 C68 28 68 50 51 50" fill="none" stroke="#7faed6" strokeWidth="2.8" strokeLinecap="round" />
-          <path d="M18 22 L12 18 L24 22" fill="#e6f2fc" stroke="#7faed6" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M22 24 L56 24 L51 64 Q50 70 43 70 L35 70 Q28 70 27 64 Z" fill="url(#smallGlassBody)" stroke="#7faed6" strokeWidth="2" />
+          <path d="M25 40 Q39 36 53 40 L51 64 Q50 69 43 69 L35 69 Q28 69 27 64 Z" fill="url(#smallGlassWater)" />
+          <ellipse cx="39" cy="24" rx="17" ry="3.5" fill="none" stroke="#9ac0df" strokeWidth="1.6" />
         </svg>
 
-        <svg className="water-glass-svg" viewBox="0 0 190 215" aria-hidden="true">
+        <svg className="water-glass-svg" viewBox="0 0 200 220" aria-hidden="true">
           <defs>
             <clipPath id="glass-clip-real">
-              <path d="M36 26 L154 26 L138 188 Q136 196 126 196 L64 196 Q54 196 52 188 Z" />
+              <path d="M36 28 L164 28 L146 192 Q144 202 132 202 L68 202 Q56 202 54 192 Z" />
             </clipPath>
             <linearGradient id="glassBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.72" />
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.75" />
               <stop offset="22%" stopColor="#e8f3fc" stopOpacity="0.28" />
               <stop offset="78%" stopColor="#d9ebf9" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.6" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.62" />
             </linearGradient>
             <linearGradient id="waterFillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#7bb8ea" stopOpacity="0.92" />
@@ -906,74 +950,76 @@ export function HydrationCard({
               <stop offset="100%" stopColor="#3572ad" stopOpacity="0.98" />
             </linearGradient>
             <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.88" />
-              <stop offset="100%" stopColor="#b5dbf7" stopOpacity="0.48" />
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#b5dbf7" stopOpacity="0.5" />
             </linearGradient>
           </defs>
 
-          {/* Back glass interior */}
-          <path d="M36 26 L154 26 L138 188 Q136 196 126 196 L64 196 Q54 196 52 188 Z" fill="url(#glassBodyGrad)" />
+          <path d="M36 28 L164 28 L146 192 Q144 202 132 202 L68 202 Q56 202 54 192 Z" fill="url(#glassBodyGrad)" />
 
           <g clipPath="url(#glass-clip-real)">
-            {/* Rising water level */}
-            <g style={{ transform: `translateY(${174 - pct * 1.54}px)`, transition: 'transform 0.6s cubic-bezier(.22,.9,.32,1)' }}>
-              {/* Back meniscus wave */}
-              <path className="water-wave-back" d="M-20 8 Q 25 0 70 8 T 160 8 T 250 8 L 250 210 L -20 210 Z" fill="#89c3f0" opacity="0.55" />
-              {/* Front water body */}
-              <path className="water-wave-front" d="M-20 10 Q 30 17 80 10 T 180 10 T 260 10 L 260 210 L -20 210 Z" fill="url(#waterFillGrad)" />
-              {/* Meniscus highlight line */}
-              <path className="water-wave-front" d="M-20 10 Q 30 17 80 10 T 180 10" fill="none" stroke="#d9f0ff" strokeWidth="1.8" opacity="0.85" />
+            <g style={{ transform: `translateY(${178 - pct * 1.56}px)`, transition: 'transform 0.65s cubic-bezier(.22,.9,.32,1)' }}>
+              <path className="water-wave-back" d="M-30 8 Q 20 -1 70 8 T 170 8 T 270 8 L 270 215 L -30 215 Z" fill="#89c3f0" opacity="0.58" />
+              <path className="water-wave-front" d="M-30 10 Q 25 19 80 10 T 190 10 T 280 10 L 280 215 L -30 215 Z" fill="url(#waterFillGrad)" />
+              <path className="water-wave-front" d="M-30 10 Q 25 19 80 10 T 190 10" fill="none" stroke="#e4f4ff" strokeWidth="2" opacity="0.9" />
+              {pouring && (
+                <ellipse cx="100" cy="11" rx="22" ry="4.5" fill="none" stroke="#ffffff" strokeWidth="2" className="water-ripple" />
+              )}
 
-              {/* Floating translucent ice cubes */}
               {pct > 8 && (
                 <g className="water-ice-group">
-                  <g transform="translate(54 6) rotate(-11)">
-                    <rect width="24" height="22" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="1.1" />
-                    <path d="M4 5 L18 5" stroke="#ffffff" strokeOpacity="0.8" strokeWidth="1.6" strokeLinecap="round" />
+                  <g transform="translate(56 7) rotate(-11)">
+                    <rect width="24" height="22" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.72" strokeWidth="1.1" />
+                    <path d="M4 5 L18 5" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1.6" strokeLinecap="round" />
                   </g>
-                  <g transform="translate(86 3) rotate(8)">
-                    <rect width="25" height="23" rx="5.5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.75" strokeWidth="1.1" />
-                    <path d="M4 5 L19 5" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1.6" strokeLinecap="round" />
+                  <g transform="translate(88 4) rotate(8)">
+                    <rect width="25" height="23" rx="5.5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.78" strokeWidth="1.1" />
+                    <path d="M4 5 L19 5" stroke="#ffffff" strokeOpacity="0.88" strokeWidth="1.6" strokeLinecap="round" />
                   </g>
-                  <g transform="translate(115 8) rotate(-6)">
-                    <rect width="22" height="20" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="1.1" />
-                    <path d="M4 4.5 L16 4.5" stroke="#ffffff" strokeOpacity="0.75" strokeWidth="1.4" strokeLinecap="round" />
+                  <g transform="translate(120 9) rotate(-6)">
+                    <rect width="22" height="20" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.68" strokeWidth="1.1" />
+                    <path d="M4 4.5 L16 4.5" stroke="#ffffff" strokeOpacity="0.78" strokeWidth="1.4" strokeLinecap="round" />
                   </g>
                 </g>
               )}
 
-              {/* Rising effervescent bubbles */}
               {pct > 10 && (
                 <g fill="#e6f5ff" opacity="0.75">
-                  <circle className="water-bubble b1" cx="68" cy="110" r="2.2" />
-                  <circle className="water-bubble b2" cx="96" cy="135" r="3" />
-                  <circle className="water-bubble b3" cx="118" cy="95" r="1.9" />
-                  <circle className="water-bubble b4" cx="82" cy="150" r="2.5" />
+                  <circle className="water-bubble b1" cx="72" cy="110" r="2.2" />
+                  <circle className="water-bubble b2" cx="100" cy="135" r="3" />
+                  <circle className="water-bubble b3" cx="124" cy="95" r="1.9" />
+                  <circle className="water-bubble b4" cx="86" cy="150" r="2.5" />
                 </g>
               )}
             </g>
 
-            {/* Pouring stream & splash droplets */}
+            {/* Curved parabolic pouring stream & radial splash droplets */}
             {pouring && (
               <g>
-                <rect x="91" y="0" width="8" height="165" rx="4" fill="#8cc7f5" opacity="0.82" className="water-stream" />
-                <circle cx="84" cy="65" r="2.8" fill="#bfe3ff" className="water-splash s1" />
-                <circle cx="105" cy="72" r="2.4" fill="#bfe3ff" className="water-splash s2" />
+                <path
+                  d="M148 0 Q 112 28 100 168"
+                  fill="none"
+                  stroke="#7ec0f4"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  opacity="0.86"
+                  className="water-stream"
+                />
+                <circle cx="86" cy="86" r="3.2" fill="#d4edff" className="water-splash s1" />
+                <circle cx="114" cy="88" r="2.8" fill="#d4edff" className="water-splash s2" />
+                <circle cx="98" cy="76" r="2.4" fill="#ffffff" className="water-splash s3" />
               </g>
             )}
           </g>
 
-          {/* Specular glass reflections */}
-          <path d="M45 36 L58 184" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
-          <path d="M52 44 L61 140" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" />
-          <path d="M144 36 L131 184" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
-
-          {/* Glass outer rim & thick bottom */}
-          <ellipse cx="95" cy="26" rx="59" ry="7.5" fill="none" stroke="#9eb5c9" strokeWidth="2" />
-          <path d="M36 26 L52 188 Q54 198 64 198 L126 198 Q136 198 138 188 L154 26" fill="none" stroke="#9eb5c9" strokeWidth="2.2" />
-          <path d="M54 190 Q95 196 136 190" fill="none" stroke="#ffffff" strokeWidth="2.2" opacity="0.7" />
-          {[56, 82, 108, 134, 160].map((y, i) => (
-            <line key={y} x1={i % 2 === 0 ? 120 : 126} y1={y} x2="135" y2={y} stroke="#88a2b8" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M46 38 L60 188" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
+          <path d="M54 46 L63 144" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" />
+          <path d="M154 38 L140 188" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+          <ellipse cx="100" cy="28" rx="64" ry="8" fill="none" stroke="#9eb5c9" strokeWidth="2.2" />
+          <path d="M36 28 L54 192 Q56 202 68 202 L132 202 Q144 202 146 192 L164 28" fill="none" stroke="#9eb5c9" strokeWidth="2.4" />
+          <path d="M58 194 Q100 200 142 194" fill="none" stroke="#ffffff" strokeWidth="2.2" opacity="0.7" />
+          {[58, 84, 110, 136, 162].map((y, i) => (
+            <line key={y} x1={i % 2 === 0 ? 126 : 132} y1={y} x2="142" y2={y} stroke="#88a2b8" strokeWidth="1.6" strokeLinecap="round" />
           ))}
         </svg>
 
@@ -1017,6 +1063,7 @@ export function TasksTimelineCard({
   onUpdateTasks: (next: DailyTask[]) => void
 }) {
   const [draft, setDraft] = useState('')
+  const [taskTime, setTaskTime] = useState('')
   const todayTasks = tasks.filter((t) => t.date === today)
   const todayEvents = events
     .filter((e) => e.date === today && !e.allDay && e.startTime)
@@ -1031,11 +1078,16 @@ export function TasksTimelineCard({
   function addTask(e: React.FormEvent) {
     e.preventDefault()
     if (!draft.trim()) return
-    onUpdateTasks([
-      ...tasks,
-      { id: `task-${Date.now()}`, title: draft.trim(), date: today, done: false },
-    ])
+    const nextTask: DailyTask = {
+      id: `task-${Date.now()}`,
+      title: draft.trim(),
+      date: today,
+      done: false,
+      timeSlot: taskTime || null,
+    }
+    onUpdateTasks([...tasks, nextTask])
     setDraft('')
+    setTaskTime('')
   }
 
   return (
@@ -1060,7 +1112,29 @@ export function TasksTimelineCard({
               >
                 {task.done ? '✓' : idx + 1}
               </button>
-              <span className="task-title">{task.title}</span>
+              <span className="task-title">
+                {task.title}
+                {task.timeSlot && <small className="muted"> · {task.timeSlot}</small>}
+              </span>
+              {task.timeSlot && (
+                <a
+                  href={buildGoogleCalendarLink({
+                    id: task.id,
+                    title: task.title,
+                    date: task.date,
+                    startTime: task.timeSlot,
+                    endTime: task.timeSlot,
+                    allDay: false,
+                    color: 'slate',
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ghost small"
+                  title="Add to Google Calendar"
+                >
+                  GCal ↗
+                </a>
+              )}
               <button
                 type="button"
                 className="task-del"
@@ -1079,7 +1153,13 @@ export function TasksTimelineCard({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <button type="submit" className="ghost small">+ Add</button>
+          <input
+            type="time"
+            value={taskTime}
+            onChange={(e) => setTaskTime(e.target.value)}
+            title="Optional time"
+          />
+          <button type="submit" className="primary small">+ Add</button>
         </form>
       </div>
 
@@ -1152,20 +1232,41 @@ export function LibraryCard({
                 + Add a book you&apos;re reading
               </button>
             ) : (
-              reading.map((b, idx) => (
+              reading.map((b) => {
+                const theme = bookCoverTheme(b.title, b.author)
+                return (
                 <div key={b.id} className="shelf-book-cover" onClick={() => navigate('/library')}>
-                  <div className="book-cover-box" style={{ background: b.color || '#d59a45' }}>
+                  <div className="book-cover-box" style={{ background: theme.bg, color: theme.fg }}>
                     <span className="book-ribbon" />
-                    <svg className="book-cover-art" viewBox="0 0 76 106" aria-hidden="true">
-                      {idx % 2 === 0 ? (
+                    <svg className="book-cover-art" viewBox="0 0 78 108" aria-hidden="true">
+                      {theme.motif === 'waves' && (
                         <>
-                          <path d="M0 64 Q22 52 44 62 T76 58 L76 106 L0 106 Z" fill="rgba(255,255,255,0.22)" />
-                          <path d="M0 78 Q24 68 48 78 T76 74 L76 106 L0 106 Z" fill="rgba(0,0,0,0.16)" />
+                          <path d="M0 64 Q22 52 44 62 T78 58 L78 108 L0 108 Z" fill={theme.accent} opacity="0.35" />
+                          <path d="M0 78 Q24 68 48 78 T78 74 L78 108 L0 108 Z" fill={theme.accent} opacity="0.55" />
                         </>
-                      ) : (
+                      )}
+                      {theme.motif === 'sun' && (
                         <>
-                          <circle cx="38" cy="72" r="20" fill="rgba(255,255,255,0.22)" />
-                          <line x1="16" y1="74" x2="60" y2="74" stroke="rgba(255,255,255,0.35)" strokeWidth="2" />
+                          <circle cx="39" cy="70" r="20" fill={theme.accent} opacity="0.48" />
+                          <line x1="14" y1="74" x2="64" y2="74" stroke={theme.accent} strokeWidth="2.2" opacity="0.6" />
+                        </>
+                      )}
+                      {theme.motif === 'leaves' && (
+                        <>
+                          <ellipse cx="26" cy="76" rx="14" ry="7" fill={theme.accent} opacity="0.38" transform="rotate(-35 26 76)" />
+                          <ellipse cx="50" cy="68" rx="15" ry="7" fill={theme.accent} opacity="0.48" transform="rotate(30 50 68)" />
+                        </>
+                      )}
+                      {theme.motif === 'arches' && (
+                        <>
+                          <path d="M18 108 V68 A21 21 0 0 1 60 68 V108" fill="none" stroke={theme.accent} strokeWidth="5" opacity="0.5" />
+                          <path d="M28 108 V72 A11 11 0 0 1 50 72 V108" fill="none" stroke={theme.accent} strokeWidth="4" opacity="0.7" />
+                        </>
+                      )}
+                      {(theme.motif === 'stars' || theme.motif === 'horizon' || theme.motif === 'stripes' || theme.motif === 'grid') && (
+                        <>
+                          <rect x="0" y="68" width="78" height="40" fill={theme.accent} opacity="0.24" />
+                          <circle cx="56" cy="84" r="10" fill={theme.accent} opacity="0.42" />
                         </>
                       )}
                     </svg>
@@ -1180,25 +1281,29 @@ export function LibraryCard({
                     <span className="book-pct-pill">{Math.round((b.currentPage / Math.max(1, b.totalPages)) * 100)}%</span>
                   </div>
                 </div>
-              ))
+                )
+              })
             )}
           </div>
 
           <div className="shelf-right-cluster">
             <div className="shelf-spines">
-              {finished.slice(0, 6).map((b, i) => (
+              {finished.slice(0, 6).map((b, i) => {
+                const theme = bookCoverTheme(b.title, b.author)
+                return (
                 <div
                   key={b.id}
                   className="book-spine"
-                  style={{ background: b.color || '#4f6d5a', height: `${94 + (i % 3) * 10}px` }}
+                  style={{ background: theme.bg, color: theme.fg, height: `${94 + (i % 3) * 10}px` }}
                   title={`${b.title} — ${b.author}`}
                   onClick={() => navigate('/library')}
                 >
-                  <i className="spine-band top" />
+                  <i className="spine-band top" style={{ background: theme.accent }} />
                   <span>{b.title}</span>
-                  <i className="spine-band bot" />
+                  <i className="spine-band bot" style={{ background: theme.accent }} />
                 </div>
-              ))}
+                )
+              })}
             </div>
             {/* Potted plant sitting flush on the top shelf */}
             <svg className="shelf-plant-svg" width="38" height="48" viewBox="0 0 38 48" aria-hidden="true">
@@ -1213,19 +1318,22 @@ export function LibraryCard({
 
         <div className="shelf-row bottom">
           <div className="shelf-spines">
-            {finished.slice(6, 16).map((b, i) => (
+            {finished.slice(6, 16).map((b, i) => {
+              const theme = bookCoverTheme(b.title, b.author)
+              return (
               <div
                 key={b.id}
                 className="book-spine"
-                style={{ background: b.color || '#5d4a66', height: `${88 + (i % 4) * 8}px` }}
+                style={{ background: theme.bg, color: theme.fg, height: `${88 + (i % 4) * 8}px` }}
                 title={`${b.title} — ${b.author}`}
                 onClick={() => navigate('/library')}
               >
-                <i className="spine-band top" />
+                <i className="spine-band top" style={{ background: theme.accent }} />
                 <span>{b.title}</span>
-                <i className="spine-band bot" />
+                <i className="spine-band bot" style={{ background: theme.accent }} />
               </div>
-            ))}
+              )
+            })}
           </div>
           <div className="shelf-decor">
             <div className="shelf-frame" title={`${finished.length} of ${readingGoal} books in ${year}`}>
@@ -1468,9 +1576,12 @@ export function OrchardCard({
           })}
         </g>
 
-        {/* Falling petals */}
-        <ellipse className="orchard-petal p1" cx="98" cy="128" rx="3" ry="1.8" fill="#f7bdd0" />
-        <ellipse className="orchard-petal p2" cx="176" cy="136" rx="2.8" ry="1.7" fill="#ffe2ec" />
+        {/* Shedding leaves & falling blossom petals */}
+        <ellipse className="orchard-leaf l1" cx="76" cy="118" rx="4.2" ry="2.2" fill="#5da65e" />
+        <ellipse className="orchard-leaf l2" cx="192" cy="122" rx="3.8" ry="2" fill="#4f9156" />
+        <ellipse className="orchard-petal p1" cx="98" cy="124" rx="3.2" ry="1.9" fill="#f7bdd0" />
+        <ellipse className="orchard-petal p2" cx="176" cy="130" rx="3" ry="1.8" fill="#ffe2ec" />
+        <ellipse className="orchard-petal p3" cx="136" cy="118" rx="2.8" ry="1.6" fill="#f8bfd0" />
       </svg>
 
       <div className="orchard-xp">

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Book, FinanceEntry, JournalEntry, Prefs, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
-import { dateISO, habitStreak, isHabitDoneOn } from './workspace'
+import { bookCoverTheme, dateISO, habitStreak, isHabitDoneOn } from './workspace'
 
 export function LibraryPage({
   workspace,
@@ -24,8 +24,8 @@ export function LibraryPage({
   function addBook(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim()) return
-    const colors = ['#d59a45', '#4f6d5a', '#7355ad', '#b4532a', '#2e73b3', '#5f7086']
     const total = Math.max(1, Number(totalPages) || 200)
+    const theme = bookCoverTheme(title.trim(), author.trim())
     const next: Book = {
       id: `book-${Date.now()}`,
       title: title.trim(),
@@ -33,7 +33,7 @@ export function LibraryPage({
       status,
       currentPage: status === 'finished' ? total : 0,
       totalPages: total,
-      color: colors[workspace.books.length % colors.length]!,
+      color: theme.bg,
       finishedAt: status === 'finished' ? today : null,
       createdAt: Date.now(),
     }

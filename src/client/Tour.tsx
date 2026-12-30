@@ -46,10 +46,10 @@ const STEPS: TourStep[] = [
     route: '/calendar',
   },
   {
-    title: 'Goals & Vision Board',
-    body: 'See all your goals in one place, link habits to count automatically, and pin ideas to your yearly vision board.',
+    title: 'Resolutions',
+    body: 'See all your yearly resolutions in one place, link habits to count automatically, and track milestones.',
     target: 'goals',
-    route: '/goals',
+    route: '/resolutions',
   },
   {
     title: 'Achievements',

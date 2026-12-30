@@ -7087,3 +7087,136 @@ html[data-color-mode='dark'] .hab-menu button:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ================================================================== */
+/*  Round 4 Fixes: Water Carafe Tilt/Ripple, Tree Shake, Books, Badges*/
+/* ================================================================== */
+
+.hab-dual-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Parabolic water pour, spring tilt, splash burst, and expanding ripple */
+.water-pitcher {
+  top: -8px;
+  right: 10px;
+  transition: transform 0.55s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.3s ease;
+}
+
+.water-stage.is-pouring .water-pitcher {
+  transform: rotate(-44deg) translate(-22px, 10px);
+  opacity: 1;
+}
+
+.water-ripple {
+  animation: rippleExpand 0.85s ease-out infinite;
+  transform-origin: 100px 11px;
+}
+
+@keyframes rippleExpand {
+  0% { transform: scale(0.35); opacity: 0.95; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+.water-splash.s1 { animation: splashLeft 0.7s ease-out infinite; }
+.water-splash.s2 { animation: splashRight 0.7s ease-out infinite; }
+.water-splash.s3 { animation: splashUp 0.65s ease-out infinite; }
+
+@keyframes splashLeft {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(-14px, -18px) scale(0.25); opacity: 0; }
+}
+
+@keyframes splashRight {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(14px, -16px) scale(0.25); opacity: 0; }
+}
+
+@keyframes splashUp {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(2px, -22px) scale(0.3); opacity: 0; }
+}
+
+/* Shaking Banyan tree & continuously shedding leaves + petals */
+.orchard-tree {
+  animation: treeShake 5.2s ease-in-out infinite;
+  transform-origin: 140px 196px;
+}
+
+@keyframes treeShake {
+  0%, 100% { transform: rotate(-0.7deg); }
+  25% { transform: rotate(0.9deg); }
+  50% { transform: rotate(-0.5deg); }
+  75% { transform: rotate(0.8deg); }
+}
+
+.orchard-leaf {
+  animation: leafShed 6.2s ease-in-out infinite;
+}
+
+.orchard-leaf.l2 { animation-delay: -3.1s; animation-duration: 7s; }
+.orchard-petal.p3 { animation-delay: -1.6s; animation-duration: 5.4s; }
+
+@keyframes leafShed {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.92; }
+  50% { transform: translate(-12px, 34px) rotate(95deg); }
+  100% { transform: translate(10px, 72px) rotate(220deg); opacity: 0; }
+}
+
+/* Library shelf text always legible on warm walnut wood */
+.bento-library .book-cover-meta strong,
+.bento-library .book-cover-meta small,
+.bento-library .book-pct-pill {
+  color: #fffdf8 !important;
+}
+
+/* Sequenced clickable Badges + Guide Modal */
+.badge-btn {
+  position: relative;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  font-family: inherit;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.badge-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.badge-seq-num {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  background: var(--cream);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.badge-guide-modal {
+  max-width: 420px;
+  gap: 14px;
+}
+
+.badge-guide-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.badge-guide-box {
+  background: var(--cream);
+  padding: 12px 14px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

@@ -499,3 +499,30 @@ export function downloadIcsFile(events: CalendarEvent[], filename = 'resolv-cale
   a.click()
   URL.revokeObjectURL(url)
 }
+
+export type BookCoverStyle = {
+  bg: string
+  fg: string
+  accent: string
+  motif: 'waves' | 'sun' | 'leaves' | 'arches' | 'stripes' | 'stars' | 'horizon' | 'grid'
+}
+
+const BOOK_PALETTES: BookCoverStyle[] = [
+  { bg: '#2c4a6e', fg: '#ffffff', accent: '#8fc1e3', motif: 'waves' },
+  { bg: '#d98a3c', fg: '#1f1914', accent: '#fff2cc', motif: 'sun' },
+  { bg: '#3f6a4f', fg: '#ffffff', accent: '#b7dfb9', motif: 'leaves' },
+  { bg: '#8e3b46', fg: '#ffffff', accent: '#f3b7bd', motif: 'arches' },
+  { bg: '#5d4777', fg: '#ffffff', accent: '#e3cff7', motif: 'stars' },
+  { bg: '#b85432', fg: '#ffffff', accent: '#ffd7b8', motif: 'horizon' },
+  { bg: '#e5d4b3', fg: '#231d18', accent: '#8f5f39', motif: 'stripes' },
+  { bg: '#2f5d62', fg: '#ffffff', accent: '#a7d7c5', motif: 'grid' },
+]
+
+export function bookCoverTheme(title: string, author = ''): BookCoverStyle {
+  const str = `${title}|${author}`.toLowerCase()
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash * 31 + str.charCodeAt(i)) >>> 0
+  }
+  return BOOK_PALETTES[hash % BOOK_PALETTES.length]!
+}

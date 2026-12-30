@@ -282,10 +282,26 @@ export function CalendarPage({
                       </button>
                     )
                   })}
-                  {dayTasks.slice(0, 2).map((t, i) => (
-                    <div key={t.id} className="cal-task-chip" style={{ bottom: `${8 + i * 32}px` }}>
-                      {t.title}
-                    </div>
+                  {dayTasks.slice(0, 3).map((t, i) => (
+                    <a
+                      key={t.id}
+                      href={buildGoogleCalendarLink({
+                        id: t.id,
+                        title: t.title,
+                        date: t.date,
+                        startTime: t.timeSlot || '09:00',
+                        endTime: t.timeSlot || '09:30',
+                        allDay: !t.timeSlot,
+                        color: 'slate',
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="cal-task-chip"
+                      style={{ bottom: `${8 + i * 32}px` }}
+                      title="Click to add task to Google Calendar"
+                    >
+                      {t.timeSlot ? `${t.timeSlot} ` : ''}{t.title} ↗
+                    </a>
                   ))}
                 </div>
               )

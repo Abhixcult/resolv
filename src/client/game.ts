@@ -601,17 +601,17 @@ export function badgesFor(stats: BadgeStats): Badge[] {
     value: number
   }> = [
     { id: 'first-step', title: 'First Step', desc: 'Finish your first step', target: 1, value: stats.stepsDone },
-    { id: 'momentum', title: 'Momentum', desc: 'Finish 10 steps', target: 10, value: stats.stepsDone },
-    { id: 'unstoppable', title: 'Unstoppable', desc: 'Finish 50 steps', target: 50, value: stats.stepsDone },
     { id: 'spark', title: 'Spark', desc: 'Keep a 3-day streak', target: 3, value: stats.bestStreak },
-    { id: 'week-warrior', title: 'Week Warrior', desc: 'Keep a 7-day streak', target: 7, value: stats.bestStreak },
-    { id: 'iron-will', title: 'Iron Will', desc: 'Keep a 30-day streak', target: 30, value: stats.bestStreak },
-    { id: 'goal-getter', title: 'Goal Getter', desc: 'Complete your first resolution', target: 1, value: stats.completed },
-    { id: 'hat-trick', title: 'Hat Trick', desc: 'Complete 3 resolutions', target: 3, value: stats.completed },
-    { id: 'legend', title: 'Legend', desc: 'Complete 10 resolutions', target: 10, value: stats.completed },
     { id: 'explorer', title: 'Explorer', desc: 'Add resolutions in 3 areas', target: 3, value: stats.categories },
+    { id: 'goal-getter', title: 'Goal Getter', desc: 'Complete your first resolution', target: 1, value: stats.completed },
+    { id: 'week-warrior', title: 'Week Warrior', desc: 'Keep a 7-day streak', target: 7, value: stats.bestStreak },
+    { id: 'momentum', title: 'Momentum', desc: 'Finish 10 steps', target: 10, value: stats.stepsDone },
     { id: 'rising-star', title: 'Rising Star', desc: 'Reach level 3', target: 3, value: stats.level },
+    { id: 'hat-trick', title: 'Hat Trick', desc: 'Complete 3 resolutions', target: 3, value: stats.completed },
     { id: 'champion', title: 'Champion', desc: 'Reach level 5', target: 5, value: stats.level },
+    { id: 'iron-will', title: 'Iron Will', desc: 'Keep a 30-day streak', target: 30, value: stats.bestStreak },
+    { id: 'unstoppable', title: 'Unstoppable', desc: 'Finish 50 steps', target: 50, value: stats.stepsDone },
+    { id: 'legend', title: 'Legend', desc: 'Complete 10 resolutions', target: 10, value: stats.completed },
   ]
   return defs.map((badge) => ({ ...badge, unlocked: badge.value >= badge.target }))
 }
