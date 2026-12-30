@@ -153,10 +153,13 @@ export function HabitsCard({
   const doneCount = habits.filter((h) => isHabitDoneOn(h, today)).length
 
   function syncLinkedResolution(habit: Habit, delta: number) {
-    if (!habit.linkedResolutionId || !onSyncResolutionStep || delta <= 0) return
-    const targetStep = steps.find(
-      (s) => s.resolutionId === habit.linkedResolutionId && s.target !== null && !s.done,
-    ) ?? steps.find((s) => s.resolutionId === habit.linkedResolutionId && !s.done)
+    const linkedRes = resolutions.find(
+      (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+    )
+    if (!linkedRes || !onSyncResolutionStep || delta <= 0) return
+    const targetStep =
+      steps.find((s) => s.resolutionId === linkedRes.id && s.target !== null && !s.done) ??
+      steps.find((s) => s.resolutionId === linkedRes.id && !s.done)
     if (targetStep) onSyncResolutionStep(targetStep.id, delta)
   }
 
@@ -454,6 +457,33 @@ export function HabitsCard({
                           Reset today
                         </button>
                       )}
+                      {resolutions.length > 0 && (
+                        <select
+                          className="hab-menu-select"
+                          value={
+                            resolutions.find(
+                              (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+                            )?.id ?? ''
+                          }
+                          onChange={(e) => {
+                            const nextResId = e.target.value || null
+                            onUpdateHabits(
+                              habits.map((h) =>
+                                h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
+                              ),
+                            )
+                            setMenuId(null)
+                          }}
+                          aria-label="Link habit to resolution"
+                        >
+                          <option value="">No resolution link</option>
+                          {resolutions.map((r) => (
+                            <option key={r.id} value={r.id}>
+                              🎯 {r.title}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                       <button
                         type="button"
                         className="danger-text"
@@ -481,8 +511,10 @@ export function HabitsCard({
                       ? `${Math.floor(timerSecs / 60)}:${String(timerSecs % 60).padStart(2, '0')} running`
                       : formatHabitValue(habit, val)}
                   </small>
-                  {habit.linkedResolutionId && (() => {
-                    const res = resolutions.find((r) => r.id === habit.linkedResolutionId)
+                  {(() => {
+                    const res = resolutions.find(
+                      (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+                    )
                     return res ? <span className="hab-res-link">🎯 {res.title}</span> : null
                   })()}
                 </div>

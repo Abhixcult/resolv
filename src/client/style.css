@@ -6857,3 +6857,81 @@ html[data-color-mode='dark'] .mobile-dock-item.active svg {
 html[data-color-mode='dark'] .hab-bloom-stem {
   background: rgba(123, 188, 105, 0.55);
 }
+
+/* Dark mode form inputs, selects, options, placeholders & habit menu select */
+.hab-menu-select {
+  width: 100%;
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+html[data-color-mode='dark'] input,
+html[data-color-mode='dark'] select,
+html[data-color-mode='dark'] textarea {
+  background-color: var(--cream);
+  color: var(--ink);
+  border-color: var(--line);
+  color-scheme: dark;
+}
+
+html[data-color-mode='dark'] select option {
+  background-color: #2b303b;
+  color: #f3f5f9;
+}
+
+html[data-color-mode='dark'] input::placeholder,
+html[data-color-mode='dark'] textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+html[data-color-mode='dark'] .goal-ms-add input,
+html[data-color-mode='dark'] .goal-link-row select {
+  background-color: transparent;
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .vision-add-form input,
+html[data-color-mode='dark'] .vision-add-form select,
+html[data-color-mode='dark'] .hab-add-form input,
+html[data-color-mode='dark'] .hab-add-form select,
+html[data-color-mode='dark'] .task-quick-add input,
+html[data-color-mode='dark'] .mod-form input,
+html[data-color-mode='dark'] .mod-form select,
+html[data-color-mode='dark'] .journal-compose textarea,
+html[data-color-mode='dark'] .journal-mood-row input,
+html[data-color-mode='dark'] .journal-mood-row select,
+html[data-color-mode='dark'] .inline-goal-edit input,
+html[data-color-mode='dark'] .mod-search {
+  background-color: #252a34;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .cal-nav-group button,
+html[data-color-mode='dark'] .cal-seg button:not(.active) {
+  color: var(--ink);
+}
+
+/* Fix dark mode hero-dial glass contrast & mobile hero-scene full-bleed */
+html[data-color-mode='dark'] .hero-dial.glass {
+  background: rgba(24, 28, 36, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 760px) {
+  .hero-scene {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+  }
+}

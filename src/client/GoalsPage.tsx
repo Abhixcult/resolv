@@ -50,6 +50,12 @@ export function GoalsPage({
       },
       res.id,
     )
+    const nextHabits = data.workspace.habits.map((h) => {
+      if (h.id === habitId) return { ...h, linkedResolutionId: res.id }
+      if (h.linkedResolutionId === res.id) return { ...h, linkedResolutionId: null }
+      return h
+    })
+    void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
   }
 
   function addVision(e: React.FormEvent) {
@@ -117,7 +123,9 @@ export function GoalsPage({
               const resSteps = data.steps
                 .filter((s) => s.resolutionId === res.id)
                 .sort((a, b) => a.position - b.position)
-              const linkedHabit = data.workspace.habits.find((h) => h.id === res.linkedHabitId)
+              const linkedHabit = data.workspace.habits.find(
+                (h) => h.id === res.linkedHabitId || h.linkedResolutionId === res.id,
+              )
               const linkedTotal = linkedHabit ? habitTotalCount(linkedHabit) : 0
               const numericStep = resSteps.find((s) => s.target !== null)
               const displayPct = linkedHabit && numericStep?.target
@@ -135,7 +143,7 @@ export function GoalsPage({
                       {res.why && <p className="goal-quote">&ldquo;{res.why}&rdquo;</p>}
                     </div>
                     <div className="goal-card-ring">
-                      <Ring percent={displayPct} color={meta.accent} track="rgba(43,38,34,0.08)" size={68} stroke={7}>
+                      <Ring percent={displayPct} color={meta.accent} track="var(--line)" size={68} stroke={7}>
                         <strong style={{ fontSize: 13 }}>{displayPct}%</strong>
                       </Ring>
                       <button type="button" className="ghost small" onClick={() => onEditResolution(res)}>
@@ -204,7 +212,7 @@ export function GoalsPage({
                   <div className="goal-link-row">
                     <span>🔗</span>
                     <select
-                      value={res.linkedHabitId ?? ''}
+                      value={linkedHabit?.id ?? ''}
                       onChange={(e) => linkHabit(res, e.target.value)}
                       aria-label="Link habit for automatic counting"
                     >
