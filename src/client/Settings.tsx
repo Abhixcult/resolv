@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, Prefs, Theme, User } from '../shared/types'
-import { APP_THEME_META, BANNER_TEMPLATES, HERO_THEME_META, THEME_META } from './game'
+import { APP_THEME_META, BANNER_TEMPLATES, HERO_THEME_META, THEME_META, phaseFor } from './game'
+import { HeroScene } from './HeroScene'
+import { dateISO, isHabitDoneOn } from './workspace'
 import { AVATAR_PRESETS, AvatarArt, isImageAvatar, ProfileAvatar, ThemeMark, ThemeScene } from './illustrations'
 import { ResolvLogo } from './ResolvLogo'
 import bbhAttrixLogo from '../assets/bbh-attrix.png'
@@ -97,6 +99,9 @@ export function Settings({
   const fileRef = useRef<HTMLInputElement>(null)
   const [deleting, setDeleting] = useState(false)
   const prefs = data.prefs
+  const today = dateISO()
+  const sceneBloomTotal = data.workspace.habits.length
+  const sceneBloomCount = data.workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
   const displayName = prefs.displayName || user.name || user.email || 'friend'
 
   useEffect(() => {
@@ -451,6 +456,13 @@ export function Settings({
                 <a href="#/" className="ghost small hero-live-link">
                   Open Today →
                 </a>
+                <div className="hero-live-scene">
+                  <HeroScene
+                    phase={phaseFor(new Date().getHours())}
+                    bloomCount={sceneBloomCount}
+                    bloomTotal={sceneBloomTotal}
+                  />
+                </div>
               </div>
             </div>
           </section>

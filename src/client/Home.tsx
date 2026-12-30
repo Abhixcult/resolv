@@ -262,6 +262,8 @@ export function Home({
   const [waterPourTick, setWaterPourTick] = useState(0)
   const today = dateISO(now)
   const workspace = data.workspace
+  const sleepHabit = workspace.habits.find((h) => h.icon === 'sleep' || h.id === 'hab-sleep')
+  const sleepTodayHours = sleepHabit ? (sleepHabit.logs[today] ?? sleepHabit.target) : (workspace.sleepLogs[today] ?? 8)
   const bloomTotal = workspace.habits.length
   const bloomCount = workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
   const todayXp = xpEarnedOnDay(workspace, today)
@@ -734,6 +736,7 @@ export function Home({
           <SleepCard
             sleepLogs={workspace.sleepLogs}
             today={today}
+            todayHours={sleepTodayHours}
             onSetSleep={(hours) => {
               const habits = workspace.habits.map((h) =>
                 h.icon === 'sleep' || h.id === 'hab-sleep'

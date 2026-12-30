@@ -1246,7 +1246,7 @@ export function Shell({
       </main>
 
       {/* Floating bottom navigation dock for mobile & Android app */}
-      <nav className="mobile-dock" aria-label="Mobile navigation">
+      <nav className="mobile-dock" data-tour="mobile-dock" aria-label="Mobile navigation">
         <a href="#/" className={`mobile-dock-item ${route === '/' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 11.5 12 4l8 7.5" />

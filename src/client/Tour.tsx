@@ -17,14 +17,20 @@ type TourStep = {
 const STEPS: TourStep[] = [
   {
     title: 'Welcome to Resolv',
-    body: 'Resolv helps you plan your year, one small step at a time. The hero banner follows the time of day and your chosen season or festival theme. Your meadow blooms as you finish habits.',
+    body: 'Resolv helps you plan your year, one small step at a time. The hero banner follows the time of day and your chosen season or festival theme. It shows real animated elements - sun or moon, clouds, birds, a hot-air balloon, trees, flowers, houses, shops and people - without random crossings. Your meadow blooms as you finish habits.',
     target: 'hero',
     route: '/',
   },
   {
     title: 'Habits, one-time tasks & widgets',
-    body: 'New habits default to one-time tasks for today, with today\'s date. Switch a habit to daily or weekly when you need a routine. Pour water, log sleep by dragging the moon, breathe, grow your orchard, and check your 37-week consistency.',
+    body: 'New habits default to one-time tasks for today, with today\'s date. Switch a habit to daily or weekly when you need a routine. Pour water, breathe, grow your orchard, and check your 37-week consistency. The Sleep graph beside the library bookshelves follows the Sleep daily habit hours and target, and dragging the moon updates both the graph and that habit.',
     target: 'bento',
+    route: '/',
+  },
+  {
+    title: 'Glossy floating navigation dock',
+    body: 'On phones and Android the floating bottom dock is glassy with a soft float and an active route. It gives one-tap access to Today, Calendar, Add, Resolutions and More.',
+    target: 'mobile-dock',
     route: '/',
   },
   {
@@ -117,7 +123,7 @@ const STEPS: TourStep[] = [
   },
   {
     title: 'Hero banner theme',
-    body: 'Pick a hero banner theme for your Today page. Auto follows the current season. You can also pick Spring, Summer, Rain, Autumn, Winter, Diwali, Dussehra, Halloween or Christmas.',
+    body: 'Pick a hero banner theme for your Today page. Auto follows the current season. You can also pick Spring, Summer, Rain, Autumn, Winter, Diwali, Dussehra, Halloween or Christmas. The live preview shows the chosen theme with the current time-of-day scene.',
     target: 'heroTheme',
     route: '/settings',
     settingsTab: 'look',

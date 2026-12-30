@@ -1684,14 +1684,16 @@ export function SleepCard({
   sleepLogs,
   today,
   onSetSleep,
+  todayHours,
 }: {
   sleepLogs: Record<string, number>
   today: string
   onSetSleep: (hours: number) => void
+  todayHours?: number
 }) {
   const arcRef = useRef<SVGSVGElement>(null)
   const dragging = useRef(false)
-  const hours = sleepLogs[today] ?? 8
+  const hours = todayHours ?? sleepLogs[today] ?? 8
   const clamped = Math.max(0, Math.min(12, hours))
   const angle = Math.PI - (clamped / 12) * Math.PI // PI (left) to 0 (right)
   const cx = 120
@@ -1716,14 +1718,14 @@ export function SleepCard({
     const d = addDaysISO(today, i - 6)
     const dt = new Date(`${d}T12:00:00`)
     const label = ['S', 'M', 'T', 'W', 'T', 'F', 'S'][dt.getDay()]!
-    const h = sleepLogs[d] ?? (i < 6 ? 7.5 : hours)
+    const h = d === today ? hours : (sleepLogs[d] ?? 7.5)
     return { d, label, h, isToday: d === today }
   })
 
   const status = clamped >= 7.5 ? 'Well rested' : clamped >= 6 ? 'Okay rest' : 'Short night'
 
   return (
-    <section className="bento-card bento-sleep" aria-label="Sleep tracker">
+    <section className="bento-card bento-sleep" data-tour="sleep" aria-label="Sleep tracker">
       <div className="bento-head light-ink">
         <h2>Sleep</h2>
         <span className="sleep-status">{status} ·</span>

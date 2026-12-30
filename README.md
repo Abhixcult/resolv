@@ -24,6 +24,9 @@ A free personal yearly resolution planner with reminders, streaks, XP, and achie
 ## What it does
 
 - **Bento Today Dashboard:** One-time tasks (as one-time habits), daily & weekly habits (individual or linked to resolutions and active areas) with a clear options menu, suggested existing areas and resolutions while creating a habit, 5-stage blooming flowers, living meadow blooms, natural-pour hydration glass & carafe, bookshelf, draggable sleep moon arc, shaking Banyan orchard tree, breathe timer, life balance rings, and 37-week consistency heatmap
+- **Sleep Graph Sync:** The Sleep graph beside the library bookshelves follows the Sleep daily habit hours and target; dragging the moon updates both the graph and that habit
+- **Glossy Floating Navigation Dock:** On phones and Android, a glossy, softly floating bottom dock with one-tap routes
+- **Improved Hero Banners:** Every hero banner now has real animated elements (sun or moon, clouds, birds, hot-air balloon, trees, flowers, houses, shops and people) with no random crossings, adapts to morning, afternoon, dusk, evening and night, and shows clear changes when the theme is shifted. Settings has a live scene preview of the chosen theme
 - **Calendar & Google Sync:** Month, Week, Day, and Plan views with time-blocking, habit dots, automatic Google Calendar sync for timed calendar events on web and Android. Calendar permission is asked once at Google sign-in, sync is on by default, old saved task items are kept harmless and are not synced, and `.ics` export is included
 - **Year Vision Board:** A full-year snapshot of every resolution with progress rings, steps done, linked habits and vision notes
 - **One-Time Tasks inside Habits:** New habits default to one-time with today's date. Use them as today's tasks, then switch occurrence to daily or weekly later. All habits are tracked and edited on the redesigned History page

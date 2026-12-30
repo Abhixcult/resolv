@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import type { Phase } from './game'
 
 function Cloud({ x, y, s = 1, o = 0.92, tint = '#ffffff' }: { x: number; y: number; s?: number; o?: number; tint?: string }) {
@@ -501,41 +500,16 @@ function KickKid({
   )
 }
 
-/** The balloon drifts to a new random spot in the open sky, then moves again. */
-/* Open sky between the sun and the day card, clear of every sun position. */
-const BALLOON_ZONE = { x0: 700, x1: 754, y0: 190, y1: 230 }
-const SUN_SPOTS = [
-  { x: 520, y: 205 },
-  { x: 540, y: 150 },
-  { x: 600, y: 130 },
-  { x: 520, y: 200 },
-  { x: 560, y: 150 },
-]
-
-function randomSpot(avoid?: { x: number; y: number }) {
-  const pick = () => ({
-    x: BALLOON_ZONE.x0 + Math.round(Math.random() * (BALLOON_ZONE.x1 - BALLOON_ZONE.x0)),
-    y: BALLOON_ZONE.y0 + Math.round(Math.random() * (BALLOON_ZONE.y1 - BALLOON_ZONE.y0)),
-  })
-  for (let tryIndex = 0; tryIndex < 16; tryIndex += 1) {
-    const spot = pick()
-    const farFromSun = SUN_SPOTS.every((sun) => Math.hypot(spot.x - sun.x, spot.y - sun.y) > 105)
-    const farFromOld = !avoid || Math.hypot(spot.x - avoid.x, spot.y - avoid.y) > 22
-    if (farFromSun && farFromOld) return spot
-  }
-  return pick()
-}
-
-function HotBalloon({ spot, dur }: { spot: { x: number; y: number }; dur: number }) {
+function HotBalloon() {
   return (
-    <g
-      style={{
-        transform: `translate(${spot.x}px, ${spot.y}px)`,
-        transition: `transform ${dur}s cubic-bezier(0.37, 0, 0.63, 1)`,
-      }}
-    >
+    <g className="hs-balloon">
+      <animateMotion
+        dur="26s"
+        repeatCount="indefinite"
+        path="M700 205 C 720 215 735 215 750 205 C 735 195 720 195 700 205"
+      />
       <g transform="scale(0.74)">
-        <g className="hs-balloon">
+        <g className="hs-balloon-inner">
           <path d="M0 -34 C 22 -34 34 -16 34 2 C 34 20 14 32 0 44 C -14 32 -34 20 -34 2 C -34 -16 -22 -34 0 -34 Z" fill="#ee7458" />
           <path d="M0 -34 C 10 -34 16 -16 16 2 C 16 18 7 30 0 44 C -7 30 -16 18 -16 2 C -16 -16 -10 -34 0 -34 Z" fill="#ffd27a" />
           <path d="M-22 -22 C -28 -10 -28 8 -20 22 M22 -22 C 28 -10 28 8 20 22" fill="none" stroke="#fff3d6" strokeWidth="1.4" opacity="0.5" />
@@ -592,23 +566,6 @@ export function HeroScene({
     [400, 148, 1.3], [470, 196, 1.0], [660, 152, 1.4], [720, 118, 1.2],
     [790, 170, 1.5], [860, 142, 1.1], [900, 200, 1.3], [620, 220, 1.0],
   ]
-
-  const [spot, setSpot] = useState(() => randomSpot())
-  const [dur, setDur] = useState(13)
-
-  useEffect(() => {
-    let timer = 0
-    const schedule = () => {
-      const wait = 9000 + Math.random() * 5000
-      timer = window.setTimeout(() => {
-        setDur((wait - 700) / 1000)
-        setSpot((previous) => randomSpot(previous))
-        schedule()
-      }, wait)
-    }
-    schedule()
-    return () => window.clearTimeout(timer)
-  }, [])
 
   return (
     <svg
@@ -713,7 +670,7 @@ export function HeroScene({
         )}
 
         {/* hot-air balloon roaming the open sky during day/dusk/morning */}
-        {!night && <HotBalloon spot={spot} dur={dur} />}
+        {!night && <HotBalloon />}
       </g>
 
       {/* Mid layer: hills, path, house, trees */}
