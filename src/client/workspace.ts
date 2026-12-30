@@ -4,6 +4,7 @@ import type {
   DailyTask,
   Habit,
   LifePillar,
+  Theme,
   WorkspaceData,
 } from '../shared/types'
 
@@ -309,6 +310,52 @@ export const EMPTY_WORKSPACE: WorkspaceData = {
   sleepLogs: {},
   breatheSessions: [],
   xpBonusLogs: {},
+}
+
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export function habitOccurrence(habit: Habit): 'once' | 'daily' | 'weekly' {
+  if (habit.cadence === 'weekly') return 'weekly'
+  if (habit.cadence === 'once') return 'once'
+  return 'daily'
+}
+
+export function isHabitScheduledOn(habit: Habit, dateStr: string): boolean {
+  const occ = habitOccurrence(habit)
+  const dow = new Date(`${dateStr}T12:00:00`).getDay()
+  if (occ === 'once') {
+    const when = habit.onceDate ?? dateISO(new Date(habit.createdAt))
+    return when === dateStr
+  }
+  if (occ === 'weekly') {
+    if (!habit.daysOfWeek || habit.daysOfWeek.length === 0) return true
+    return habit.daysOfWeek.includes(dow)
+  }
+  if (habit.daysOfWeek && habit.daysOfWeek.length > 0 && habit.daysOfWeek.length < 7) {
+    return habit.daysOfWeek.includes(dow)
+  }
+  return true
+}
+
+export function habitScheduleText(habit: Habit): string {
+  const occ = habitOccurrence(habit)
+  const daysText = (days: number[]) =>
+    [...days].sort((a, b) => a - b).map((d) => DAY_SHORT[d] ?? '').join(', ')
+  if (occ === 'once') return 'One time'
+  if (occ === 'weekly') {
+    const days = habit.daysOfWeek?.length ? daysText(habit.daysOfWeek) : 'Every day'
+    return `Weekly · ${days}`
+  }
+  if (habit.daysOfWeek && habit.daysOfWeek.length > 0 && habit.daysOfWeek.length < 7) {
+    return `Daily · ${daysText(habit.daysOfWeek)}`
+  }
+  return 'Daily'
+}
+
+export function pillarForTheme(theme: Theme): LifePillar {
+  if (theme === 'health' || theme === 'fitness') return 'body'
+  if (theme === 'education' || theme === 'mind' || theme === 'creative') return 'mind'
+  return 'life'
 }
 
 export function habitValueOn(habit: Habit, day = dateISO()): number {

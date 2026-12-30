@@ -639,6 +639,7 @@ export function Home({
           <HabitsCard
             habits={workspace.habits}
             resolutions={data.resolutions}
+            categories={data.categories}
             steps={data.steps}
             today={today}
             onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}

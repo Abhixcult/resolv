@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type {
   AlarmTone,
   Book,
   CalendarEvent,
+  Category,
   DailyTask,
   Habit,
   HabitColor,
@@ -28,10 +30,12 @@ import {
   buildGoogleCalendarLink,
   consistencyGrid,
   dateISO,
+  habitScheduleText,
   habitStreak,
   habitValueOn,
   isHabitDoneOn,
   lifeBalanceStats,
+  pillarForTheme,
   nextOrchardStageName,
   orchardStageName,
   xpEarnedOnDay,
@@ -241,6 +245,7 @@ const PRESET_HABITS: Array<{
 export function HabitsCard({
   habits,
   resolutions,
+  categories,
   steps,
   today,
   onUpdateHabits,
@@ -249,6 +254,7 @@ export function HabitsCard({
 }: {
   habits: Habit[]
   resolutions: Resolution[]
+  categories: Category[]
   steps: Step[]
   today: string
   onUpdateHabits: (next: Habit[]) => void
@@ -259,13 +265,15 @@ export function HabitsCard({
   const [timerId, setTimerId] = useState<string | null>(null)
   const [timerSecs, setTimerSecs] = useState(0)
   const [menuId, setMenuId] = useState<string | null>(null)
+  const [menuAnchor, setMenuAnchor] = useState({ x: 0, y: 0 })
   const [editHabit, setEditHabit] = useState<Habit | null>(null)
   const [showAdd, setShowAdd] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newTarget, setNewTarget] = useState('1')
   const [newUnit, setNewUnit] = useState('')
   const [newPillar, setNewPillar] = useState<LifePillar>('body')
-  const [newCadence, setNewCadence] = useState<'daily' | 'weekly'>('daily')
+  const [newCategoryId, setNewCategoryId] = useState('')
+  const [newCadence, setNewCadence] = useState<'once' | 'daily' | 'weekly'>('once')
   const [newColor, setNewColor] = useState<HabitColor>('sage')
   const [newDays, setNewDays] = useState<number[]>([])
   const [newTime, setNewTime] = useState('')
@@ -302,6 +310,30 @@ export function HabitsCard({
     const t = setInterval(() => setTimerSecs((s) => s + 1), 1000)
     return () => clearInterval(t)
   }, [timerId])
+
+  // Close the portal habit menu on outside tap, Escape, scroll or resize.
+  useEffect(() => {
+    if (!menuId) return
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as HTMLElement | null
+      if (el?.closest('.hab-menu-portal') || el?.closest('.hab-more')) return
+      setMenuId(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuId(null)
+    }
+    const onScroll = () => setMenuId(null)
+    window.addEventListener('pointerdown', onDown)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onScroll)
+    window.addEventListener('scroll', onScroll, true)
+    return () => {
+      window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('scroll', onScroll, true)
+    }
+  }, [menuId])
 
   const doneCount = habits.filter((h) => isHabitDoneOn(h, today)).length
 
@@ -439,15 +471,38 @@ export function HabitsCard({
     }
   }
 
+  const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
+  const todayDow = new Date(`${today}T12:00:00`).getDay()
+
+  function resetForm() {
+    const firstCat = categories[0]
+    setEditHabit(null)
+    setNewTitle('')
+    setNewTarget('1')
+    setNewUnit('')
+    setNewPillar(firstCat ? pillarForTheme(firstCat.theme) : 'body')
+    setNewCategoryId(firstCat?.id ?? '')
+    setNewCadence('once')
+    setNewColor('sage')
+    setNewDays([])
+    setNewTime('')
+    setNewTone('chime')
+    setNewResId('')
+  }
+
   function openEditHabit(h: Habit) {
     setEditHabit(h)
     setNewTitle(h.title)
     setNewTarget(String(h.target))
     setNewUnit(h.unit)
-    setNewPillar(h.pillar)
+    const cat =
+      categories.find((c) => c.id === h.categoryId) ??
+      categories.find((c) => pillarForTheme(c.theme) === h.pillar)
+    setNewCategoryId(cat?.id ?? '')
+    setNewPillar(cat ? pillarForTheme(cat.theme) : h.pillar)
     setNewCadence(h.cadence)
     setNewColor(h.color)
-    setNewDays(h.daysOfWeek ?? [])
+    setNewDays(h.cadence === 'daily' ? ALL_DAYS : (h.daysOfWeek ?? []))
     setNewTime(h.reminderTime ?? '')
     setNewTone(h.alarmTone ?? 'chime')
     setNewResId(h.linkedResolutionId ?? '')
@@ -459,66 +514,72 @@ export function HabitsCard({
     e.preventDefault()
     if (!newTitle.trim()) return
     const target = Math.max(1, Number(newTarget) || 1)
+    const area = categories.find((c) => c.id === newCategoryId)
+    const pillar = area ? pillarForTheme(area.theme) : newPillar
+    const finalDays =
+      newCadence === 'daily'
+        ? ALL_DAYS
+        : newCadence === 'weekly'
+          ? newDays.length > 0
+            ? [...newDays].sort((a, b) => a - b)
+            : [todayDow]
+          : []
+    const common = {
+      title: newTitle.trim(),
+      target,
+      unit: newUnit.trim(),
+      pillar,
+      categoryId: newCategoryId || null,
+      cadence: newCadence,
+      color: newColor,
+      daysOfWeek: finalDays,
+      onceDate: newCadence === 'once' ? today : null,
+      reminderTime: newTime || null,
+      alarmTone: newTone,
+      linkedResolutionId: newResId || null,
+    }
     if (editHabit) {
       onUpdateHabits(
-        habits.map((h) =>
-          h.id === editHabit.id
-            ? {
-                ...h,
-                title: newTitle.trim(),
-                target,
-                unit: newUnit.trim(),
-                pillar: newPillar,
-                cadence: newCadence,
-                color: newColor,
-                daysOfWeek: newDays,
-                reminderTime: newTime || null,
-                alarmTone: newTone,
-                linkedResolutionId: newResId || null,
-              }
-            : h,
-        ),
+        habits.map((h) => (h.id === editHabit.id ? { ...h, ...common } : h)),
       )
-      setEditHabit(null)
     } else {
       const flowers: Habit['flower'][] = ['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower']
       const next: Habit = {
         id: `hab-${Date.now()}`,
-        title: newTitle.trim(),
-        icon: newPillar === 'mind' ? 'meditation' : newPillar === 'life' ? 'work' : 'fitness',
-        pillar: newPillar,
-        cadence: newCadence,
-        target,
-        unit: newUnit.trim(),
-        color: newColor,
+        title: common.title,
+        icon: pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness',
+        pillar,
+        categoryId: common.categoryId,
+        cadence: common.cadence,
+        target: common.target,
+        unit: common.unit,
+        color: common.color,
         xp: 15,
         flower: flowers[habits.length % flowers.length]!,
         logs: {},
-        daysOfWeek: newDays,
-        reminderTime: newTime || null,
-        alarmTone: newTone,
-        linkedResolutionId: newResId || null,
+        daysOfWeek: common.daysOfWeek,
+        onceDate: common.onceDate,
+        reminderTime: common.reminderTime,
+        alarmTone: common.alarmTone,
+        linkedResolutionId: common.linkedResolutionId,
         createdAt: Date.now(),
       }
       onUpdateHabits([...habits, next])
     }
-    setNewTitle('')
-    setNewTarget('1')
-    setNewUnit('')
-    setNewDays([])
-    setNewTime('')
-    setNewTone('chime')
-    setNewResId('')
+    resetForm()
     setShowAdd(false)
   }
 
   function addPresetHabit(preset: (typeof PRESET_HABITS)[number]) {
     if (habits.some((h) => h.title.toLowerCase() === preset.title.toLowerCase())) return
+    const area =
+      categories.find((c) => pillarForTheme(c.theme) === preset.pillar) ?? categories[0]
     const next: Habit = {
       id: `hab-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       title: preset.title,
       icon: preset.icon,
-      pillar: preset.pillar,
+      pillar: area ? pillarForTheme(area.theme) : preset.pillar,
+      categoryId: area?.id ?? null,
       cadence: 'daily',
       target: preset.target,
       unit: preset.unit,
@@ -526,6 +587,7 @@ export function HabitsCard({
       xp: 15,
       flower: preset.flower,
       logs: {},
+      daysOfWeek: ALL_DAYS,
       createdAt: Date.now(),
     }
     onUpdateHabits([...habits, next])
@@ -570,14 +632,7 @@ export function HabitsCard({
             type="button"
             className="primary small btn-with-icon"
             onClick={() => {
-              setEditHabit(null)
-              setNewTitle('')
-              setNewTarget('1')
-              setNewUnit('')
-              setNewDays([])
-              setNewTime('')
-              setNewTone('chime')
-              setNewResId('')
+              resetForm()
               setShowAdd(true)
             }}
           >
@@ -685,16 +740,35 @@ export function HabitsCard({
                 />
               </label>
               <label className="modal-field">
-                <span>Life pillar</span>
-                <select value={newPillar} onChange={(e) => setNewPillar(e.target.value as LifePillar)}>
-                  <option value="body">Body</option>
-                  <option value="mind">Mind</option>
-                  <option value="life">Life</option>
+                <span>Life area</span>
+                <select
+                  value={newCategoryId}
+                  onChange={(e) => {
+                    setNewCategoryId(e.target.value)
+                    const cat = categories.find((c) => c.id === e.target.value)
+                    if (cat) setNewPillar(pillarForTheme(cat.theme))
+                  }}
+                  disabled={categories.length === 0}
+                >
+                  {categories.length === 0 && <option value="">Add an area in Settings first</option>}
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  ))}
                 </select>
               </label>
               <label className="modal-field">
-                <span>Cadence</span>
-                <select value={newCadence} onChange={(e) => setNewCadence(e.target.value as 'daily' | 'weekly')}>
+                <span>Occurrence</span>
+                <select
+                  value={newCadence}
+                  onChange={(e) => {
+                    const next = e.target.value as 'once' | 'daily' | 'weekly'
+                    setNewCadence(next)
+                    if (next === 'daily') setNewDays(ALL_DAYS)
+                    else if (next === 'weekly') setNewDays((prev) => (prev.length > 0 ? prev : ALL_DAYS))
+                    else setNewDays([])
+                  }}
+                >
+                  <option value="once">One time</option>
                   <option value="daily">Daily</option>
                   <option value="weekly">Weekly</option>
                 </select>
@@ -733,28 +807,30 @@ export function HabitsCard({
                   ))}
                 </select>
               </label>
-              <div className="modal-field full">
-                <span>Repeat on days</span>
-                <div className="hab-days-picker" aria-label="Repeat on days">
-                  {DAY_LABELS.map((lbl, idx) => {
-                    const active = newDays.includes(idx)
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        className={active ? 'active' : ''}
-                        onClick={() =>
-                          setNewDays((prev) =>
-                            prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx].sort(),
-                          )
-                        }
-                      >
-                        {lbl}
-                      </button>
-                    )
-                  })}
+              {newCadence === 'weekly' && (
+                <div className="modal-field full">
+                  <span>Repeat on days</span>
+                  <div className="hab-days-picker" aria-label="Repeat on days">
+                    {DAY_LABELS.map((lbl, idx) => {
+                      const active = newDays.includes(idx)
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          className={active ? 'active' : ''}
+                          onClick={() =>
+                            setNewDays((prev) =>
+                              prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx].sort(),
+                            )
+                          }
+                        >
+                          {lbl}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="modal-actions">
@@ -888,79 +964,20 @@ export function HabitsCard({
                   <button
                     type="button"
                     className="hab-more"
-                    onClick={() => setMenuId(menuId === habit.id ? null : habit.id)}
+                    onClick={(e) => {
+                      if (menuId === habit.id) {
+                        setMenuId(null)
+                        return
+                      }
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      setMenuAnchor({ x: rect.right, y: rect.bottom })
+                      setMenuId(habit.id)
+                    }}
                     aria-label="Habit options"
+                    aria-expanded={menuId === habit.id}
                   >
                     ···
                   </button>
-                  {menuId === habit.id && (
-                    <div className="hab-menu" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          completeHabitNow(habit)
-                          setMenuId(null)
-                        }}
-                      >
-                        {done ? 'Reset today' : 'Mark done'}
-                      </button>
-                      {!done && val > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onUpdateHabits(
-                              habits.map((h) =>
-                                h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: 0 } } : h,
-                              ),
-                            )
-                            setMenuId(null)
-                          }}
-                        >
-                          Reset today
-                        </button>
-                      )}
-                      {resolutions.length > 0 && (
-                        <select
-                          className="hab-menu-select"
-                          value={
-                            resolutions.find(
-                              (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
-                            )?.id ?? ''
-                          }
-                          onChange={(e) => {
-                            const nextResId = e.target.value || null
-                            onUpdateHabits(
-                              habits.map((h) =>
-                                h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
-                              ),
-                            )
-                            setMenuId(null)
-                          }}
-                          aria-label="Link habit to resolution"
-                        >
-                          <option value="">No resolution link</option>
-                          {resolutions.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              🎯 {r.title}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      <button type="button" onClick={() => openEditHabit(habit)}>
-                        Edit habit
-                      </button>
-                      <button
-                        type="button"
-                        className="danger-text"
-                        onClick={() => {
-                          onUpdateHabits(habits.filter((h) => h.id !== habit.id))
-                          setMenuId(null)
-                        }}
-                      >
-                        Delete habit
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -984,12 +1001,10 @@ export function HabitsCard({
                     )
                     return res ? <span className="hab-res-link">🎯 {res.title}</span> : null
                   })()}
-                  {(habit.daysOfWeek?.length || habit.reminderTime) && (
-                    <span className="hab-sched-badge">
-                      {habit.daysOfWeek?.length ? habit.daysOfWeek.map((d) => DAY_LABELS[d]).join('·') : 'Daily'}
-                      {habit.reminderTime ? ` ${habit.reminderTime}` : ''}
-                    </span>
-                  )}
+                  <span className="hab-sched-badge" title={habitScheduleText(habit)}>
+                    {habitScheduleText(habit)}
+                    {habit.reminderTime ? ` · ${habit.reminderTime}` : ''}
+                  </span>
                 </div>
                 <CardFlower flower={habit.flower} progress={pct / 100} />
               </div>
@@ -1058,6 +1073,96 @@ export function HabitsCard({
           </div>
         </div>
       )}
+
+      {menuId && (() => {
+        const habit = habits.find((h) => h.id === menuId)
+        if (!habit) return null
+        const done = isHabitDoneOn(habit, today)
+        const val = habitValueOn(habit, today)
+        const menuWidth = 196
+        const left = Math.max(8, Math.min(menuAnchor.x - menuWidth, window.innerWidth - menuWidth - 8))
+        const top = Math.max(8, Math.min(menuAnchor.y + 6, window.innerHeight - 300))
+        const linkedRes = resolutions.find(
+          (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+        )
+        return createPortal(
+          <div
+            className="hab-menu hab-menu-portal"
+            role="menu"
+            style={{ left, top, width: menuWidth }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                completeHabitNow(habit)
+                setMenuId(null)
+              }}
+            >
+              {done ? '↺ Reset today' : '✓ Mark done'}
+            </button>
+            {!done && val > 0 && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onUpdateHabits(
+                    habits.map((h) =>
+                      h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: 0 } } : h,
+                    ),
+                  )
+                  setMenuId(null)
+                }}
+              >
+                ↺ Reset progress
+              </button>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => openEditHabit(habit)}
+            >
+              ✎ Edit habit
+            </button>
+            {resolutions.length > 0 && (
+              <label className="hab-menu-link">
+                <span>Supports resolution</span>
+                <select
+                  className="hab-menu-select"
+                  value={linkedRes?.id ?? ''}
+                  onChange={(e) => {
+                    const nextResId = e.target.value || null
+                    onUpdateHabits(
+                      habits.map((h) =>
+                        h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
+                      ),
+                    )
+                    setMenuId(null)
+                  }}
+                >
+                  <option value="">Individual habit</option>
+                  {resolutions.map((r) => (
+                    <option key={r.id} value={r.id}>{r.title}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              className="danger-text"
+              onClick={() => {
+                onUpdateHabits(habits.filter((h) => h.id !== habit.id))
+                setMenuId(null)
+              }}
+            >
+              🗑 Delete habit
+            </button>
+          </div>,
+          document.body,
+        )
+      })()}
     </section>
   )
 }
@@ -1081,7 +1186,7 @@ export function HydrationCard({
   useEffect(() => {
     if (externalPourTick <= 0) return
     setPouring(true)
-    const t = setTimeout(() => setPouring(false), 950)
+    const t = setTimeout(() => setPouring(false), 1150)
     return () => clearTimeout(t)
   }, [externalPourTick])
   const waterHabit = habits.find((h) => h.icon === 'water' || h.id === 'hab-water')
@@ -1102,9 +1207,11 @@ export function HydrationCard({
   }
 
   function pour() {
+    if (pouring) return
     setPouring(true)
-    setWater(current + 1)
-    setTimeout(() => setPouring(false), 900)
+    // Water starts to rise after the glass tips and the stream reaches the surface.
+    window.setTimeout(() => setWater(current + 1), 420)
+    window.setTimeout(() => setPouring(false), 1150)
   }
 
   function cycleGlassSize() {
@@ -1202,33 +1309,39 @@ export function HydrationCard({
               )}
             </g>
 
-            {/* Organic curved pouring stream from tilted small glass to the rising water surface */}
+            {/* Natural pouring stream: tapered flow, droplets, foam and ripples where it hits the water */}
             {pouring && (() => {
-              const surfaceY = Math.max(46, Math.min(182, 186 - pct * 1.54))
+              const surfaceY = Math.max(52, Math.min(178, 186 - pct * 1.54))
+              const streamD = `M139 26 C130 44 116 62 108 ${surfaceY - 6} C105 ${surfaceY - 2} 99 ${surfaceY - 2} 96 ${surfaceY - 6} C101 62 118 44 131 26 Z`
               return (
                 <g>
+                  <path d={streamD} fill="url(#waterFillGrad)" opacity="0.9" className="water-stream-fill" />
                   <path
-                    d={`M136 6 C120 34, 108 72, 100 ${surfaceY}`}
+                    d={`M134 28 C126 46 113 64 105 ${surfaceY - 8}`}
                     fill="none"
-                    stroke="url(#waterFillGrad)"
-                    strokeWidth="6.5"
-                    strokeLinecap="round"
-                    opacity="0.86"
-                    className="water-stream"
-                  />
-                  <path
-                    d={`M135 8 C120 35, 109 72, 101 ${surfaceY}`}
-                    fill="none"
-                    stroke="#dff3ff"
-                    strokeWidth="2"
+                    stroke="#eaf7ff"
+                    strokeWidth="1.8"
                     strokeLinecap="round"
                     opacity="0.8"
                     className="water-stream-hl"
                   />
-                  <ellipse cx="100" cy={surfaceY} rx="18" ry="4" fill="none" stroke="#ffffff" strokeWidth="1.8" className="water-ripple" />
+                  {[0, 1, 2, 3].map((i) => (
+                    <ellipse
+                      key={i}
+                      cx={103 + (i % 2 === 0 ? -4 : 4)}
+                      cy={34 + i * 16}
+                      rx="2.4"
+                      ry="3.8"
+                      fill="#bfe4ff"
+                      className={`water-drop d${i + 1}`}
+                    />
+                  ))}
+                  <ellipse cx="102" cy={surfaceY} rx="20" ry="4.6" fill="#cbe9ff" opacity="0.55" className="water-foam" />
+                  <ellipse cx="102" cy={surfaceY} rx="18" ry="4" fill="none" stroke="#ffffff" strokeWidth="1.8" className="water-ripple" />
+                  <ellipse cx="102" cy={surfaceY} rx="11" ry="2.4" fill="none" stroke="#ffffff" strokeWidth="1.2" className="water-ripple r2" />
                   <circle cx="88" cy={surfaceY - 8} r="3" fill="#d4edff" className="water-splash s1" />
-                  <circle cx="112" cy={surfaceY - 6} r="2.6" fill="#d4edff" className="water-splash s2" />
-                  <circle cx="99" cy={surfaceY - 14} r="2.2" fill="#ffffff" className="water-splash s3" />
+                  <circle cx="114" cy={surfaceY - 6} r="2.6" fill="#d4edff" className="water-splash s2" />
+                  <circle cx="100" cy={surfaceY - 15} r="2.2" fill="#ffffff" className="water-splash s3" />
                 </g>
               )
             })()}

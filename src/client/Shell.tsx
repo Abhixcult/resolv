@@ -50,7 +50,7 @@ import { Home } from './Home'
 import { CalendarPage } from './CalendarPage'
 import { GoalsPage } from './GoalsPage'
 import { FinancePage, HistoryPage, JournalPage, LibraryPage } from './ModulesPages'
-import { EMPTY_WORKSPACE, totalWorkspaceXP } from './workspace'
+import { EMPTY_WORKSPACE, isHabitScheduledOn, totalWorkspaceXP } from './workspace'
 import { Tour } from './Tour'
 import { InvitePage } from './Invite'
 import { saveProfile } from './social'
@@ -335,10 +335,9 @@ export function Shell({
             `${category?.name ?? 'Resolution'} reminder`,
           )
         }
-      const dow = now.getDay()
       for (const habit of data.workspace.habits) {
         if (!habit.reminderTime || habit.reminderTime !== hhmm) continue
-        if (habit.daysOfWeek?.length && !habit.daysOfWeek.includes(dow)) continue
+        if (!isHabitScheduledOn(habit, day)) continue
         const full = `${day}:h:${habit.id}`
         if (fired[full]) continue
         fired[full] = true
@@ -1125,6 +1124,8 @@ export function Shell({
         {route === '/history' && (
           <HistoryPage
             workspace={data.workspace}
+            categories={data.categories}
+            resolutions={data.resolutions}
             onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
           />
         )}

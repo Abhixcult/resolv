@@ -6,19 +6,15 @@ import {
   buildGoogleCalendarLink,
   dateISO,
   downloadIcsFile,
+  habitOccurrence,
   isHabitDoneOn,
+  isHabitScheduledOn,
   startOfWeekISO,
 } from './workspace'
 
 type CalView = 'month' | 'week' | 'day' | 'plan'
 
 const HOURS = Array.from({ length: 15 }, (_, i) => i + 7) // 7 am .. 9 pm
-
-function isHabitScheduledOn(h: Habit, dateStr: string): boolean {
-  if (!h.daysOfWeek || h.daysOfWeek.length === 0) return true
-  const dow = new Date(`${dateStr}T12:00:00`).getDay()
-  return h.daysOfWeek.includes(dow)
-}
 
 function fmtHour(h: number): string {
   if (h === 12) return '12 pm'
@@ -165,10 +161,13 @@ export function CalendarPage({
       nextLogs[toDate] = Math.max(nextLogs[toDate] ?? 0, fromVal)
     }
     let nextDays = habit.daysOfWeek
+    let nextOnceDate = habit.onceDate
     if (fromDate !== toDate) {
       const fromDow = new Date(`${fromDate}T12:00:00`).getDay()
       const toDow = new Date(`${toDate}T12:00:00`).getDay()
-      if (habit.daysOfWeek && habit.daysOfWeek.length > 0) {
+      if (habitOccurrence(habit) === 'once') {
+        nextOnceDate = toDate
+      } else if (habit.daysOfWeek && habit.daysOfWeek.length > 0) {
         const filtered = habit.daysOfWeek.filter((d) => d !== fromDow)
         if (!filtered.includes(toDow)) filtered.push(toDow)
         nextDays = filtered.sort()
@@ -184,7 +183,13 @@ export function CalendarPage({
       ...workspace,
       habits: workspace.habits.map((h) =>
         h.id === habitId
-          ? { ...h, logs: nextLogs, daysOfWeek: nextDays, reminderTime: nextTime }
+          ? {
+              ...h,
+              logs: nextLogs,
+              daysOfWeek: nextDays,
+              onceDate: nextOnceDate,
+              reminderTime: nextTime,
+            }
           : h,
       ),
     })

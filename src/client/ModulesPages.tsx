@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { Book, FinanceEntry, JournalEntry, Prefs, WorkspaceData } from '../shared/types'
+import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
-import { bookCoverTheme, dateISO, habitStreak, isHabitDoneOn } from './workspace'
+import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, pillarForTheme } from './workspace'
 
 export function LibraryPage({
   workspace,
@@ -427,37 +427,203 @@ export function FinancePage({
 }
 
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
+
+function HistoryHabitModal({
+  habit,
+  categories,
+  resolutions,
+  today,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  habit: Habit
+  categories: Category[]
+  resolutions: Resolution[]
+  today: string
+  onSave: (next: Habit) => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const matchedCat =
+    categories.find((c) => c.id === habit.categoryId) ??
+    categories.find((c) => pillarForTheme(c.theme) === habit.pillar)
+  const [title, setTitle] = useState(habit.title)
+  const [target, setTarget] = useState(String(habit.target))
+  const [unit, setUnit] = useState(habit.unit)
+  const [categoryId, setCategoryId] = useState(matchedCat?.id ?? categories[0]?.id ?? '')
+  const [occurrence, setOccurrence] = useState<'once' | 'daily' | 'weekly'>(habit.cadence)
+  const [days, setDays] = useState<number[]>(
+    habit.cadence === 'daily'
+      ? ALL_DAYS
+      : habit.cadence === 'weekly'
+        ? habit.daysOfWeek?.length
+          ? habit.daysOfWeek
+          : ALL_DAYS
+        : [],
+  )
+  const [time, setTime] = useState(habit.reminderTime ?? '')
+  const [tone, setTone] = useState<AlarmTone>(habit.alarmTone ?? 'chime')
+  const [resId, setResId] = useState(habit.linkedResolutionId ?? '')
+  const todayDow = new Date(`${today}T12:00:00`).getDay()
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!title.trim()) return
+    const cat = categories.find((c) => c.id === categoryId)
+    const finalDays =
+      occurrence === 'daily'
+        ? ALL_DAYS
+        : occurrence === 'weekly'
+          ? days.length > 0
+            ? [...days].sort((a, b) => a - b)
+            : [todayDow]
+          : []
+    onSave({
+      ...habit,
+      title: title.trim(),
+      target: Math.max(1, Number(target) || 1),
+      unit: unit.trim(),
+      pillar: cat ? pillarForTheme(cat.theme) : habit.pillar,
+      categoryId: categoryId || null,
+      cadence: occurrence,
+      daysOfWeek: finalDays,
+      onceDate: occurrence === 'once' ? (habit.onceDate ?? today) : null,
+      reminderTime: time || null,
+      alarmTone: tone,
+      linkedResolutionId: resId || null,
+    })
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <form className="modal habit-modal" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+        <div className="modal-head">
+          <h2>Edit habit</h2>
+          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="modal-grid">
+          <label className="modal-field full">
+            <span>Habit name</span>
+            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
+          </label>
+          <label className="modal-field">
+            <span>Daily target</span>
+            <input type="number" min={1} value={target} onChange={(e) => setTarget(e.target.value)} />
+          </label>
+          <label className="modal-field">
+            <span>Unit (optional)</span>
+            <input type="text" placeholder="m, pages, glasses" value={unit} onChange={(e) => setUnit(e.target.value)} />
+          </label>
+          <label className="modal-field">
+            <span>Life area</span>
+            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} disabled={categories.length === 0}>
+              {categories.length === 0 && <option value="">Add an area in Settings first</option>}
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="modal-field">
+            <span>Occurrence</span>
+            <select
+              value={occurrence}
+              onChange={(e) => {
+                const next = e.target.value as 'once' | 'daily' | 'weekly'
+                setOccurrence(next)
+                if (next === 'daily') setDays(ALL_DAYS)
+                else if (next === 'weekly') setDays((prev) => (prev.length > 0 ? prev : ALL_DAYS))
+                else setDays([])
+              }}
+            >
+              <option value="once">One time</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </label>
+          <label className="modal-field">
+            <span>Reminder time (optional)</span>
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          </label>
+          <label className="modal-field">
+            <span>Alarm tone</span>
+            <select value={tone} onChange={(e) => setTone(e.target.value as AlarmTone)}>
+              <option value="chime">Gentle Chime</option>
+              <option value="bell">Classic Bell</option>
+              <option value="sunrise">Morning Sunrise</option>
+              <option value="urgent">Strong Alert</option>
+            </select>
+          </label>
+          <label className="modal-field full">
+            <span>Supports resolution</span>
+            <select value={resId} onChange={(e) => setResId(e.target.value)}>
+              <option value="">Individual habit (no link)</option>
+              {resolutions.map((r) => (
+                <option key={r.id} value={r.id}>{r.title}</option>
+              ))}
+            </select>
+          </label>
+          {occurrence === 'weekly' && (
+            <div className="modal-field full">
+              <span>Repeat on days</span>
+              <div className="hab-days-picker" aria-label="Repeat on days">
+                {DAY_SHORT.map((lbl, idx) => {
+                  const active = days.includes(idx)
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={active ? 'active' : ''}
+                      onClick={() =>
+                        setDays((prev) =>
+                          prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx].sort((a, b) => a - b),
+                        )
+                      }
+                      title={lbl}
+                    >
+                      {lbl.slice(0, 1)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="ghost danger-text" onClick={onDelete}>
+            Delete habit
+          </button>
+          <button type="button" className="ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary">
+            Save changes
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
 
 export function HistoryPage({
   workspace,
+  categories,
+  resolutions,
   onSaveWorkspace,
 }: {
   workspace: WorkspaceData
+  categories: Category[]
+  resolutions: Resolution[]
   onSaveWorkspace: (next: WorkspaceData) => void
 }) {
   const today = dateISO()
   const doneToday = workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
-
-  function toggleDay(habitId: string, dayIdx: number) {
-    const nextHabits = workspace.habits.map((h) => {
-      if (h.id !== habitId) return h
-      const cur = h.daysOfWeek ?? []
-      const nextDays = cur.includes(dayIdx)
-        ? cur.filter((d) => d !== dayIdx)
-        : [...cur, dayIdx].sort()
-      return { ...h, daysOfWeek: nextDays }
-    })
-    onSaveWorkspace({ ...workspace, habits: nextHabits })
-  }
-
-  function setTime(habitId: string, time: string) {
-    onSaveWorkspace({
-      ...workspace,
-      habits: workspace.habits.map((h) =>
-        h.id === habitId ? { ...h, reminderTime: time || null } : h,
-      ),
-    })
-  }
+  const [editing, setEditing] = useState<Habit | null>(null)
 
   function toggleDoneToday(habitId: string) {
     onSaveWorkspace({
@@ -483,47 +649,43 @@ export function HistoryPage({
       <ConsistencyCard workspace={workspace} today={today} />
 
       <div className="bento-card">
-        <h2>Habits, frequency &amp; streaks</h2>
+        <div className="hist-head">
+          <div>
+            <h2>Habits, frequency &amp; streaks</h2>
+            <p className="muted">Each row shows when the habit runs. Use Edit to change name, occurrence, days, time and alarm.</p>
+          </div>
+        </div>
         <div className="hist-list">
           {workspace.habits.map((h) => {
             const st = habitStreak(h, today)
             const totalDays = Object.values(h.logs).filter((v) => v >= h.target).length
             const done = isHabitDoneOn(h, today)
-            const days = h.daysOfWeek ?? []
+            const area = categories.find((c) => c.id === h.categoryId)
+            const linked = resolutions.find((r) => r.id === h.linkedResolutionId || r.linkedHabitId === h.id)
             return (
               <div key={h.id} className="hist-row hist-row-rich">
                 <div className="hist-main">
                   <strong>{h.title}</strong>
                   <small className="muted">
                     🔥 {st}{h.cadence === 'weekly' ? 'w' : 'd'} streak · {totalDays} completions
+                    {area ? ` · ${area.name}` : ''}
                   </small>
+                  <div className="hist-sched-row">
+                    <span className="hist-chip">🔁 {habitScheduleText(h)}</span>
+                    <span className="hist-chip">{h.reminderTime ? `⏰ ${h.reminderTime}` : 'No reminder'}</span>
+                    {linked && <span className="hist-chip target">🎯 {linked.title}</span>}
+                  </div>
                 </div>
-                <div className="hab-days-picker">
-                  {DAY_SHORT.map((lbl, idx) => (
-                    <button
-                      key={lbl}
-                      type="button"
-                      className={days.includes(idx) ? 'active' : ''}
-                      onClick={() => toggleDay(h.id, idx)}
-                      title={`Repeat on ${lbl}`}
-                    >
-                      {lbl[0]}
-                    </button>
-                  ))}
-                  <input
-                    type="time"
-                    value={h.reminderTime ?? ''}
-                    onChange={(e) => setTime(h.id, e.target.value)}
-                    title="Scheduled time"
-                  />
-                </div>
-                <div className="goal-steppers">
-                  <button type="button" onClick={() => toggleDoneToday(h.id)}>
+                <div className="hist-actions">
+                  <button type="button" className={`ghost small ${done ? 'is-done-btn' : ''}`} onClick={() => toggleDoneToday(h.id)}>
                     {done ? '✓ Done' : 'Mark done'}
+                  </button>
+                  <button type="button" className="ghost small" onClick={() => setEditing(h)}>
+                    ✎ Edit
                   </button>
                   <button
                     type="button"
-                    className="danger-text"
+                    className="ghost small danger-text"
                     onClick={() =>
                       onSaveWorkspace({
                         ...workspace,
@@ -531,14 +693,42 @@ export function HistoryPage({
                       })
                     }
                   >
-                    Delete
+                    🗑 Delete
                   </button>
                 </div>
               </div>
             )
           })}
+          {workspace.habits.length === 0 && (
+            <p className="muted">No habits yet. Create one on the Today page.</p>
+          )}
         </div>
       </div>
+
+      {editing && (
+        <HistoryHabitModal
+          key={editing.id}
+          habit={editing}
+          categories={categories}
+          resolutions={resolutions}
+          today={today}
+          onClose={() => setEditing(null)}
+          onDelete={() => {
+            onSaveWorkspace({
+              ...workspace,
+              habits: workspace.habits.filter((x) => x.id !== editing.id),
+            })
+            setEditing(null)
+          }}
+          onSave={(next) => {
+            onSaveWorkspace({
+              ...workspace,
+              habits: workspace.habits.map((x) => (x.id === next.id ? next : x)),
+            })
+            setEditing(null)
+          }}
+        />
+      )}
     </div>
   )
 }

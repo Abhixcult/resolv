@@ -102,7 +102,11 @@ export type Habit = {
   title: string
   icon: HabitIcon
   pillar: LifePillar
-  cadence: 'daily' | 'weekly'
+  cadence: 'once' | 'daily' | 'weekly'
+  /** Active area (category) this habit belongs to, when linked. */
+  categoryId?: string | null
+  /** ISO date for a one-time habit. */
+  onceDate?: string | null
   target: number
   unit: string
   color: HabitColor
