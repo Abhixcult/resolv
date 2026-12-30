@@ -695,25 +695,44 @@ export function Shell({
     },
     async saveWorkspace(workspace: WorkspaceData) {
       const finishedBooks = workspace.books.filter((b) => b.status === 'finished').length
-      const stepsToPersist: Array<{ id: string; current: number; done: boolean }> = []
+      const stepsToPersist: Array<{ id: string; resolutionId: string; current: number; done: boolean }> = []
+      const resToComplete = new Set<string>()
+      const resToReopen = new Set<string>()
       setData((previous) => {
         if (!previous) return previous
         const updatedSteps = previous.steps.map((s) => {
           if (s.target !== null && /book/i.test(s.unit) && s.current !== finishedBooks) {
             const nextDone = finishedBooks >= s.target
-            stepsToPersist.push({ id: s.id, current: finishedBooks, done: nextDone })
+            stepsToPersist.push({ id: s.id, resolutionId: s.resolutionId, current: finishedBooks, done: nextDone })
             return { ...s, current: finishedBooks, done: nextDone }
           }
           return s
         })
-        return { ...previous, workspace, steps: updatedSteps }
+        const now = Date.now()
+        const updatedResolutions = previous.resolutions.map((r) => {
+          if (!stepsToPersist.some((st) => st.resolutionId === r.id)) return r
+          const rSteps = updatedSteps.filter((st) => st.resolutionId === r.id)
+          const allDone = rSteps.length > 0 && rSteps.every((st) => st.done)
+          if (allDone && r.completedAt === null) {
+            resToComplete.add(r.id)
+            return { ...r, completedAt: now, updatedAt: now }
+          }
+          if (!allDone && r.completedAt !== null) {
+            resToReopen.add(r.id)
+            return { ...r, completedAt: null, updatedAt: now }
+          }
+          return r
+        })
+        return { ...previous, workspace, steps: updatedSteps, resolutions: updatedResolutions }
       })
       await saveWorkspace(user, workspace)
-      await Promise.all(
-        stepsToPersist.map((item) =>
+      await Promise.all([
+        ...stepsToPersist.map((item) =>
           updateStep(user, item.id, { current: item.current, done: item.done }),
         ),
-      )
+        ...Array.from(resToComplete).map((resId) => completeResolution(user, resId)),
+        ...Array.from(resToReopen).map((resId) => reopenResolution(user, resId)),
+      ])
     },
     testAlarm(sample?: AlarmSample) {
       const next = sample ?? { theme: 'app' as const }

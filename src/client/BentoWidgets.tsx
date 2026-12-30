@@ -14,6 +14,7 @@ import type {
   WorkspaceData,
 } from '../shared/types'
 import type { LevelInfo } from './game'
+import { syncEventToGoogleCalendar } from './gcal'
 import {
   isAutoStepsActive,
   isMotionSupported,
@@ -1325,19 +1326,15 @@ export function TasksTimelineCard({
     setDraft('')
     setTaskTime('')
     if (googleCalendarSync && nextTask.timeSlot) {
-      window.open(
-        buildGoogleCalendarLink({
-          id: nextTask.id,
-          title: nextTask.title,
-          date: nextTask.date,
-          startTime: nextTask.timeSlot,
-          endTime: nextTask.timeSlot,
-          allDay: false,
-          color: 'slate',
-        }),
-        '_blank',
-        'noopener,noreferrer',
-      )
+      void syncEventToGoogleCalendar({
+        id: nextTask.id,
+        title: nextTask.title,
+        date: nextTask.date,
+        startTime: nextTask.timeSlot,
+        endTime: nextTask.timeSlot,
+        allDay: false,
+        color: 'slate',
+      })
     }
   }
 

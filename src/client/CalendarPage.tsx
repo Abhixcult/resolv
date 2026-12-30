@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { CalendarEvent, DailyTask, Habit, Prefs, WorkspaceData } from '../shared/types'
+import { connectGoogleCalendar, getGcalToken, syncEventToGoogleCalendar } from './gcal'
 import {
   addDaysISO,
   buildGoogleCalendarLink,
@@ -120,7 +121,7 @@ export function CalendarPage({
     onSaveWorkspace({ ...workspace, events: nextEvents })
     setModalOpen(false)
     if (shouldSyncGcal) {
-      window.open(buildGoogleCalendarLink(nextEv), '_blank', 'noopener,noreferrer')
+      void syncEventToGoogleCalendar(nextEv)
     }
   }
 
@@ -149,6 +150,9 @@ export function CalendarPage({
       ...workspace,
       events: workspace.events.map((item) => (item.id === evId ? updated : item)),
     })
+    if (updated.googleSynced) {
+      void syncEventToGoogleCalendar(updated)
+    }
   }
 
   function moveHabitToDate(habitId: string, fromDate: string, toDate: string, targetHour?: number) {
@@ -161,12 +165,16 @@ export function CalendarPage({
       nextLogs[toDate] = Math.max(nextLogs[toDate] ?? 0, fromVal)
     }
     let nextDays = habit.daysOfWeek
-    if (fromDate !== toDate && habit.daysOfWeek && habit.daysOfWeek.length > 0) {
+    if (fromDate !== toDate) {
       const fromDow = new Date(`${fromDate}T12:00:00`).getDay()
       const toDow = new Date(`${toDate}T12:00:00`).getDay()
-      const filtered = habit.daysOfWeek.filter((d) => d !== fromDow)
-      if (!filtered.includes(toDow)) filtered.push(toDow)
-      nextDays = filtered.sort()
+      if (habit.daysOfWeek && habit.daysOfWeek.length > 0) {
+        const filtered = habit.daysOfWeek.filter((d) => d !== fromDow)
+        if (!filtered.includes(toDow)) filtered.push(toDow)
+        nextDays = filtered.sort()
+      } else {
+        nextDays = [toDow]
+      }
     }
     const nextTime =
       typeof targetHour === 'number'
@@ -181,6 +189,39 @@ export function CalendarPage({
       ),
     })
   }
+
+  useEffect(() => {
+    if (!touchDrag) return
+    const onMove = (e: PointerEvent) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-cal-date]') as HTMLElement | null
+      if (el?.dataset.calDate) {
+        const hourPart = el.dataset.calHour !== undefined ? `-${el.dataset.calHour}` : ''
+        setDragOverKey(`touch-${el.dataset.calDate}${hourPart}`)
+      } else {
+        setDragOverKey(null)
+      }
+    }
+    const onUp = (e: PointerEvent) => {
+      const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-cal-date]') as HTMLElement | null
+      const toDate = target?.dataset.calDate
+      const hourAttr = target?.dataset.calHour
+      const toHour = hourAttr !== undefined ? Number(hourAttr) : undefined
+      if (toDate) {
+        if (touchDrag.kind === 'habit') moveHabitToDate(touchDrag.id, touchDrag.fromDate, toDate, toHour)
+        else moveEventTo(touchDrag.id, toDate, toHour)
+      }
+      setTouchDrag(null)
+      setDragOverKey(null)
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+  }, [touchDrag])
 
   function handleDropOnDate(e: React.DragEvent, targetDate: string, targetHour?: number) {
     e.preventDefault()
@@ -278,7 +319,12 @@ export function CalendarPage({
           <button
             type="button"
             className={`cal-gcal-pill ${gcalEnabled ? 'active' : ''}`}
-            onClick={() => onSavePrefs({ ...prefs, googleCalendarSync: !gcalEnabled })}
+            onClick={async () => {
+              if (!gcalEnabled && !getGcalToken()) {
+                await connectGoogleCalendar()
+              }
+              onSavePrefs({ ...prefs, googleCalendarSync: !gcalEnabled })
+            }}
             title="One-click universal sync: timed tasks and events automatically sync to Google Calendar"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -319,7 +365,7 @@ export function CalendarPage({
                 <div
                   key={d}
                   data-cal-date={d}
-                  className={`cal-day-head ${isToday ? 'is-today' : ''} ${dragOverKey === `head-${d}` ? 'cal-drag-over' : ''}`}
+                  className={`cal-day-head ${isToday ? 'is-today' : ''} ${dragOverKey === `head-${d}` || dragOverKey === `touch-${d}` ? 'cal-drag-over' : ''}`}
                   onDragOver={(e) => {
                     e.preventDefault()
                     setDragOverKey(`head-${d}`)
@@ -386,7 +432,7 @@ export function CalendarPage({
                       key={h}
                       data-cal-date={d}
                       data-cal-hour={h}
-                      className={`cal-slot ${dragOverKey === `slot-${d}-${h}` ? 'cal-drag-over' : ''}`}
+                      className={`cal-slot ${dragOverKey === `slot-${d}-${h}` || dragOverKey === `touch-${d}-${h}` ? 'cal-drag-over' : ''}`}
                       onClick={() => openNew(d, h)}
                       onDragOver={(e) => {
                         e.preventDefault()
@@ -526,7 +572,7 @@ export function CalendarPage({
               <div
                 key={d}
                 data-cal-date={d}
-                className={`cal-month-cell ${d === today ? 'is-today' : ''} ${outside ? 'is-outside' : ''} ${dragOverKey === `month-${d}` ? 'cal-drag-over' : ''}`}
+                className={`cal-month-cell ${d === today ? 'is-today' : ''} ${outside ? 'is-outside' : ''} ${dragOverKey === `month-${d}` || dragOverKey === `touch-${d}` ? 'cal-drag-over' : ''}`}
                 onClick={() => openNew(d, 9)}
                 onDragOver={(e) => {
                   e.preventDefault()
