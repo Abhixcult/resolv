@@ -180,6 +180,9 @@ export function Settings({
     }
   }
 
+  const activeHero =
+    HERO_THEME_META.find((item) => item.id === (prefs.heroTheme ?? 'auto')) ?? HERO_THEME_META[0]!
+
   const withReminders = data.resolutions
     .filter((resolution) => resolution.reminderTime)
     .sort((a, b) => (a.reminderTime ?? '').localeCompare(b.reminderTime ?? ''))
@@ -398,10 +401,10 @@ export function Settings({
           <section className="card settings-card" data-tour="heroTheme">
             <div className="setting-row column">
               <div>
-                <h2>Hero banner theme</h2>
+                <h2>Hero banner (live on Today)</h2>
                 <p>
-                  Pick the mood of your Today banner. Auto follows the current season. Choose a
-                  festival or season for a festive hero.
+                  Pick the banner that goes live on your Today page. Tap a banner to make it live.
+                  Auto follows the current season. Choose a season or festival for a festive hero.
                 </p>
               </div>
               <div className="hero-theme-grid" role="radiogroup" aria-label="Hero banner theme">
@@ -426,9 +429,28 @@ export function Settings({
                         <strong>{item.icon} {item.label}</strong>
                         <small>{item.hint}</small>
                       </span>
+                      {active && <em className="hero-live-badge">Live</em>}
                     </button>
                   )
                 })}
+              </div>
+              <div
+                className="hero-live-preview"
+                data-hero-theme={activeHero.id}
+                style={{
+                  background: `linear-gradient(135deg, ${activeHero.swatch[0]}, ${activeHero.swatch[1]} 55%, ${activeHero.swatch[2]})`,
+                }}
+              >
+                <span className="hero-live-tag">● Live on Today</span>
+                <strong>{activeHero.icon} {activeHero.label}</strong>
+                <small>
+                  {activeHero.id === 'auto'
+                    ? 'Follows the current season on your Today page.'
+                    : activeHero.hint}
+                </small>
+                <a href="#/" className="ghost small hero-live-link">
+                  Open Today →
+                </a>
               </div>
             </div>
           </section>

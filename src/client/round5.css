@@ -6246,6 +6246,25 @@ html[data-color-mode='dark'] .hab-suggest {
 }
 
 /* Journal cards: colour cover from title and body */
+html[data-color-mode='dark'] .journal-card,
+html[data-color-mode='dark'] .journal-card .bento-head h3,
+html[data-color-mode='dark'] .journal-card .bento-head strong {
+  color: #2b2622 !important;
+}
+html[data-color-mode='dark'] .journal-card .muted,
+html[data-color-mode='dark'] .journal-card small.muted {
+  color: rgba(43, 38, 34, 0.68) !important;
+}
+html[data-color-mode='dark'] .journal-card .area-link-chip {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border-color: rgba(43, 38, 34, 0.12) !important;
+  color: #2b2622 !important;
+}
+html[data-color-mode='dark'] .journal-card .ghost.small {
+  color: rgba(43, 38, 34, 0.82) !important;
+  border-color: rgba(43, 38, 34, 0.18) !important;
+  background: rgba(255, 255, 255, 0.5) !important;
+}
 .journal-card {
   position: relative;
   overflow: hidden;
@@ -6300,6 +6319,7 @@ html[data-color-mode='dark'] .hab-suggest {
   gap: 9px;
 }
 .hero-theme-opt {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -6352,6 +6372,147 @@ html[data-color-mode='dark'] .hero-theme-opt {
   border-color: rgba(255, 255, 255, 0.12);
   color: #eef2f8;
 }
+.hero-live-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #2f7d55;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.hero-live-preview[data-hero-theme='rain'],
+.hero-live-preview[data-hero-theme='diwali'],
+.hero-live-preview[data-hero-theme='dussehra'],
+.hero-live-preview[data-hero-theme='halloween'],
+.hero-live-preview[data-hero-theme='christmas'] {
+  color: #fff7ea;
+}
+.hero-live-preview[data-hero-theme='rain'] small,
+.hero-live-preview[data-hero-theme='diwali'] small,
+.hero-live-preview[data-hero-theme='dussehra'] small,
+.hero-live-preview[data-hero-theme='halloween'] small,
+.hero-live-preview[data-hero-theme='christmas'] small {
+  color: rgba(255, 247, 234, 0.86);
+}
+.hero-live-preview[data-hero-theme='rain'] .hero-live-tag,
+.hero-live-preview[data-hero-theme='diwali'] .hero-live-tag,
+.hero-live-preview[data-hero-theme='dussehra'] .hero-live-tag,
+.hero-live-preview[data-hero-theme='halloween'] .hero-live-tag,
+.hero-live-preview[data-hero-theme='christmas'] .hero-live-tag {
+  background: rgba(18, 22, 40, 0.42);
+  color: #fff7ea;
+}
+.hero-live-preview[data-hero-theme='rain'] .hero-live-link,
+.hero-live-preview[data-hero-theme='diwali'] .hero-live-link,
+.hero-live-preview[data-hero-theme='dussehra'] .hero-live-link,
+.hero-live-preview[data-hero-theme='halloween'] .hero-live-link,
+.hero-live-preview[data-hero-theme='christmas'] .hero-live-link {
+  color: #fff7ea !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.34) !important;
+}
+.hero-live-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  color: #2b2622;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 12px 26px -20px rgba(43, 38, 34, 0.55);
+}
+.hero-live-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+}
+.hero-live-preview strong {
+  font-size: 14px;
+}
+.hero-live-preview small {
+  font-size: 11.5px;
+  color: rgba(43, 38, 34, 0.72);
+}
+.hero-live-link {
+  margin-left: auto;
+  text-decoration: none;
+  color: #2b2622 !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  border-color: rgba(43, 38, 34, 0.16) !important;
+}
+.hero-theme-chip {
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hero-theme-chip:hover {
+  filter: brightness(1.04);
+}
+
+/* Keep narrow screens free of horizontal overflow */
+.bento-card {
+  min-width: 0;
+}
+.bento-head {
+  flex-wrap: wrap;
+}
+.hab-head-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.hab-bloom-line {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+@media (max-width: 1080px) {
+  .bento-row-habits,
+  .bento-row-two,
+  .bento-row-lib-sleep,
+  .bento-row-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html[data-color-mode='dark'] .journal-banner-side .mod-search {
+  background: #fffdf8 !important;
+  color: #2b2622 !important;
+  border-color: rgba(43, 38, 34, 0.15) !important;
+}
+@media (max-width: 720px) {
+  .journal-mood-row {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .journal-mood-row input {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .journal-mood-row select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .journal-compose {
+    min-width: 0;
+  }
+  .journal-compose input,
+  .journal-compose select,
+  .journal-compose textarea {
+    max-width: 100%;
+  }
+}
 
 /* Hero seasonal and festival themes */
 .hero[data-hero-theme='spring'] { background: linear-gradient(180deg, #f7bcd6 0%, #fbe1ea 48%, #dff0d6 100%); }
@@ -6388,7 +6549,7 @@ html[data-color-mode='dark'] .hero-theme-opt {
 .hero[data-hero-theme='dussehra'] .glass-btn,
 .hero[data-hero-theme='halloween'] .glass-btn,
 .hero[data-hero-theme='christmas'] .glass-btn {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(18, 22, 40, 0.42);
   border-color: rgba(255, 255, 255, 0.34);
   color: #fff7ea;
 }
@@ -6549,5 +6710,20 @@ html[data-color-mode='dark'] .hero-theme-opt {
   .hero-theme-swatch {
     width: 32px;
     height: 32px;
+  }
+  .hero-live-badge {
+    width: 11px;
+    height: 11px;
+    padding: 0;
+    font-size: 0;
+    overflow: hidden;
+  }
+  .hero-live-preview {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .hero-live-link {
+    margin-left: 0;
   }
 }

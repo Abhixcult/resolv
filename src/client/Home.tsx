@@ -449,9 +449,21 @@ export function Home({
                 : 'Weather needs your location'}
             </span>
             {heroThemeMeta && (
-              <span className="glass-chip widget-chip hero-theme-chip">
-                {heroThemeMeta.icon} {heroThemeMeta.label}
-              </span>
+              <button
+                type="button"
+                className="glass-chip widget-chip hero-theme-chip"
+                title="Change the hero banner"
+                onClick={() => {
+                  navigate('/settings')
+                  window.setTimeout(() => {
+                    window.dispatchEvent(
+                      new CustomEvent('resolv-tour-settings-tab', { detail: 'look' }),
+                    )
+                  }, 220)
+                }}
+              >
+                {heroThemeMeta.icon} {heroThemeMeta.label} · Change
+              </button>
             )}
           </div>
           <h1>
