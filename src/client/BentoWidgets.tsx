@@ -1275,12 +1275,14 @@ export function HydrationCard({
 export function TasksTimelineCard({
   tasks,
   events,
+  habits = [],
   today,
   googleCalendarSync = false,
   onUpdateTasks,
 }: {
   tasks: DailyTask[]
   events: CalendarEvent[]
+  habits?: Habit[]
   today: string
   googleCalendarSync?: boolean
   onUpdateTasks: (next: DailyTask[]) => void
@@ -1288,9 +1290,20 @@ export function TasksTimelineCard({
   const [draft, setDraft] = useState('')
   const [taskTime, setTaskTime] = useState('')
   const todayTasks = tasks.filter((t) => t.date === today)
-  const todayEvents = events
-    .filter((e) => e.date === today && !e.allDay && e.startTime)
-    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+  const dow = new Date(`${today}T12:00:00`).getDay()
+  const timedHabits = habits
+    .filter((h) => h.reminderTime && (!h.daysOfWeek?.length || h.daysOfWeek.includes(dow)))
+    .map((h) => ({
+      id: `hab-${h.id}`,
+      title: h.title,
+      startTime: h.reminderTime!,
+    }))
+  const todayEvents = [
+    ...events
+      .filter((e) => e.date === today && !e.allDay && e.startTime)
+      .map((e) => ({ id: e.id, title: e.title, startTime: e.startTime })),
+    ...timedHabits,
+  ].sort((a, b) => a.startTime.localeCompare(b.startTime))
 
   const now = new Date()
   const nowMinutes = now.getHours() * 60 + now.getMinutes()

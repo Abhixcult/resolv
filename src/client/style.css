@@ -7757,3 +7757,15 @@ html[data-color-mode='dark'] .cal-gcal-pill.active {
   transform-origin: 140px 95px;
   animation: orchardSway 7s ease-in-out infinite;
 }
+
+.cal-habit-block {
+  background: rgba(78, 138, 85, 0.2) !important;
+  border-left: 3px solid #4e8a55 !important;
+  color: var(--ink) !important;
+  cursor: grab;
+}
+
+.cal-habit-block.is-done {
+  opacity: 0.7;
+  text-decoration: line-through;
+}

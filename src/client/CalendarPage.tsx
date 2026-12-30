@@ -13,6 +13,12 @@ type CalView = 'month' | 'week' | 'day' | 'plan'
 
 const HOURS = Array.from({ length: 15 }, (_, i) => i + 7) // 7 am .. 9 pm
 
+function isHabitScheduledOn(h: Habit, dateStr: string): boolean {
+  if (!h.daysOfWeek || h.daysOfWeek.length === 0) return true
+  const dow = new Date(`${dateStr}T12:00:00`).getDay()
+  return h.daysOfWeek.includes(dow)
+}
+
 function fmtHour(h: number): string {
   if (h === 12) return '12 pm'
   return h > 12 ? `${h - 12} pm` : `${h} am`
@@ -51,6 +57,7 @@ export function CalendarPage({
   const [color, setColor] = useState<CalendarEvent['color']>('slate')
   const [notes, setNotes] = useState('')
   const [dragOverKey, setDragOverKey] = useState<string | null>(null)
+  const [touchDrag, setTouchDrag] = useState<{ kind: 'habit' | 'event'; id: string; fromDate: string } | null>(null)
   const gcalEnabled = Boolean(prefs.googleCalendarSync)
 
   const weekStart = startOfWeekISO(cursor)
@@ -144,18 +151,34 @@ export function CalendarPage({
     })
   }
 
-  function moveHabitLog(habitId: string, fromDate: string, toDate: string) {
-    if (fromDate === toDate) return
+  function moveHabitToDate(habitId: string, fromDate: string, toDate: string, targetHour?: number) {
     const habit = workspace.habits.find((h) => h.id === habitId)
     if (!habit) return
     const fromVal = habit.logs[fromDate] ?? 0
-    if (fromVal <= 0) return
     const nextLogs = { ...habit.logs }
-    delete nextLogs[fromDate]
-    nextLogs[toDate] = Math.max(nextLogs[toDate] ?? 0, fromVal)
+    if (fromDate !== toDate && fromVal > 0) {
+      delete nextLogs[fromDate]
+      nextLogs[toDate] = Math.max(nextLogs[toDate] ?? 0, fromVal)
+    }
+    let nextDays = habit.daysOfWeek
+    if (fromDate !== toDate && habit.daysOfWeek && habit.daysOfWeek.length > 0) {
+      const fromDow = new Date(`${fromDate}T12:00:00`).getDay()
+      const toDow = new Date(`${toDate}T12:00:00`).getDay()
+      const filtered = habit.daysOfWeek.filter((d) => d !== fromDow)
+      if (!filtered.includes(toDow)) filtered.push(toDow)
+      nextDays = filtered.sort()
+    }
+    const nextTime =
+      typeof targetHour === 'number'
+        ? `${String(targetHour).padStart(2, '0')}:00`
+        : habit.reminderTime
     onSaveWorkspace({
       ...workspace,
-      habits: workspace.habits.map((h) => (h.id === habitId ? { ...h, logs: nextLogs } : h)),
+      habits: workspace.habits.map((h) =>
+        h.id === habitId
+          ? { ...h, logs: nextLogs, daysOfWeek: nextDays, reminderTime: nextTime }
+          : h,
+      ),
     })
   }
 
@@ -168,8 +191,27 @@ export function CalendarPage({
       moveEventTo(raw.slice(6), targetDate, targetHour)
     } else if (raw.startsWith('habit:')) {
       const [, habitId, fromDate] = raw.split(':')
-      if (habitId && fromDate) moveHabitLog(habitId, fromDate, targetDate)
+      if (habitId && fromDate) moveHabitToDate(habitId, fromDate, targetDate, targetHour)
     }
+  }
+
+  function startTouchDrag(kind: 'habit' | 'event', id: string, fromDate: string, e: React.PointerEvent) {
+    if (e.pointerType !== 'touch') return
+    setTouchDrag({ kind, id, fromDate })
+  }
+
+  function endTouchDrag(e: React.PointerEvent) {
+    if (!touchDrag) return
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-cal-date]') as HTMLElement | null
+    const toDate = target?.dataset.calDate
+    const hourAttr = target?.dataset.calHour
+    const toHour = hourAttr !== undefined ? Number(hourAttr) : undefined
+    if (toDate) {
+      if (touchDrag.kind === 'habit') moveHabitToDate(touchDrag.id, touchDrag.fromDate, toDate, toHour)
+      else moveEventTo(touchDrag.id, toDate, toHour)
+    }
+    setTouchDrag(null)
+    setDragOverKey(null)
   }
 
   function deleteEvent(id: string) {
@@ -276,6 +318,7 @@ export function CalendarPage({
               return (
                 <div
                   key={d}
+                  data-cal-date={d}
                   className={`cal-day-head ${isToday ? 'is-today' : ''} ${dragOverKey === `head-${d}` ? 'cal-drag-over' : ''}`}
                   onDragOver={(e) => {
                     e.preventDefault()
@@ -283,6 +326,7 @@ export function CalendarPage({
                   }}
                   onDragLeave={() => setDragOverKey(null)}
                   onDrop={(e) => handleDropOnDate(e, d)}
+                  onPointerUp={endTouchDrag}
                 >
                   <small>{dow}</small>
                   <span className="cal-day-num">{dt.getDate()}</span>
@@ -290,13 +334,15 @@ export function CalendarPage({
                     {dots.map((dot) => (
                       <span
                         key={dot.id}
-                        draggable={dot.done}
+                        draggable
                         onDragStart={(e) => {
                           e.stopPropagation()
                           e.dataTransfer.setData('text/plain', `habit:${dot.id}:${d}`)
                         }}
-                        className={`cal-habit-dot-wrap ${dot.done ? 'draggable' : ''}`}
-                        title={dot.done ? `${dot.title} (drag to another day)` : dot.title}
+                        onPointerDown={(e) => startTouchDrag('habit', dot.id, d, e)}
+                        onPointerUp={endTouchDrag}
+                        className="cal-habit-dot-wrap draggable"
+                        title={`${dot.title} (drag to another date)`}
                       >
                         <i className={dot.done ? 'done' : ''} />
                       </span>
@@ -332,11 +378,14 @@ export function CalendarPage({
             {weekDays.map((d) => {
               const dayEvents = workspace.events.filter((e) => e.date === d && !e.allDay && e.startTime)
               const dayTasks: DailyTask[] = workspace.tasks.filter((t) => t.date === d && !t.done)
+              const timedHabits = workspace.habits.filter((h) => h.reminderTime && isHabitScheduledOn(h, d))
               return (
                 <div key={d} className="cal-day-col">
                   {HOURS.map((h) => (
                     <div
                       key={h}
+                      data-cal-date={d}
+                      data-cal-hour={h}
                       className={`cal-slot ${dragOverKey === `slot-${d}-${h}` ? 'cal-drag-over' : ''}`}
                       onClick={() => openNew(d, h)}
                       onDragOver={(e) => {
@@ -345,6 +394,7 @@ export function CalendarPage({
                       }}
                       onDragLeave={() => setDragOverKey(null)}
                       onDrop={(e) => handleDropOnDate(e, d, h)}
+                      onPointerUp={endTouchDrag}
                     />
                   ))}
                   {d === today && nowMinutes >= 7 * 60 && nowMinutes <= 22 * 60 && (
@@ -352,6 +402,32 @@ export function CalendarPage({
                       <i />
                     </div>
                   )}
+                  {timedHabits.map((hb) => {
+                    const [hh, hm] = (hb.reminderTime || '08:00').split(':').map(Number)
+                    const startM = (hh ?? 8) * 60 + (hm ?? 0)
+                    const top = Math.max(0, ((startM - 7 * 60) / 60) * 56)
+                    const done = isHabitDoneOn(hb, d)
+                    return (
+                      <button
+                        key={`hb-${hb.id}-${d}`}
+                        type="button"
+                        draggable
+                        onDragStart={(e) => {
+                          e.stopPropagation()
+                          e.dataTransfer.setData('text/plain', `habit:${hb.id}:${d}`)
+                        }}
+                        onPointerDown={(e) => startTouchDrag('habit', hb.id, d, e)}
+                        onPointerUp={endTouchDrag}
+                        className={`cal-event cal-habit-block ${done ? 'is-done' : ''}`}
+                        style={{ top: `${top}px`, height: '32px' }}
+                        title={`${hb.title} · ${hb.reminderTime} (drag to reschedule)`}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <strong>{done ? '✓ ' : ''}{hb.title}</strong>
+                        <small>{hb.reminderTime}</small>
+                      </button>
+                    )
+                  })}
                   {dayEvents.map((ev) => {
                     const [sh, sm] = ev.startTime.split(':').map(Number)
                     const [eh, em] = (ev.endTime || ev.startTime).split(':').map(Number)
@@ -444,10 +520,12 @@ export function CalendarPage({
             const dt = new Date(`${d}T12:00:00`)
             const evs = workspace.events.filter((e) => e.date === d)
             const tks = workspace.tasks.filter((t) => t.date === d && t.timeSlot)
+            const hbs = workspace.habits.filter((h) => h.reminderTime && isHabitScheduledOn(h, d))
             const outside = d.slice(0, 7) !== cursor.slice(0, 7)
             return (
               <div
                 key={d}
+                data-cal-date={d}
                 className={`cal-month-cell ${d === today ? 'is-today' : ''} ${outside ? 'is-outside' : ''} ${dragOverKey === `month-${d}` ? 'cal-drag-over' : ''}`}
                 onClick={() => openNew(d, 9)}
                 onDragOver={(e) => {
@@ -456,6 +534,7 @@ export function CalendarPage({
                 }}
                 onDragLeave={() => setDragOverKey(null)}
                 onDrop={(e) => handleDropOnDate(e, d)}
+                onPointerUp={endTouchDrag}
               >
                 <div className="cal-month-num">{dt.getDate()}</div>
                 {evs.slice(0, 2).map((ev) => (
@@ -474,6 +553,24 @@ export function CalendarPage({
                     }}
                   >
                     {ev.title}
+                  </button>
+                ))}
+                {hbs.slice(0, 2).map((hb) => (
+                  <button
+                    key={`mh-${hb.id}-${d}`}
+                    type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      e.stopPropagation()
+                      e.dataTransfer.setData('text/plain', `habit:${hb.id}:${d}`)
+                    }}
+                    onPointerDown={(e) => startTouchDrag('habit', hb.id, d, e)}
+                    onPointerUp={endTouchDrag}
+                    className="cal-ev-pill c-sage"
+                    onClick={(e) => e.stopPropagation()}
+                    title="Drag habit to another date"
+                  >
+                    {hb.reminderTime} {hb.title}
                   </button>
                 ))}
                 {tks.slice(0, 2).map((t) => (

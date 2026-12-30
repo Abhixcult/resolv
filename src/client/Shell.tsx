@@ -671,16 +671,37 @@ export function Shell({
     },
     async savePrefs(prefs) {
       const result = await savePrefs(user, prefs)
-      setData((previous) => (previous ? { ...previous, prefs: result } : previous))
+      const nextGoal = result.readingGoalYear
+      const stepsToPersist: Array<{ id: string; target: number; done: boolean }> = []
+      setData((previous) => {
+        if (!previous) return previous
+        const updatedSteps =
+          typeof nextGoal === 'number' && nextGoal > 0
+            ? previous.steps.map((s) => {
+                if (s.target !== null && /book/i.test(s.unit) && s.target !== nextGoal) {
+                  const nextDone = s.current >= nextGoal
+                  stepsToPersist.push({ id: s.id, target: nextGoal, done: nextDone })
+                  return { ...s, target: nextGoal, done: nextDone }
+                }
+                return s
+              })
+            : previous.steps
+        return { ...previous, prefs: result, steps: updatedSteps }
+      })
+      for (const item of stepsToPersist) {
+        void updateStep(user, item.id, { target: item.target, done: item.done })
+      }
       setToast('Settings saved.')
     },
     async saveWorkspace(workspace: WorkspaceData) {
+      const finishedBooks = workspace.books.filter((b) => b.status === 'finished').length
+      const stepsToPersist: Array<{ id: string; current: number; done: boolean }> = []
       setData((previous) => {
         if (!previous) return previous
-        const finishedBooks = workspace.books.filter((b) => b.status === 'finished').length
         const updatedSteps = previous.steps.map((s) => {
-          if (s.target !== null && /book/i.test(s.unit)) {
+          if (s.target !== null && /book/i.test(s.unit) && s.current !== finishedBooks) {
             const nextDone = finishedBooks >= s.target
+            stepsToPersist.push({ id: s.id, current: finishedBooks, done: nextDone })
             return { ...s, current: finishedBooks, done: nextDone }
           }
           return s
@@ -688,6 +709,11 @@ export function Shell({
         return { ...previous, workspace, steps: updatedSteps }
       })
       await saveWorkspace(user, workspace)
+      await Promise.all(
+        stepsToPersist.map((item) =>
+          updateStep(user, item.id, { current: item.current, done: item.done }),
+        ),
+      )
     },
     testAlarm(sample?: AlarmSample) {
       const next = sample ?? { theme: 'app' as const }

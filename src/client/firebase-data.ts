@@ -329,7 +329,7 @@ export async function setStepDone(
 export async function updateStep(
   user: User,
   id: string,
-  data: { title?: string; unit?: string; target?: number | null; done?: boolean },
+  data: { title?: string; unit?: string; target?: number | null; current?: number; done?: boolean },
 ): Promise<Step> {
   const ref = doc(db, 'users', uid(user), 'steps', id)
   const update: any = { ...data, updatedAt: Date.now() }
