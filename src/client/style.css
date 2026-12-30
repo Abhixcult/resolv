@@ -7323,3 +7323,437 @@ html[data-color-mode='dark'] .timeline-pill small {
 .quick:active {
   transform: translateY(0);
 }
+
+
+/* Always-accessible, non-overlapping Light/Dark/Device mode bar */
+.global-mode-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+/* Crisp circular icon buttons & close buttons */
+.modal-close-btn,
+.icon-close-sm,
+.hab-edit-btn {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper-2, rgba(43, 38, 34, 0.05));
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+  transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.modal-close-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.icon-close-sm {
+  width: 26px;
+  height: 26px;
+  opacity: 0.72;
+}
+
+.hab-edit-btn {
+  width: 26px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #2b2622;
+}
+
+html[data-color-mode='dark'] .hab-edit-btn {
+  background: rgba(31, 36, 46, 0.8);
+  color: var(--ink);
+}
+
+.modal-close-btn:hover,
+.icon-close-sm:hover,
+.hab-edit-btn:hover {
+  transform: scale(1.06);
+  opacity: 1;
+  border-color: var(--accent, #b4532a);
+}
+
+.btn-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Clean structured modal grid for Edit Event & Create/Edit Habit */
+.modal.event-modal,
+.modal.habit-modal {
+  max-width: 540px;
+  width: 94vw;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  margin-top: 8px;
+}
+
+@media (max-width: 560px) {
+  .modal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+}
+
+.modal-field.full {
+  grid-column: 1 / -1;
+}
+
+.modal-field > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.modal-field input,
+.modal-field select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.check-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.check-pill input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent, #b4532a);
+}
+
+.modal-sync-note {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(78, 138, 85, 0.12);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+/* Badges Cards & Detail Modal */
+.badge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 16px;
+  text-align: left;
+  border-radius: 20px;
+}
+
+.badge-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.badge-seq-num {
+  position: static;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--paper-2, rgba(43, 38, 34, 0.08));
+  color: var(--muted);
+}
+
+.badge-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--paper-2, rgba(43, 38, 34, 0.08));
+  color: var(--muted);
+}
+
+.badge-status-pill.earned {
+  background: rgba(78, 138, 85, 0.16);
+  color: #3f7d46;
+}
+
+html[data-color-mode='dark'] .badge-status-pill.earned {
+  color: #8ad692;
+}
+
+.badge-card-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.badge-card-icon {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+
+.badge-card-icon svg {
+  width: 48px;
+  height: 48px;
+}
+
+.badge-guide-modal {
+  max-width: 420px;
+}
+
+.badge-guide-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0 14px;
+}
+
+.badge-guide-emblem {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: var(--paper-2, rgba(43, 38, 34, 0.06));
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+
+.badge-guide-emblem svg {
+  width: 48px;
+  height: 48px;
+}
+
+.badge-guide-title h2 {
+  margin: 0 0 6px;
+}
+
+.badge-guide-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--paper-2, rgba(43, 38, 34, 0.05));
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+
+.badge-guide-box p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.badge-guide-prog-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+/* Library Page 3D Artistic Book Covers */
+.book-item-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.book-item-top > .book-cover-thumb {
+  flex: 0 0 60px;
+  position: relative;
+  width: 60px;
+  height: 84px;
+  border-radius: 4px 8px 8px 4px;
+  overflow: hidden;
+  padding: 8px 6px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16), inset 4px 0 0 rgba(0, 0, 0, 0.14);
+}
+
+.book-thumb-title {
+  position: relative;
+  z-index: 2;
+  font-size: 9px;
+  line-height: 1.15;
+  font-weight: 800;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.book-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.book-item-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.book-status-chip {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--paper-2, rgba(43, 38, 34, 0.08));
+  color: var(--muted);
+}
+
+.book-status-chip.finished {
+  background: rgba(78, 138, 85, 0.15);
+  color: #3f7d46;
+}
+
+html[data-color-mode='dark'] .book-status-chip.finished {
+  color: #8ad692;
+}
+
+.goal-steppers .finish-btn {
+  background: rgba(78, 138, 85, 0.16);
+  color: #2f6c37;
+  font-weight: 700;
+}
+
+html[data-color-mode='dark'] .goal-steppers .finish-btn {
+  color: #93de9b;
+}
+
+/* Universal 1-click Google Calendar Sync pill & Drag-and-Drop targets */
+.cal-gcal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.cal-gcal-pill.active {
+  background: rgba(78, 138, 85, 0.16);
+  border-color: #4e8a55;
+  color: #2d6634;
+}
+
+html[data-color-mode='dark'] .cal-gcal-pill.active {
+  color: #95e09d;
+}
+
+.cal-drag-over {
+  outline: 2px dashed var(--accent, #b4532a);
+  outline-offset: -2px;
+  background: rgba(180, 83, 42, 0.08) !important;
+}
+
+.cal-habit-dot-wrap.draggable {
+  cursor: grab;
+}
+
+/* Interactive Life Balance rings */
+.balance-ring-g {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.balance-ring-g.dimmed {
+  opacity: 0.35;
+}
+
+.balance-ring-arc {
+  transition: stroke-dasharray 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke-width 0.2s ease;
+}
+
+.balance-row {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 6px 8px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.balance-row.active,
+.balance-row:hover {
+  background: var(--paper-2, rgba(43, 38, 34, 0.06));
+  border-color: var(--line);
+}
+
+/* Natural pouring water stream & swaying Banyan roots */
+.water-stage.is-pouring .water-pitcher {
+  transform: rotate(-52deg) translate(-18px, 14px);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.water-stream {
+  stroke-dasharray: 220;
+  animation: waterStreamFlow 0.85s ease-out forwards;
+}
+
+@keyframes waterStreamFlow {
+  0% {
+    stroke-dashoffset: 220;
+    opacity: 0.9;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 0.92;
+  }
+  100% {
+    stroke-dashoffset: -40;
+    opacity: 0;
+  }
+}
+
+.orchard-roots {
+  transform-origin: 140px 95px;
+  animation: orchardSway 7s ease-in-out infinite;
+}

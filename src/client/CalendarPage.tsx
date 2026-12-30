@@ -50,7 +50,8 @@ export function CalendarPage({
   const [allDay, setAllDay] = useState(false)
   const [color, setColor] = useState<CalendarEvent['color']>('slate')
   const [notes, setNotes] = useState('')
-  const [syncGoogle, setSyncGoogle] = useState(Boolean(prefs.googleCalendarSync))
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null)
+  const gcalEnabled = Boolean(prefs.googleCalendarSync)
 
   const weekStart = startOfWeekISO(cursor)
   const weekDays = useMemo(
@@ -75,7 +76,6 @@ export function CalendarPage({
     setAllDay(false)
     setColor('slate')
     setNotes('')
-    setSyncGoogle(Boolean(prefs.googleCalendarSync))
     setModalOpen(true)
   }
 
@@ -88,13 +88,14 @@ export function CalendarPage({
     setAllDay(ev.allDay)
     setColor(ev.color)
     setNotes(ev.notes || '')
-    setSyncGoogle(Boolean(ev.googleSynced || prefs.googleCalendarSync))
     setModalOpen(true)
   }
 
   function saveEvent(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim()) return
+    const timed = !allDay && Boolean(startTime)
+    const shouldSyncGcal = gcalEnabled && timed
     const nextEv: CalendarEvent = {
       id: editing ? editing.id : `ev-${Date.now()}`,
       title: title.trim(),
@@ -104,15 +105,70 @@ export function CalendarPage({
       allDay,
       color,
       notes: notes.trim(),
-      googleSynced: syncGoogle,
+      googleSynced: shouldSyncGcal,
     }
     const nextEvents = editing
       ? workspace.events.map((item) => (item.id === editing.id ? nextEv : item))
       : [...workspace.events, nextEv]
     onSaveWorkspace({ ...workspace, events: nextEvents })
     setModalOpen(false)
-    if (syncGoogle) {
+    if (shouldSyncGcal) {
       window.open(buildGoogleCalendarLink(nextEv), '_blank', 'noopener,noreferrer')
+    }
+  }
+
+  function moveEventTo(evId: string, targetDate: string, targetHour?: number) {
+    const ev = workspace.events.find((item) => item.id === evId)
+    if (!ev) return
+    let nextStart = ev.startTime
+    let nextEnd = ev.endTime
+    if (typeof targetHour === 'number' && !ev.allDay) {
+      const [sh, sm] = (ev.startTime || '09:00').split(':').map(Number)
+      const [eh, em] = (ev.endTime || '10:00').split(':').map(Number)
+      const dur = Math.max(30, ((eh ?? 10) * 60 + (em ?? 0)) - ((sh ?? 9) * 60 + (sm ?? 0)))
+      const newStartMin = targetHour * 60
+      const newEndMin = Math.min(23 * 60, newStartMin + dur)
+      nextStart = `${String(Math.floor(newStartMin / 60)).padStart(2, '0')}:00`
+      nextEnd = `${String(Math.floor(newEndMin / 60)).padStart(2, '0')}:${String(newEndMin % 60).padStart(2, '0')}`
+    }
+    const updated: CalendarEvent = {
+      ...ev,
+      date: targetDate,
+      startTime: nextStart,
+      endTime: nextEnd,
+      googleSynced: gcalEnabled && !ev.allDay && Boolean(nextStart),
+    }
+    onSaveWorkspace({
+      ...workspace,
+      events: workspace.events.map((item) => (item.id === evId ? updated : item)),
+    })
+  }
+
+  function moveHabitLog(habitId: string, fromDate: string, toDate: string) {
+    if (fromDate === toDate) return
+    const habit = workspace.habits.find((h) => h.id === habitId)
+    if (!habit) return
+    const fromVal = habit.logs[fromDate] ?? 0
+    if (fromVal <= 0) return
+    const nextLogs = { ...habit.logs }
+    delete nextLogs[fromDate]
+    nextLogs[toDate] = Math.max(nextLogs[toDate] ?? 0, fromVal)
+    onSaveWorkspace({
+      ...workspace,
+      habits: workspace.habits.map((h) => (h.id === habitId ? { ...h, logs: nextLogs } : h)),
+    })
+  }
+
+  function handleDropOnDate(e: React.DragEvent, targetDate: string, targetHour?: number) {
+    e.preventDefault()
+    setDragOverKey(null)
+    const raw = e.dataTransfer.getData('text/plain')
+    if (!raw) return
+    if (raw.startsWith('event:')) {
+      moveEventTo(raw.slice(6), targetDate, targetHour)
+    } else if (raw.startsWith('habit:')) {
+      const [, habitId, fromDate] = raw.split(':')
+      if (habitId && fromDate) moveHabitLog(habitId, fromDate, targetDate)
     }
   }
 
@@ -177,14 +233,18 @@ export function CalendarPage({
             ))}
           </div>
 
-          <label className="cal-gcal-toggle" title="Optional: open Google Calendar when adding events">
-            <input
-              type="checkbox"
-              checked={Boolean(prefs.googleCalendarSync)}
-              onChange={(e) => onSavePrefs({ ...prefs, googleCalendarSync: e.target.checked })}
-            />
-            <span>Google Calendar sync</span>
-          </label>
+          <button
+            type="button"
+            className={`cal-gcal-pill ${gcalEnabled ? 'active' : ''}`}
+            onClick={() => onSavePrefs({ ...prefs, googleCalendarSync: !gcalEnabled })}
+            title="One-click universal sync: timed tasks and events automatically sync to Google Calendar"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 1-15.3 6.4L3 16M3 12a9 9 0 0 1 15.3-6.4L21 8" />
+              <path d="M3 20v-4h4M21 4v4h-4" />
+            </svg>
+            <span>{gcalEnabled ? 'Google Sync: On' : 'Sync Google Calendar'}</span>
+          </button>
 
           <button
             type="button"
@@ -195,8 +255,11 @@ export function CalendarPage({
             Export .ics
           </button>
 
-          <button type="button" className="primary small" onClick={() => openNew()}>
-            + Event
+          <button type="button" className="primary small btn-with-icon" onClick={() => openNew()}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Event</span>
           </button>
         </div>
       </div>
@@ -211,12 +274,32 @@ export function CalendarPage({
               const isToday = d === today
               const dots = habitDotsFor(d, workspace.habits)
               return (
-                <div key={d} className={`cal-day-head ${isToday ? 'is-today' : ''}`}>
+                <div
+                  key={d}
+                  className={`cal-day-head ${isToday ? 'is-today' : ''} ${dragOverKey === `head-${d}` ? 'cal-drag-over' : ''}`}
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    setDragOverKey(`head-${d}`)
+                  }}
+                  onDragLeave={() => setDragOverKey(null)}
+                  onDrop={(e) => handleDropOnDate(e, d)}
+                >
                   <small>{dow}</small>
                   <span className="cal-day-num">{dt.getDate()}</span>
                   <div className="cal-habit-dots">
                     {dots.map((dot) => (
-                      <i key={dot.id} className={dot.done ? 'done' : ''} title={dot.title} />
+                      <span
+                        key={dot.id}
+                        draggable={dot.done}
+                        onDragStart={(e) => {
+                          e.stopPropagation()
+                          e.dataTransfer.setData('text/plain', `habit:${dot.id}:${d}`)
+                        }}
+                        className={`cal-habit-dot-wrap ${dot.done ? 'draggable' : ''}`}
+                        title={dot.done ? `${dot.title} (drag to another day)` : dot.title}
+                      >
+                        <i className={dot.done ? 'done' : ''} />
+                      </span>
                     ))}
                   </div>
                 </div>
@@ -252,7 +335,17 @@ export function CalendarPage({
               return (
                 <div key={d} className="cal-day-col">
                   {HOURS.map((h) => (
-                    <div key={h} className="cal-slot" onClick={() => openNew(d, h)} />
+                    <div
+                      key={h}
+                      className={`cal-slot ${dragOverKey === `slot-${d}-${h}` ? 'cal-drag-over' : ''}`}
+                      onClick={() => openNew(d, h)}
+                      onDragOver={(e) => {
+                        e.preventDefault()
+                        setDragOverKey(`slot-${d}-${h}`)
+                      }}
+                      onDragLeave={() => setDragOverKey(null)}
+                      onDrop={(e) => handleDropOnDate(e, d, h)}
+                    />
                   ))}
                   {d === today && nowMinutes >= 7 * 60 && nowMinutes <= 22 * 60 && (
                     <div className="cal-now-line" style={{ top: `${nowTopPx}px` }}>
@@ -270,12 +363,18 @@ export function CalendarPage({
                       <button
                         key={ev.id}
                         type="button"
+                        draggable
+                        onDragStart={(e) => {
+                          e.stopPropagation()
+                          e.dataTransfer.setData('text/plain', `event:${ev.id}`)
+                        }}
                         className={`cal-event c-${ev.color}`}
                         style={{ top: `${top}px`, height: `${height}px` }}
                         onClick={(e) => {
                           e.stopPropagation()
                           openEdit(ev)
                         }}
+                        title="Click to edit or drag to reschedule"
                       >
                         <strong>{ev.title}</strong>
                         <small>{ev.startTime} – {ev.endTime}</small>
@@ -349,14 +448,25 @@ export function CalendarPage({
             return (
               <div
                 key={d}
-                className={`cal-month-cell ${d === today ? 'is-today' : ''} ${outside ? 'is-outside' : ''}`}
+                className={`cal-month-cell ${d === today ? 'is-today' : ''} ${outside ? 'is-outside' : ''} ${dragOverKey === `month-${d}` ? 'cal-drag-over' : ''}`}
                 onClick={() => openNew(d, 9)}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setDragOverKey(`month-${d}`)
+                }}
+                onDragLeave={() => setDragOverKey(null)}
+                onDrop={(e) => handleDropOnDate(e, d)}
               >
                 <div className="cal-month-num">{dt.getDate()}</div>
                 {evs.slice(0, 2).map((ev) => (
                   <button
                     key={ev.id}
                     type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      e.stopPropagation()
+                      e.dataTransfer.setData('text/plain', `event:${ev.id}`)
+                    }}
                     className={`cal-ev-pill c-${ev.color}`}
                     onClick={(e) => {
                       e.stopPropagation()
@@ -510,55 +620,63 @@ export function CalendarPage({
 
       {modalOpen && (
         <div className="modal-backdrop" onClick={() => setModalOpen(false)}>
-          <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={saveEvent}>
+          <form className="modal event-modal" onClick={(e) => e.stopPropagation()} onSubmit={saveEvent}>
             <div className="modal-head">
               <h2>{editing ? 'Edit event' : 'New event'}</h2>
-              <button type="button" className="ghost small" onClick={() => setModalOpen(false)}>×</button>
+              <button type="button" className="modal-close-btn" onClick={() => setModalOpen(false)} aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
             </div>
-            <label>
-              <span>Title</span>
-              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Team stand-up, Deep work..." />
-            </label>
-            <div className="modal-row">
-              <label>
+            <div className="modal-grid">
+              <label className="modal-field full">
+                <span>Title</span>
+                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Team stand-up, Deep work..." />
+              </label>
+              <label className="modal-field">
                 <span>Date</span>
                 <input type="date" value={evDate} onChange={(e) => setEvDate(e.target.value)} required />
               </label>
-              <label className="check-inline">
-                <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
-                <span>All day</span>
-              </label>
-            </div>
-            {!allDay && (
-              <div className="modal-row">
-                <label>
-                  <span>Start</span>
-                  <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-                </label>
-                <label>
-                  <span>End</span>
-                  <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+              <div className="modal-field">
+                <span>Schedule</span>
+                <label className="check-pill">
+                  <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
+                  <span>All day (Resolv only)</span>
                 </label>
               </div>
+              {!allDay && (
+                <>
+                  <label className="modal-field">
+                    <span>Start time</span>
+                    <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                  </label>
+                  <label className="modal-field">
+                    <span>End time</span>
+                    <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                  </label>
+                </>
+              )}
+              <label className="modal-field">
+                <span>Color</span>
+                <select value={color} onChange={(e) => setColor(e.target.value as CalendarEvent['color'])}>
+                  <option value="slate">Slate Blue</option>
+                  <option value="clay">Warm Clay</option>
+                  <option value="plum">Plum</option>
+                  <option value="olive">Olive</option>
+                  <option value="sage">Sage</option>
+                </select>
+              </label>
+              <label className="modal-field">
+                <span>Notes</span>
+                <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional details" />
+              </label>
+            </div>
+            {gcalEnabled && !allDay && (
+              <p className="modal-sync-note">
+                Google Calendar Sync is On — this timed event will automatically open in Google Calendar on save.
+              </p>
             )}
-            <label>
-              <span>Color</span>
-              <select value={color} onChange={(e) => setColor(e.target.value as CalendarEvent['color'])}>
-                <option value="slate">Slate Blue</option>
-                <option value="clay">Warm Clay</option>
-                <option value="plum">Plum</option>
-                <option value="olive">Olive</option>
-                <option value="sage">Sage</option>
-              </select>
-            </label>
-            <label>
-              <span>Notes</span>
-              <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional details" />
-            </label>
-            <label className="check-inline">
-              <input type="checkbox" checked={syncGoogle} onChange={(e) => setSyncGoogle(e.target.checked)} />
-              <span>Also open in Google Calendar on save</span>
-            </label>
             <div className="modal-actions">
               {editing && (
                 <button type="button" className="ghost danger-text" onClick={() => deleteEvent(editing.id)}>

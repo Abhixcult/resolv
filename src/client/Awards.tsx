@@ -132,25 +132,23 @@ export function Awards({
                 className={`badge-card badge-btn ${badge.unlocked ? 'unlocked' : 'locked'}`}
                 onClick={() => setSelectedBadge({ badge, index: idx + 1 })}
               >
-                <span className="badge-seq-num">#{idx + 1}</span>
-                <span className="badge-card-icon" aria-hidden="true">
-                  <BadgeArt id={badge.id} unlocked={badge.unlocked} />
-                </span>
-                <div className="badge-card-text">
-                  <strong>{badge.title}</strong>
-                  <span>{badge.desc}</span>
-                  {badge.unlocked ? (
-                    <small className="badge-earned">Earned</small>
-                  ) : (
-                    <>
-                      <div className="bar">
-                        <i style={{ width: `${percent}%` }} />
-                      </div>
-                      <small>
-                        {formatNumber(Math.min(badge.value, badge.target))} / {formatNumber(badge.target)}
-                      </small>
-                    </>
-                  )}
+                <div className="badge-card-top">
+                  <span className="badge-seq-num">#{idx + 1}</span>
+                  <span className={`badge-status-pill ${badge.unlocked ? 'earned' : ''}`}>
+                    {badge.unlocked ? '✓ Earned' : `${formatNumber(Math.min(badge.value, badge.target))} / ${formatNumber(badge.target)}`}
+                  </span>
+                </div>
+                <div className="badge-card-body">
+                  <span className="badge-card-icon" aria-hidden="true">
+                    <BadgeArt id={badge.id} unlocked={badge.unlocked} />
+                  </span>
+                  <div className="badge-card-text">
+                    <strong>{badge.title}</strong>
+                    <span>{badge.desc}</span>
+                  </div>
+                </div>
+                <div className="bar">
+                  <i style={{ width: `${badge.unlocked ? 100 : percent}%` }} />
                 </div>
               </button>
             )
@@ -163,13 +161,19 @@ export function Awards({
           <div className="modal badge-guide-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <span className="eyebrow">Badge #{selectedBadge.index} of {badges.length}</span>
-              <button type="button" className="ghost small" onClick={() => setSelectedBadge(null)}>×</button>
+              <button type="button" className="modal-close-btn" onClick={() => setSelectedBadge(null)} aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
             </div>
             <div className="badge-guide-hero">
-              <BadgeArt id={selectedBadge.badge.id} unlocked={selectedBadge.badge.unlocked} />
-              <div>
+              <div className="badge-guide-emblem">
+                <BadgeArt id={selectedBadge.badge.id} unlocked={selectedBadge.badge.unlocked} />
+              </div>
+              <div className="badge-guide-title">
                 <h2>{selectedBadge.badge.title}</h2>
-                <span className={selectedBadge.badge.unlocked ? 'badge-earned' : 'muted'}>
+                <span className={`badge-status-pill ${selectedBadge.badge.unlocked ? 'earned' : ''}`}>
                   {selectedBadge.badge.unlocked ? '✓ Unlocked' : 'Locked · In progress'}
                 </span>
               </div>
@@ -178,16 +182,21 @@ export function Awards({
               <strong>How to earn this badge</strong>
               <p>{selectedBadge.badge.desc}</p>
             </div>
-            <div className="bar">
-              <i
-                style={{
-                  width: `${Math.min(100, Math.round((selectedBadge.badge.value / selectedBadge.badge.target) * 100))}%`,
-                }}
-              />
+            <div className="badge-guide-prog">
+              <div className="badge-guide-prog-head">
+                <small className="muted">Progress</small>
+                <small>
+                  <strong>{formatNumber(Math.min(selectedBadge.badge.value, selectedBadge.badge.target))}</strong> / {formatNumber(selectedBadge.badge.target)}
+                </small>
+              </div>
+              <div className="bar">
+                <i
+                  style={{
+                    width: `${Math.min(100, Math.round((selectedBadge.badge.value / selectedBadge.badge.target) * 100))}%`,
+                  }}
+                />
+              </div>
             </div>
-            <small className="muted">
-              Progress: {formatNumber(Math.min(selectedBadge.badge.value, selectedBadge.badge.target))} / {formatNumber(selectedBadge.badge.target)}
-            </small>
           </div>
         </div>
       )}

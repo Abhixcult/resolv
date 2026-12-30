@@ -512,6 +512,14 @@ export function Shell({
           reminderTime: draft.reminderTime,
           steps: draft.steps,
         })
+        const bookStep = result.steps.find((s) => /book/i.test(s.unit) || /book/i.test(s.title))
+        const titleBookMatch = draft.title.match(/(\d+)\s+books?/i)
+        const syncedBookGoal = bookStep?.target ?? (titleBookMatch ? Number(titleBookMatch[1]) : null)
+        if (syncedBookGoal && syncedBookGoal > 0 && data && syncedBookGoal !== data.prefs.readingGoalYear) {
+          void savePrefs(user, { ...data.prefs, readingGoalYear: syncedBookGoal }).then((saved) => {
+            setData((prev) => (prev ? { ...prev, prefs: saved } : prev))
+          })
+        }
         setData((previous) =>
           previous
             ? {
@@ -667,7 +675,18 @@ export function Shell({
       setToast('Settings saved.')
     },
     async saveWorkspace(workspace: WorkspaceData) {
-      setData((previous) => (previous ? { ...previous, workspace } : previous))
+      setData((previous) => {
+        if (!previous) return previous
+        const finishedBooks = workspace.books.filter((b) => b.status === 'finished').length
+        const updatedSteps = previous.steps.map((s) => {
+          if (s.target !== null && /book/i.test(s.unit)) {
+            const nextDone = finishedBooks >= s.target
+            return { ...s, current: finishedBooks, done: nextDone }
+          }
+          return s
+        })
+        return { ...previous, workspace, steps: updatedSteps }
+      })
       await saveWorkspace(user, workspace)
     },
     testAlarm(sample?: AlarmSample) {
@@ -804,7 +823,13 @@ export function Shell({
             title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {railCollapsed ? '»' : '«'}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {railCollapsed ? (
+                <path d="m7 17 5-5-5-5M13 17l5-5-5-5" />
+              ) : (
+                <path d="m17 17-5-5 5-5M11 17l-5-5 5-5" />
+              )}
+            </svg>
           </button>
         </div>
 
@@ -815,7 +840,9 @@ export function Shell({
           aria-label="Add a resolution or area"
           title="Quick add"
         >
-          <span>+</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
           {!railCollapsed && <em>Quick add</em>}
         </button>
 
@@ -874,11 +901,6 @@ export function Shell({
         </nav>
 
         <div className="rail-bottom">
-          {!railCollapsed && (
-            <div className="side-mode-wrap">
-              <ColorModeToggle />
-            </div>
-          )}
           <a
             href="#/settings"
             className={`side-link ${route === '/settings' ? 'active' : ''}`}
@@ -931,7 +953,7 @@ export function Shell({
       </aside>
 
       <main className="main" id="main-content" tabIndex={-1}>
-        <div className="mobile-mode-bar">
+        <div className="global-mode-bar">
           <ColorModeToggle />
         </div>
 
@@ -1143,7 +1165,11 @@ export function Shell({
           <div className="mobile-more-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="mobile-more-head">
               <strong>Explore Resolv</strong>
-              <button type="button" className="ghost small" onClick={() => setMoreOpen(false)}>×</button>
+              <button type="button" className="modal-close-btn" onClick={() => setMoreOpen(false)} aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
             </div>
             <div className="mobile-more-grid">
               {[

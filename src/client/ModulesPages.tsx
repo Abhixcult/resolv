@@ -118,23 +118,52 @@ export function LibraryPage({
       <div className="book-list-grid">
         {filtered.map((b) => {
           const pct = Math.round((b.currentPage / Math.max(1, b.totalPages)) * 100)
+          const theme = bookCoverTheme(b.title, b.author)
           return (
             <div key={b.id} className="bento-card book-item-card">
               <div className="book-item-top">
-                <span className="book-swatch" style={{ background: b.color }} />
-                <div>
-                  <strong>{b.title}</strong>
-                  <small className="muted">{b.author}</small>
+                <div className="book-cover-thumb" style={{ background: theme.bg, color: theme.fg }}>
+                  <span className="book-ribbon" />
+                  <svg className="book-cover-art" viewBox="0 0 78 108" aria-hidden="true">
+                    {theme.motif === 'waves' && (
+                      <path d="M0 68 Q22 56 44 66 T78 62 L78 108 L0 108 Z" fill={theme.accent} opacity="0.48" />
+                    )}
+                    {theme.motif === 'sun' && (
+                      <circle cx="39" cy="72" r="18" fill={theme.accent} opacity="0.52" />
+                    )}
+                    {theme.motif === 'leaves' && (
+                      <ellipse cx="38" cy="74" rx="18" ry="8" fill={theme.accent} opacity="0.48" transform="rotate(-25 38 74)" />
+                    )}
+                    {theme.motif === 'arches' && (
+                      <path d="M18 108 V68 A21 21 0 0 1 60 68 V108" fill="none" stroke={theme.accent} strokeWidth="5" opacity="0.58" />
+                    )}
+                    {(theme.motif === 'stars' || theme.motif === 'horizon' || theme.motif === 'stripes' || theme.motif === 'grid') && (
+                      <circle cx="52" cy="80" r="12" fill={theme.accent} opacity="0.48" />
+                    )}
+                  </svg>
+                  <div className="book-thumb-title">{b.title}</div>
                 </div>
-                <button
-                  type="button"
-                  className="ghost small"
-                  onClick={() => onSaveWorkspace({ ...workspace, books: workspace.books.filter((x) => x.id !== b.id) })}
-                >
-                  ×
-                </button>
+                <div className="book-item-info">
+                  <div className="book-item-head-row">
+                    <strong>{b.title}</strong>
+                    <button
+                      type="button"
+                      className="icon-close-sm"
+                      onClick={() => onSaveWorkspace({ ...workspace, books: workspace.books.filter((x) => x.id !== b.id) })}
+                      aria-label={`Remove ${b.title}`}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                  <small className="muted">{b.author}</small>
+                  <span className={`book-status-chip ${b.status}`}>{b.status === 'want' ? 'Want to read' : b.status === 'finished' ? 'Finished' : 'Reading'}</span>
+                  <div className="bar" style={{ marginTop: 8 }}>
+                    <i style={{ width: `${pct}%`, background: theme.accent }} />
+                  </div>
+                </div>
               </div>
-              <div className="bar"><i style={{ width: `${pct}%`, background: b.color }} /></div>
               <div className="book-item-foot">
                 <small>Page {b.currentPage} of {b.totalPages} ({pct}%)</small>
                 <div className="goal-steppers">
@@ -143,6 +172,7 @@ export function LibraryPage({
                   {b.status !== 'finished' && (
                     <button
                       type="button"
+                      className="finish-btn"
                       onClick={() => updatePage(b, b.totalPages - b.currentPage)}
                     >
                       Finish
@@ -378,10 +408,13 @@ export function FinancePage({
                   <strong>{item.kind === 'expense' ? '−' : '+'}${item.amount.toFixed(2)}</strong>
                   <button
                     type="button"
-                    className="ghost small"
+                    className="icon-close-sm"
                     onClick={() => onSaveWorkspace({ ...workspace, finance: workspace.finance.filter((x) => x.id !== item.id) })}
+                    aria-label="Remove entry"
                   >
-                    ×
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
                   </button>
                 </div>
               </li>

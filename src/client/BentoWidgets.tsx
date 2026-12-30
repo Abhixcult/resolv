@@ -567,13 +567,23 @@ export function HabitsCard({
           </div>
           <button
             type="button"
-            className="primary small"
+            className="primary small btn-with-icon"
             onClick={() => {
               setEditHabit(null)
-              setShowAdd((v) => !v)
+              setNewTitle('')
+              setNewTarget('1')
+              setNewUnit('')
+              setNewDays([])
+              setNewTime('')
+              setNewTone('chime')
+              setNewResId('')
+              setShowAdd(true)
             }}
           >
-            + Add habit
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>New habit</span>
           </button>
         </div>
       </div>
@@ -593,112 +603,189 @@ export function HabitsCard({
       </div>
 
       {showAdd && (
-        <form className="hab-add-form" onSubmit={saveHabitForm}>
-          {!editHabit && (
-            <div className="hab-presets-row">
-              <small>Quick-add existing:</small>
-              {PRESET_HABITS.filter(
-                (p) => !habits.some((h) => h.title.toLowerCase() === p.title.toLowerCase()),
-              ).map((preset) => (
-                <button
-                  key={preset.title}
-                  type="button"
-                  className="ghost small"
-                  onClick={() => addPresetHabit(preset)}
-                >
-                  + {preset.title}
-                </button>
-              ))}
-            </div>
-          )}
-          <input
-            type="text"
-            placeholder="Custom habit name (e.g. Read 10 pages)"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            required
-          />
-          <input
-            type="number"
-            min={1}
-            placeholder="Target"
-            value={newTarget}
-            onChange={(e) => setNewTarget(e.target.value)}
-            style={{ width: 76 }}
-          />
-          <input
-            type="text"
-            placeholder="Unit (m, pages)"
-            value={newUnit}
-            onChange={(e) => setNewUnit(e.target.value)}
-            style={{ width: 110 }}
-          />
-          <select value={newPillar} onChange={(e) => setNewPillar(e.target.value as LifePillar)}>
-            <option value="body">Body</option>
-            <option value="mind">Mind</option>
-            <option value="life">Life</option>
-          </select>
-          <select value={newCadence} onChange={(e) => setNewCadence(e.target.value as 'daily' | 'weekly')}>
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-          </select>
-          <input
-            type="time"
-            value={newTime}
-            onChange={(e) => setNewTime(e.target.value)}
-            title="Optional reminder time"
-          />
-          <select value={newTone} onChange={(e) => setNewTone(e.target.value as AlarmTone)} title="Alarm tone">
-            <option value="chime">Gentle Chime</option>
-            <option value="bell">Classic Bell</option>
-            <option value="sunrise">Morning Sunrise</option>
-            <option value="urgent">Strong Alert</option>
-          </select>
-          <select value={newColor} onChange={(e) => setNewColor(e.target.value as HabitColor)}>
-            {COLOR_OPTIONS.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
-          </select>
-          {resolutions.length > 0 && (
-            <select value={newResId} onChange={(e) => setNewResId(e.target.value)} aria-label="Supports resolution">
-              <option value="">Link to a resolution (optional)...</option>
-              {resolutions.map((r) => (
-                <option key={r.id} value={r.id}>🎯 {r.title}</option>
-              ))}
-            </select>
-          )}
-          <div className="hab-days-picker" aria-label="Repeat on days">
-            <small>Days:</small>
-            {DAY_LABELS.map((lbl, idx) => {
-              const active = newDays.includes(idx)
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  className={active ? 'active' : ''}
-                  onClick={() =>
-                    setNewDays((prev) =>
-                      prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx].sort(),
-                    )
-                  }
-                >
-                  {lbl}
-                </button>
-              )
-            })}
-          </div>
-          <button type="submit" className="primary small">{editHabit ? 'Save' : 'Add'}</button>
-          <button
-            type="button"
-            className="ghost small"
-            onClick={() => {
-              setShowAdd(false)
-              setEditHabit(null)
-            }}
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            setShowAdd(false)
+            setEditHabit(null)
+          }}
+        >
+          <form
+            className="modal habit-modal"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={saveHabitForm}
           >
-            Cancel
-          </button>
-        </form>
+            <div className="modal-head">
+              <h2>{editHabit ? `Edit · ${editHabit.title}` : 'Create habit'}</h2>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => {
+                  setShowAdd(false)
+                  setEditHabit(null)
+                }}
+                aria-label="Close"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {!editHabit && (
+              <div className="hab-presets-row">
+                <small>Quick-add preset:</small>
+                {PRESET_HABITS.filter(
+                  (p) => !habits.some((h) => h.title.toLowerCase() === p.title.toLowerCase()),
+                ).map((preset) => (
+                  <button
+                    key={preset.title}
+                    type="button"
+                    className="ghost small"
+                    onClick={() => {
+                      addPresetHabit(preset)
+                      setShowAdd(false)
+                    }}
+                  >
+                    + {preset.title}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="modal-grid">
+              <label className="modal-field full">
+                <span>Habit name</span>
+                <input
+                  type="text"
+                  placeholder="e.g. Read 10 pages, Morning walk"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="modal-field">
+                <span>Daily target</span>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="1"
+                  value={newTarget}
+                  onChange={(e) => setNewTarget(e.target.value)}
+                />
+              </label>
+              <label className="modal-field">
+                <span>Unit (optional)</span>
+                <input
+                  type="text"
+                  placeholder="m, pages, glasses"
+                  value={newUnit}
+                  onChange={(e) => setNewUnit(e.target.value)}
+                />
+              </label>
+              <label className="modal-field">
+                <span>Life pillar</span>
+                <select value={newPillar} onChange={(e) => setNewPillar(e.target.value as LifePillar)}>
+                  <option value="body">Body</option>
+                  <option value="mind">Mind</option>
+                  <option value="life">Life</option>
+                </select>
+              </label>
+              <label className="modal-field">
+                <span>Cadence</span>
+                <select value={newCadence} onChange={(e) => setNewCadence(e.target.value as 'daily' | 'weekly')}>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </label>
+              <label className="modal-field">
+                <span>Reminder time (optional)</span>
+                <input
+                  type="time"
+                  value={newTime}
+                  onChange={(e) => setNewTime(e.target.value)}
+                />
+              </label>
+              <label className="modal-field">
+                <span>Alarm tone</span>
+                <select value={newTone} onChange={(e) => setNewTone(e.target.value as AlarmTone)}>
+                  <option value="chime">Gentle Chime</option>
+                  <option value="bell">Classic Bell</option>
+                  <option value="sunrise">Morning Sunrise</option>
+                  <option value="urgent">Strong Alert</option>
+                </select>
+              </label>
+              <label className="modal-field">
+                <span>Card color</span>
+                <select value={newColor} onChange={(e) => setNewColor(e.target.value as HabitColor)}>
+                  {COLOR_OPTIONS.map((c) => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="modal-field">
+                <span>Supports resolution</span>
+                <select value={newResId} onChange={(e) => setNewResId(e.target.value)} aria-label="Supports resolution">
+                  <option value="">Individual habit (no link)</option>
+                  {resolutions.map((r) => (
+                    <option key={r.id} value={r.id}>{r.title}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="modal-field full">
+                <span>Repeat on days</span>
+                <div className="hab-days-picker" aria-label="Repeat on days">
+                  {DAY_LABELS.map((lbl, idx) => {
+                    const active = newDays.includes(idx)
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        className={active ? 'active' : ''}
+                        onClick={() =>
+                          setNewDays((prev) =>
+                            prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx].sort(),
+                          )
+                        }
+                      >
+                        {lbl}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="modal-actions">
+              {editHabit && (
+                <button
+                  type="button"
+                  className="ghost danger-text"
+                  onClick={() => {
+                    onUpdateHabits(habits.filter((h) => h.id !== editHabit.id))
+                    setShowAdd(false)
+                    setEditHabit(null)
+                  }}
+                >
+                  Delete habit
+                </button>
+              )}
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  setShowAdd(false)
+                  setEditHabit(null)
+                }}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="primary">
+                {editHabit ? 'Save changes' : 'Create habit'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       <div className="hab-grid">
@@ -785,6 +872,18 @@ export function HabitsCard({
                       {timing ? '■' : '▶'}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="hab-edit-btn"
+                    onClick={() => openEditHabit(habit)}
+                    title={`Edit ${habit.title}`}
+                    aria-label={`Edit ${habit.title}`}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                  </button>
                   <button
                     type="button"
                     className="hab-more"
@@ -903,7 +1002,11 @@ export function HabitsCard({
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>Log steps · {stepsModalHabit.title}</h2>
-              <button type="button" className="ghost small" onClick={() => { flushPendingSteps(); setStepsModalHabit(null) }}>×</button>
+              <button type="button" className="modal-close-btn" onClick={() => { flushPendingSteps(); setStepsModalHabit(null) }} aria-label="Close">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
             </div>
             <p className="muted">
               Today: <strong>{((habits.find((h) => h.id === stepsModalHabit.id)?.logs[today] ?? 0) + pendingSteps).toLocaleString()}</strong> / {stepsModalHabit.target.toLocaleString()} steps
@@ -1098,23 +1201,36 @@ export function HydrationCard({
               )}
             </g>
 
-            {/* Curved parabolic pouring stream from tilted small glass above rim */}
-            {pouring && (
-              <g>
-                <path
-                  d="M142 6 Q 112 30 100 176"
-                  fill="none"
-                  stroke="#7ec0f4"
-                  strokeWidth="7"
-                  strokeLinecap="round"
-                  opacity="0.88"
-                  className="water-stream"
-                />
-                <circle cx="86" cy="96" r="3.2" fill="#d4edff" className="water-splash s1" />
-                <circle cx="114" cy="98" r="2.8" fill="#d4edff" className="water-splash s2" />
-                <circle cx="98" cy="86" r="2.4" fill="#ffffff" className="water-splash s3" />
-              </g>
-            )}
+            {/* Organic curved pouring stream from tilted small glass to the rising water surface */}
+            {pouring && (() => {
+              const surfaceY = Math.max(46, Math.min(182, 186 - pct * 1.54))
+              return (
+                <g>
+                  <path
+                    d={`M136 6 C120 34, 108 72, 100 ${surfaceY}`}
+                    fill="none"
+                    stroke="url(#waterFillGrad)"
+                    strokeWidth="6.5"
+                    strokeLinecap="round"
+                    opacity="0.86"
+                    className="water-stream"
+                  />
+                  <path
+                    d={`M135 8 C120 35, 109 72, 101 ${surfaceY}`}
+                    fill="none"
+                    stroke="#dff3ff"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    opacity="0.8"
+                    className="water-stream-hl"
+                  />
+                  <ellipse cx="100" cy={surfaceY} rx="18" ry="4" fill="none" stroke="#ffffff" strokeWidth="1.8" className="water-ripple" />
+                  <circle cx="88" cy={surfaceY - 8} r="3" fill="#d4edff" className="water-splash s1" />
+                  <circle cx="112" cy={surfaceY - 6} r="2.6" fill="#d4edff" className="water-splash s2" />
+                  <circle cx="99" cy={surfaceY - 14} r="2.2" fill="#ffffff" className="water-splash s3" />
+                </g>
+              )
+            })()}
           </g>
 
           <path d="M46 38 L60 188" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
@@ -1238,32 +1354,15 @@ export function TasksTimelineCard({
                 {task.title}
                 {task.timeSlot && <small className="muted"> · {task.timeSlot}</small>}
               </span>
-              {task.timeSlot && (
-                <a
-                  href={buildGoogleCalendarLink({
-                    id: task.id,
-                    title: task.title,
-                    date: task.date,
-                    startTime: task.timeSlot,
-                    endTime: task.timeSlot,
-                    allDay: false,
-                    color: 'slate',
-                  })}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ghost small"
-                  title="Add to Google Calendar"
-                >
-                  GCal ↗
-                </a>
-              )}
               <button
                 type="button"
-                className="task-del"
+                className="icon-close-sm"
                 onClick={() => onUpdateTasks(tasks.filter((t) => t.id !== task.id))}
                 aria-label="Delete task"
               >
-                ×
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
               </button>
             </li>
           ))}
@@ -1644,48 +1743,66 @@ export function OrchardCard({
       <svg className="orchard-tree" viewBox="0 0 280 215" aria-hidden="true">
         <defs>
           <radialGradient id="orchardLawn" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#5d9c5a" stopOpacity="0.62" />
-            <stop offset="100%" stopColor="#8dbb88" stopOpacity="0.1" />
+            <stop offset="0%" stopColor="#5d9c5a" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#8dbb88" stopOpacity="0.08" />
           </radialGradient>
           <linearGradient id="banyanBark" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#4f3322" />
-            <stop offset="45%" stopColor="#7a5339" />
-            <stop offset="100%" stopColor="#452b1c" />
+            <stop offset="0%" stopColor="#3d2517" />
+            <stop offset="35%" stopColor="#6e4830" />
+            <stop offset="68%" stopColor="#875c40" />
+            <stop offset="100%" stopColor="#3b2315" />
+          </linearGradient>
+          <linearGradient id="canopyDeep" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#4c8c53" />
+            <stop offset="100%" stopColor="#2f6637" />
+          </linearGradient>
+          <linearGradient id="canopyMid" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#66ae6c" />
+            <stop offset="100%" stopColor="#3f7c46" />
+          </linearGradient>
+          <linearGradient id="canopySun" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#85cb85" />
+            <stop offset="100%" stopColor="#569b5b" />
           </linearGradient>
         </defs>
-        <ellipse cx="140" cy="196" rx="108" ry="13" fill="url(#orchardLawn)" />
+        <ellipse cx="140" cy="197" rx="112" ry="13" fill="url(#orchardLawn)" />
 
         {/* Banyan gnarled trunk & spreading buttress roots */}
         <path
-          d="M114 196 C124 182 128 160 125 130 C123 114 108 100 84 90 L92 84 C112 92 126 104 134 116 C138 100 140 84 140 72 L147 72 C147 86 149 102 153 116 C162 103 178 92 198 84 L204 91 C180 101 164 114 161 130 C158 160 163 182 174 196 Z"
+          d="M106 197 C118 184 124 162 122 130 C119 112 100 98 74 88 L82 81 C106 90 124 102 132 115 C136 98 139 82 139 68 L148 68 C148 84 151 100 156 115 C166 101 184 89 208 81 L215 88 C189 99 170 112 166 130 C164 162 170 184 182 197 C168 193 158 190 144 195 C130 190 120 193 106 197 Z"
           fill="url(#banyanBark)"
         />
+        {/* Bark grain highlights */}
+        <path d="M134 190 C135 162 135 135 139 98" fill="none" stroke="#9e7252" strokeWidth="1.6" strokeLinecap="round" opacity="0.55" />
+        <path d="M150 188 C149 160 150 132 146 96" fill="none" stroke="#2d1a0f" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" />
         {/* Hanging Banyan aerial prop roots */}
-        <path d="M88 94 C86 128 84 162 86 192" fill="none" stroke="#6c4730" strokeWidth="3.2" strokeLinecap="round" />
-        <path d="M104 104 C103 134 102 165 103 193" fill="none" stroke="#7d553b" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M182 103 C184 134 186 164 184 192" fill="none" stroke="#6c4730" strokeWidth="3" strokeLinecap="round" />
-        <path d="M198 94 C200 128 201 162 199 191" fill="none" stroke="#7d553b" strokeWidth="2.2" strokeLinecap="round" />
+        <g className="orchard-roots">
+          <path d="M84 91 C82 126 80 162 82 194" fill="none" stroke="#62402a" strokeWidth="3.4" strokeLinecap="round" />
+          <path d="M101 102 C100 133 99 165 100 195" fill="none" stroke="#7a5238" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M185 101 C187 133 189 164 187 194" fill="none" stroke="#62402a" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M203 91 C205 126 206 162 204 193" fill="none" stroke="#7a5238" strokeWidth="2.3" strokeLinecap="round" />
+        </g>
 
-        {/* Scalloped organic Banyan foliage canopy */}
+        {/* Swaying multi-layered Banyan foliage canopy */}
         <g className="orchard-canopy">
           <path
-            d="M44 106 C32 88 46 66 68 68 C74 44 104 34 126 44 C142 26 176 28 190 48 C214 44 236 62 228 84 C244 96 236 118 214 116 C198 126 172 122 158 112 C142 122 118 122 104 112 C86 122 58 122 44 106 Z"
-            fill="#3f7c46"
+            d="M38 108 C24 88 40 62 66 64 C74 38 106 28 128 38 C146 18 182 22 196 44 C222 40 244 60 236 84 C252 98 242 120 218 118 C200 128 174 124 160 114 C144 124 118 124 102 114 C82 124 52 124 38 108 Z"
+            fill="url(#canopyDeep)"
           />
           <path
-            d="M58 98 C50 82 64 64 84 66 C92 46 118 40 138 48 C154 34 182 38 194 56 C214 54 226 70 218 88 C206 102 184 104 166 96 C150 106 126 106 112 96 C94 106 68 106 58 98 Z"
-            fill="#55985b"
+            d="M52 98 C44 80 60 60 82 62 C92 40 120 34 140 42 C158 28 188 32 200 52 C222 50 234 68 224 86 C210 102 186 104 168 96 C152 106 126 106 110 96 C92 106 64 106 52 98 Z"
+            fill="url(#canopyMid)"
           />
           <path
-            d="M78 86 C74 72 90 58 108 62 C118 48 144 46 160 56 C178 52 198 64 194 80 C180 92 158 92 142 84 C124 94 94 94 78 86 Z"
-            fill="#6cb272"
-            opacity="0.88"
+            d="M74 84 C70 68 88 52 108 56 C120 40 148 38 164 50 C184 46 204 60 200 76 C186 90 160 90 144 82 C126 92 92 92 74 84 Z"
+            fill="url(#canopySun)"
+            opacity="0.9"
           />
 
           {/* Banyan / cherry blossom clusters */}
           {Array.from({ length: blossomCount }).map((_, i) => {
-            const bx = 66 + ((i * 39) % 148)
-            const by = 44 + ((i * 21) % 52)
+            const bx = 62 + ((i * 41) % 156)
+            const by = 38 + ((i * 23) % 56)
             const s = 0.65 + (i % 3) * 0.16
             return (
               <g key={i} transform={`translate(${bx} ${by}) scale(${s})`} className="orchard-blossom" style={{ animationDelay: `${-(i * 0.4)}s` }}>
@@ -1699,12 +1816,12 @@ export function OrchardCard({
         </g>
 
         {/* Shedding leaves & falling blossom petals */}
-        <ellipse className="orchard-leaf l1" cx="76" cy="118" rx="4.2" ry="2.2" fill="#5da65e" />
-        <ellipse className="orchard-leaf l2" cx="192" cy="122" rx="3.8" ry="2" fill="#4f9156" />
-        <ellipse className="orchard-leaf l3" cx="132" cy="112" rx="4" ry="2.1" fill="#68b069" />
-        <ellipse className="orchard-petal p1" cx="98" cy="124" rx="3.2" ry="1.9" fill="#f7bdd0" />
-        <ellipse className="orchard-petal p2" cx="176" cy="130" rx="3" ry="1.8" fill="#ffe2ec" />
-        <ellipse className="orchard-petal p3" cx="136" cy="118" rx="2.8" ry="1.6" fill="#f8bfd0" />
+        <ellipse className="orchard-leaf l1" cx="76" cy="118" rx="4.4" ry="2.3" fill="#5da65e" />
+        <ellipse className="orchard-leaf l2" cx="192" cy="122" rx="4" ry="2.1" fill="#4f9156" />
+        <ellipse className="orchard-leaf l3" cx="132" cy="112" rx="4.2" ry="2.2" fill="#68b069" />
+        <ellipse className="orchard-petal p1" cx="98" cy="124" rx="3.4" ry="2" fill="#f7bdd0" />
+        <ellipse className="orchard-petal p2" cx="176" cy="130" rx="3.1" ry="1.9" fill="#ffe2ec" />
+        <ellipse className="orchard-petal p3" cx="136" cy="118" rx="3" ry="1.7" fill="#f8bfd0" />
       </svg>
 
       <div className="orchard-xp">
@@ -1797,50 +1914,74 @@ export function BreatheCard({
 
 export function LifeBalanceCard({ workspace, today }: { workspace: WorkspaceData; today: string }) {
   const { overall, pillars } = useMemo(() => lifeBalanceStats(workspace, today), [workspace, today])
+  const [focusPillar, setFocusPillar] = useState<LifePillar | null>(null)
   const rings: Array<{ key: LifePillar; label: string; color: string; r: number }> = [
     { key: 'body', label: 'Body', color: '#c47b4e', r: 62 },
     { key: 'mind', label: 'Mind', color: '#8a73ba', r: 49 },
     { key: 'life', label: 'Life', color: '#c7a455', r: 36 },
   ]
+  const activeRing = rings.find((r) => r.key === focusPillar)
+  const centerValue = activeRing ? pillars[activeRing.key] : overall
+  const centerLabel = activeRing ? activeRing.label : 'Overall'
 
   return (
     <section className="bento-card bento-balance" aria-label="Life balance">
       <div className="bento-head">
         <h2>Life balance</h2>
+        <span className="bento-sub">{activeRing ? `${activeRing.label} focus` : 'Tap ring to inspect'}</span>
       </div>
       <div className="balance-body">
-        <svg width="150" height="150" viewBox="0 0 150 150">
+        <svg className="balance-svg" width="156" height="156" viewBox="0 0 156 156">
           {rings.map((ring) => {
             const circ = 2 * Math.PI * ring.r
             const dash = (pillars[ring.key] / 100) * circ
+            const isFocused = focusPillar === ring.key
+            const dimmed = focusPillar !== null && !isFocused
             return (
-              <g key={ring.key}>
-                <circle cx="75" cy="75" r={ring.r} fill="none" stroke="var(--line)" strokeWidth="9" />
+              <g
+                key={ring.key}
+                className={`balance-ring-g ${isFocused ? 'active' : ''} ${dimmed ? 'dimmed' : ''}`}
+                onMouseEnter={() => setFocusPillar(ring.key)}
+                onMouseLeave={() => setFocusPillar(null)}
+                onClick={() => setFocusPillar((cur) => (cur === ring.key ? null : ring.key))}
+              >
+                <circle cx="78" cy="78" r={ring.r} fill="none" stroke="var(--line)" strokeWidth={isFocused ? 11 : 9} />
                 <circle
-                  cx="75"
-                  cy="75"
+                  className="balance-ring-arc"
+                  cx="78"
+                  cy="78"
                   r={ring.r}
                   fill="none"
                   stroke={ring.color}
-                  strokeWidth="9"
+                  strokeWidth={isFocused ? 11 : 9}
                   strokeDasharray={`${dash} ${circ}`}
                   strokeLinecap="round"
-                  transform="rotate(-90 75 75)"
+                  transform="rotate(-90 78 78)"
                 />
               </g>
             )
           })}
-          <text x="75" y="81" textAnchor="middle" fontSize="24" fontFamily="var(--display)" fill="var(--ink)">
-            {overall}%
+          <text x="78" y="75" textAnchor="middle" fontSize="24" fontFamily="var(--display)" fill="var(--ink)">
+            {centerValue}%
+          </text>
+          <text x="78" y="93" textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--muted)">
+            {centerLabel}
           </text>
         </svg>
         <div className="balance-legend">
           {rings.map((ring) => (
-            <div key={ring.key} className="balance-row">
+            <button
+              key={ring.key}
+              type="button"
+              className={`balance-row ${focusPillar === ring.key ? 'active' : ''}`}
+              onMouseEnter={() => setFocusPillar(ring.key)}
+              onMouseLeave={() => setFocusPillar(null)}
+              onClick={() => setFocusPillar((cur) => (cur === ring.key ? null : ring.key))}
+            >
               <span className="dot" style={{ background: ring.color }} />
               <span>{ring.label}</span>
               <strong>{pillars[ring.key]}%</strong>
-            </div>
+            </button>
           ))}
         </div>
       </div>
