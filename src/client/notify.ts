@@ -45,7 +45,7 @@ let master: GainNode | null = null
 
 // Boost all sounds so they are easy to hear on phone speakers.
 // The compressor stops loud parts from cracking.
-const MASTER_GAIN = 3.2
+const MASTER_GAIN = 4.2
 
 function audio(): AudioContext | null {
   try {
@@ -111,19 +111,39 @@ function sparkle(ctx: AudioContext, at: number): void {
   tone(ctx, 2637, at + 0.06, 0.14, 'triangle', 0.03)
 }
 
-// A short two-tone chime for alarms. Ignores errors if audio is blocked.
-export function playChime(theme: 'category' | 'app' = 'category'): void {
+export type AlarmTone = 'chime' | 'bell' | 'sunrise' | 'urgent'
+
+// Integrated alarm tones with stronger volume. Ignores errors if audio is blocked.
+export function playChime(theme: 'category' | 'app' = 'category', alarmTone: AlarmTone = 'chime'): void {
   const ctx = audio()
   if (!ctx) return
   const t = ctx.currentTime + 0.02
-  if (theme === 'app') {
-    // A clear two-note check-in sound.
-    tone(ctx, 587.33, t, 0.32, 'triangle', 0.14)
-    tone(ctx, 783.99, t + 0.18, 0.42, 'triangle', 0.14)
+  if (alarmTone === 'bell') {
+    ;[880, 1108.73, 1318.5].forEach((freq, i) =>
+      tone(ctx, freq, t + i * 0.14, 0.45, 'sine', 0.22),
+    )
     return
   }
-  tone(ctx, 660, t, 0.36, 'triangle', 0.15)
-  tone(ctx, 880, t + 0.22, 0.46, 'triangle', 0.15)
+  if (alarmTone === 'sunrise') {
+    ;[440, 554.37, 659.25, 880].forEach((freq, i) =>
+      tone(ctx, freq, t + i * 0.12, 0.5, 'triangle', 0.2),
+    )
+    return
+  }
+  if (alarmTone === 'urgent') {
+    ;[987.77, 1318.5, 987.77, 1318.5].forEach((freq, i) =>
+      tone(ctx, freq, t + i * 0.15, 0.22, 'sawtooth', 0.14),
+    )
+    return
+  }
+  if (theme === 'app') {
+    // A clear two-note check-in sound.
+    tone(ctx, 587.33, t, 0.34, 'triangle', 0.2)
+    tone(ctx, 783.99, t + 0.18, 0.46, 'triangle', 0.2)
+    return
+  }
+  tone(ctx, 660, t, 0.38, 'triangle', 0.22)
+  tone(ctx, 880, t + 0.22, 0.48, 'triangle', 0.22)
 }
 
 // Cheer sounds for completions, badges and level ups.
@@ -184,13 +204,13 @@ export function playCelebration(kind: CelebrationSound): void {
   sparkle(ctx, t + 0.95)
 }
 
-// Phone vibration for celebrations when the device supports it.
-// Very short pulses are hard to feel, so each pulse gets a minimum length.
+// Phone vibration for celebrations and alarms when the device supports it.
+// Strong pulses so reminders are clearly felt on mobile devices.
 export function buzz(pattern: number | number[]): void {
   try {
     const scaled = Array.isArray(pattern)
-      ? pattern.map((value, i) => (i % 2 === 0 ? Math.max(35, value) : Math.max(50, value)))
-      : Math.max(35, pattern)
+      ? pattern.map((value, i) => (i % 2 === 0 ? Math.max(120, value * 1.5) : Math.max(70, value)))
+      : Math.max(140, pattern * 1.5)
     navigator.vibrate?.(scaled)
   } catch {
     // Ignore unsupported vibration.

@@ -62,7 +62,7 @@ import { AddGoalModal, CategoryModal, ResolutionModal } from './Modals'
 import { NotFound } from './NotFound'
 import { ProfileAvatar, ThemeMark } from './illustrations'
 import { CelebrationOverlay, type CelebrationData } from './Celebration'
-import { askPermission, permissionState, playChime, showNotification, unlockAudio } from './notify'
+import { askPermission, buzz, permissionState, playChime, showNotification, unlockAudio } from './notify'
 import {
   navigate,
   useRoute,
@@ -272,7 +272,7 @@ export function Shell({
   }, [toast])
 
   const fireAlarm = useCallback(
-    (title: string, body: string, theme: Theme | 'app', label: string) => {
+    (title: string, body: string, theme: Theme | 'app', label: string, toneOverride?: typeof data extends null ? never : NonNullable<typeof data>['prefs']['alarmTone']) => {
       const color =
         theme === 'app'
           ? APP_THEME_META.find((item) => item.id === data?.prefs.appTheme)?.swatch[1]
@@ -280,7 +280,10 @@ export function Shell({
       // bannerStyle "off" keeps only browser alerts and sound.
       if (data?.prefs.bannerStyle !== 'off') setAlarm({ title, body, theme, label })
       showNotification(`${label}: ${title}`, body, color)
-      if (data?.prefs.alarmSound !== false) playChime(theme === 'app' ? 'app' : 'category')
+      if (data?.prefs.alarmSound !== false) {
+        playChime(theme === 'app' ? 'app' : 'category', toneOverride ?? data?.prefs.alarmTone ?? 'chime')
+      }
+      buzz([350, 120, 350, 120, 500])
     },
     [data],
   )
@@ -332,6 +335,22 @@ export function Shell({
             `${category?.name ?? 'Resolution'} reminder`,
           )
         }
+      const dow = now.getDay()
+      for (const habit of data.workspace.habits) {
+        if (!habit.reminderTime || habit.reminderTime !== hhmm) continue
+        if (habit.daysOfWeek?.length && !habit.daysOfWeek.includes(dow)) continue
+        const full = `${day}:h:${habit.id}`
+        if (fired[full]) continue
+        fired[full] = true
+        changed = true
+        fireAlarm(
+          habit.title,
+          `Time for your ${habit.title} habit.`,
+          'app',
+          'Habit reminder',
+          habit.alarmTone,
+        )
+      }
       if (changed) {
         // Keep only today's keys.
         const next: Record<string, boolean> = {}

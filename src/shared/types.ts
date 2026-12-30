@@ -109,12 +109,16 @@ export type Habit = {
   xp: number
   flower: 'daisy' | 'cosmos' | 'tulip' | 'lavender' | 'poppy' | 'sunflower'
   logs: Record<string, number>
+  timerSeconds?: Record<string, number>
   daysOfWeek?: number[] // 0=Sun..6=Sat; empty/undefined = every day
   reminderTime?: string | null
+  alarmTone?: AlarmTone
   linkedResolutionId?: string | null
   linkedStepId?: string | null
   createdAt: number
 }
+
+export type AlarmTone = 'chime' | 'bell' | 'sunrise' | 'urgent'
 
 export type DailyTask = {
   id: string
@@ -249,6 +253,8 @@ export type Prefs = {
   streakFreezes?: number
   /** Whether the desktop left rail is collapsed to icons. */
   railCollapsed?: boolean
+  /** Selected integrated alarm tone. */
+  alarmTone?: AlarmTone
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -270,6 +276,7 @@ export const DEFAULT_PREFS: Prefs = {
   googleCalendarSync: false,
   streakFreezes: 2,
   railCollapsed: true,
+  alarmTone: 'chime',
 }
 
 export type Session = {

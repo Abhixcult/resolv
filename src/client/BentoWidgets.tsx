@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
+  AlarmTone,
   Book,
   CalendarEvent,
   DailyTask,
@@ -216,6 +217,26 @@ function formatHabitValue(habit: Habit, val: number): string {
 
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
+const PRESET_HABITS: Array<{
+  title: string
+  icon: HabitIcon
+  pillar: LifePillar
+  target: number
+  unit: string
+  color: HabitColor
+  flower: Habit['flower']
+}> = [
+  { title: 'Drink water', icon: 'water', pillar: 'body', target: 8, unit: 'glasses', color: 'sky', flower: 'daisy' },
+  { title: 'Meditation', icon: 'meditation', pillar: 'mind', target: 10, unit: 'm', color: 'sage', flower: 'lavender' },
+  { title: 'Read', icon: 'read', pillar: 'mind', target: 20, unit: 'pages', color: 'sand', flower: 'poppy' },
+  { title: 'Deep work', icon: 'work', pillar: 'life', target: 120, unit: 'm', color: 'sky', flower: 'sunflower' },
+  { title: 'Gym / workout', icon: 'fitness', pillar: 'body', target: 45, unit: 'm', color: 'coral', flower: 'cosmos' },
+  { title: 'Journaling', icon: 'journal', pillar: 'mind', target: 1, unit: '', color: 'sand', flower: 'lavender' },
+  { title: 'Steps', icon: 'steps', pillar: 'body', target: 8000, unit: 'steps', color: 'butter', flower: 'sunflower' },
+  { title: 'No-spend day', icon: 'finance', pillar: 'life', target: 1, unit: '', color: 'mint', flower: 'daisy' },
+  { title: 'Stretching', icon: 'fitness', pillar: 'body', target: 15, unit: 'm', color: 'peach', flower: 'tulip' },
+]
+
 export function HabitsCard({
   habits,
   resolutions,
@@ -247,13 +268,33 @@ export function HabitsCard({
   const [newColor, setNewColor] = useState<HabitColor>('sage')
   const [newDays, setNewDays] = useState<number[]>([])
   const [newTime, setNewTime] = useState('')
+  const [newTone, setNewTone] = useState<AlarmTone>('chime')
   const [newResId, setNewResId] = useState('')
   const [stepsModalHabit, setStepsModalHabit] = useState<Habit | null>(null)
   const [customSteps, setCustomSteps] = useState('')
   const [autoStepsOn, setAutoStepsOn] = useState(() => isAutoStepsActive())
+  const [pendingSteps, setPendingSteps] = useState(0)
+  const pendingStepsRef = useRef<{ habitId: string; delta: number }>({ habitId: '', delta: 0 })
   const [habitFilter, setHabitFilter] = useState<'all' | 'individual' | 'linked'>('all')
   const habitsRef = useRef(habits)
   habitsRef.current = habits
+
+  const flushPendingSteps = () => {
+    const { habitId, delta } = pendingStepsRef.current
+    if (!habitId || delta <= 0) return
+    pendingStepsRef.current = { habitId: '', delta: 0 }
+    setPendingSteps(0)
+    addStepsAmountById(habitId, delta)
+  }
+
+  useEffect(() => {
+    if (!autoStepsOn) return
+    const t = setInterval(flushPendingSteps, 15000)
+    return () => {
+      clearInterval(t)
+      flushPendingSteps()
+    }
+  }, [autoStepsOn])
 
   useEffect(() => {
     if (!timerId) return
@@ -337,10 +378,15 @@ export function HabitsCard({
     if (autoStepsOn) {
       stopAutoSteps()
       setAutoStepsOn(false)
+      flushPendingSteps()
       return
     }
     const ok = await startAutoSteps((delta) => {
-      addStepsAmountById(habit.id, delta)
+      pendingStepsRef.current = {
+        habitId: habit.id,
+        delta: pendingStepsRef.current.habitId === habit.id ? pendingStepsRef.current.delta + delta : delta,
+      }
+      setPendingSteps(pendingStepsRef.current.delta)
     })
     setAutoStepsOn(ok)
   }
@@ -362,12 +408,23 @@ export function HabitsCard({
 
   function toggleTimer(habit: Habit) {
     if (timerId === habit.id) {
-      const mins = Math.max(1, Math.round(timerSecs / 60))
+      const prevSecs = habit.timerSeconds?.[today] ?? 0
+      const prevFullMins = Math.floor(prevSecs / 60)
+      const nextFullMins = Math.floor(timerSecs / 60)
+      const addedMins = Math.max(0, nextFullMins - prevFullMins)
       const cur = habit.logs[today] ?? 0
-      const nextVal = habit.unit === 'm' ? cur + mins : habit.target
+      const nextVal = habit.unit === 'm' ? cur + addedMins : nextFullMins >= 1 ? habit.target : cur
       const wasDone = isHabitDoneOn(habit, today)
       onUpdateHabits(
-        habits.map((h) => (h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h)),
+        habits.map((h) =>
+          h.id === habit.id
+            ? {
+                ...h,
+                logs: { ...h.logs, [today]: nextVal },
+                timerSeconds: { ...(h.timerSeconds ?? {}), [today]: timerSecs },
+              }
+            : h,
+        ),
       )
       if (!wasDone && nextVal >= habit.target) {
         triggerPop(habit.id, habit.xp)
@@ -377,7 +434,7 @@ export function HabitsCard({
       setTimerSecs(0)
     } else {
       setTimerId(habit.id)
-      setTimerSecs(0)
+      setTimerSecs(habit.timerSeconds?.[today] ?? 0)
     }
   }
 
@@ -391,6 +448,7 @@ export function HabitsCard({
     setNewColor(h.color)
     setNewDays(h.daysOfWeek ?? [])
     setNewTime(h.reminderTime ?? '')
+    setNewTone(h.alarmTone ?? 'chime')
     setNewResId(h.linkedResolutionId ?? '')
     setShowAdd(true)
     setMenuId(null)
@@ -414,6 +472,7 @@ export function HabitsCard({
                 color: newColor,
                 daysOfWeek: newDays,
                 reminderTime: newTime || null,
+                alarmTone: newTone,
                 linkedResolutionId: newResId || null,
               }
             : h,
@@ -436,6 +495,7 @@ export function HabitsCard({
         logs: {},
         daysOfWeek: newDays,
         reminderTime: newTime || null,
+        alarmTone: newTone,
         linkedResolutionId: newResId || null,
         createdAt: Date.now(),
       }
@@ -446,8 +506,28 @@ export function HabitsCard({
     setNewUnit('')
     setNewDays([])
     setNewTime('')
+    setNewTone('chime')
     setNewResId('')
     setShowAdd(false)
+  }
+
+  function addPresetHabit(preset: (typeof PRESET_HABITS)[number]) {
+    if (habits.some((h) => h.title.toLowerCase() === preset.title.toLowerCase())) return
+    const next: Habit = {
+      id: `hab-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      title: preset.title,
+      icon: preset.icon,
+      pillar: preset.pillar,
+      cadence: 'daily',
+      target: preset.target,
+      unit: preset.unit,
+      color: preset.color,
+      xp: 15,
+      flower: preset.flower,
+      logs: {},
+      createdAt: Date.now(),
+    }
+    onUpdateHabits([...habits, next])
   }
 
   return (
@@ -514,9 +594,26 @@ export function HabitsCard({
 
       {showAdd && (
         <form className="hab-add-form" onSubmit={saveHabitForm}>
+          {!editHabit && (
+            <div className="hab-presets-row">
+              <small>Quick-add existing:</small>
+              {PRESET_HABITS.filter(
+                (p) => !habits.some((h) => h.title.toLowerCase() === p.title.toLowerCase()),
+              ).map((preset) => (
+                <button
+                  key={preset.title}
+                  type="button"
+                  className="ghost small"
+                  onClick={() => addPresetHabit(preset)}
+                >
+                  + {preset.title}
+                </button>
+              ))}
+            </div>
+          )}
           <input
             type="text"
-            placeholder="Habit name (e.g. Read 10 pages)"
+            placeholder="Custom habit name (e.g. Read 10 pages)"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             required
@@ -549,8 +646,14 @@ export function HabitsCard({
             type="time"
             value={newTime}
             onChange={(e) => setNewTime(e.target.value)}
-            title="Scheduled time (optional)"
+            title="Optional reminder time"
           />
+          <select value={newTone} onChange={(e) => setNewTone(e.target.value as AlarmTone)} title="Alarm tone">
+            <option value="chime">Gentle Chime</option>
+            <option value="bell">Classic Bell</option>
+            <option value="sunrise">Morning Sunrise</option>
+            <option value="urgent">Strong Alert</option>
+          </select>
           <select value={newColor} onChange={(e) => setNewColor(e.target.value as HabitColor)}>
             {COLOR_OPTIONS.map((c) => (
               <option key={c.id} value={c.id}>{c.label}</option>
@@ -771,7 +874,9 @@ export function HabitsCard({
                   <small>
                     {timing
                       ? `${Math.floor(timerSecs / 60)}:${String(timerSecs % 60).padStart(2, '0')} running`
-                      : formatHabitValue(habit, val)}
+                      : habit.unit === 'm' && (habit.timerSeconds?.[today] ?? 0) % 60 > 0
+                        ? `${formatHabitValue(habit, val)} (+${(habit.timerSeconds?.[today] ?? 0) % 60}s)`
+                        : formatHabitValue(habit, val)}
                   </small>
                   {(() => {
                     const res = resolutions.find(
@@ -794,14 +899,14 @@ export function HabitsCard({
       </div>
 
       {stepsModalHabit && (
-        <div className="modal-backdrop" onClick={() => setStepsModalHabit(null)}>
+        <div className="modal-backdrop" onClick={() => { flushPendingSteps(); setStepsModalHabit(null) }}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>Log steps · {stepsModalHabit.title}</h2>
-              <button type="button" className="ghost small" onClick={() => setStepsModalHabit(null)}>×</button>
+              <button type="button" className="ghost small" onClick={() => { flushPendingSteps(); setStepsModalHabit(null) }}>×</button>
             </div>
             <p className="muted">
-              Today: <strong>{(habits.find((h) => h.id === stepsModalHabit.id)?.logs[today] ?? 0).toLocaleString()}</strong> / {stepsModalHabit.target.toLocaleString()} steps
+              Today: <strong>{((habits.find((h) => h.id === stepsModalHabit.id)?.logs[today] ?? 0) + pendingSteps).toLocaleString()}</strong> / {stepsModalHabit.target.toLocaleString()} steps
             </p>
             <div className="goal-steppers">
               {[500, 2000, 5000, 10000].map((amt) => (
@@ -993,21 +1098,21 @@ export function HydrationCard({
               )}
             </g>
 
-            {/* Curved parabolic pouring stream & radial splash droplets */}
+            {/* Curved parabolic pouring stream from tilted small glass above rim */}
             {pouring && (
               <g>
                 <path
-                  d="M148 0 Q 112 28 100 168"
+                  d="M142 6 Q 112 30 100 176"
                   fill="none"
                   stroke="#7ec0f4"
                   strokeWidth="7"
                   strokeLinecap="round"
-                  opacity="0.86"
+                  opacity="0.88"
                   className="water-stream"
                 />
-                <circle cx="86" cy="86" r="3.2" fill="#d4edff" className="water-splash s1" />
-                <circle cx="114" cy="88" r="2.8" fill="#d4edff" className="water-splash s2" />
-                <circle cx="98" cy="76" r="2.4" fill="#ffffff" className="water-splash s3" />
+                <circle cx="86" cy="96" r="3.2" fill="#d4edff" className="water-splash s1" />
+                <circle cx="114" cy="98" r="2.8" fill="#d4edff" className="water-splash s2" />
+                <circle cx="98" cy="86" r="2.4" fill="#ffffff" className="water-splash s3" />
               </g>
             )}
           </g>
@@ -1055,11 +1160,13 @@ export function TasksTimelineCard({
   tasks,
   events,
   today,
+  googleCalendarSync = false,
   onUpdateTasks,
 }: {
   tasks: DailyTask[]
   events: CalendarEvent[]
   today: string
+  googleCalendarSync?: boolean
   onUpdateTasks: (next: DailyTask[]) => void
 }) {
   const [draft, setDraft] = useState('')
@@ -1088,6 +1195,21 @@ export function TasksTimelineCard({
     onUpdateTasks([...tasks, nextTask])
     setDraft('')
     setTaskTime('')
+    if (googleCalendarSync && nextTask.timeSlot) {
+      window.open(
+        buildGoogleCalendarLink({
+          id: nextTask.id,
+          title: nextTask.title,
+          date: nextTask.date,
+          startTime: nextTask.timeSlot,
+          endTime: nextTask.timeSlot,
+          allDay: false,
+          color: 'slate',
+        }),
+        '_blank',
+        'noopener,noreferrer',
+      )
+    }
   }
 
   return (
@@ -1579,6 +1701,7 @@ export function OrchardCard({
         {/* Shedding leaves & falling blossom petals */}
         <ellipse className="orchard-leaf l1" cx="76" cy="118" rx="4.2" ry="2.2" fill="#5da65e" />
         <ellipse className="orchard-leaf l2" cx="192" cy="122" rx="3.8" ry="2" fill="#4f9156" />
+        <ellipse className="orchard-leaf l3" cx="132" cy="112" rx="4" ry="2.1" fill="#68b069" />
         <ellipse className="orchard-petal p1" cx="98" cy="124" rx="3.2" ry="1.9" fill="#f7bdd0" />
         <ellipse className="orchard-petal p2" cx="176" cy="130" rx="3" ry="1.8" fill="#ffe2ec" />
         <ellipse className="orchard-petal p3" cx="136" cy="118" rx="2.8" ry="1.6" fill="#f8bfd0" />

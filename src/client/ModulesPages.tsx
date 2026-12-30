@@ -45,8 +45,17 @@ export function LibraryPage({
   function updatePage(book: Book, delta: number) {
     const nextPage = Math.max(0, Math.min(book.totalPages, book.currentPage + delta))
     const done = nextPage >= book.totalPages
+    const habits =
+      delta > 0
+        ? workspace.habits.map((h) =>
+            h.icon === 'read' || h.id === 'hab-read'
+              ? { ...h, logs: { ...h.logs, [today]: (h.logs[today] ?? 0) + delta } }
+              : h,
+          )
+        : workspace.habits
     onSaveWorkspace({
       ...workspace,
+      habits,
       books: workspace.books.map((b) =>
         b.id === book.id
           ? {
@@ -175,7 +184,12 @@ export function JournalPage({
       createdAt: Date.now(),
       updatedAt: Date.now(),
     }
-    onSaveWorkspace({ ...workspace, journal: [next, ...workspace.journal] })
+    const habits = workspace.habits.map((h) =>
+      h.icon === 'journal' || h.id === 'hab-journal'
+        ? { ...h, logs: { ...h.logs, [today]: Math.max(h.logs[today] ?? 0, h.target) } }
+        : h,
+    )
+    onSaveWorkspace({ ...workspace, habits, journal: [next, ...workspace.journal] })
     setTitle('')
     setBody('')
   }
@@ -286,7 +300,15 @@ export function FinancePage({
       category: category.trim() || 'General',
       createdAt: Date.now(),
     }
-    onSaveWorkspace({ ...workspace, finance: [next, ...workspace.finance] })
+    const habits =
+      kind === 'expense'
+        ? workspace.habits.map((h) =>
+            h.icon === 'finance' || h.id === 'hab-nospend'
+              ? { ...h, logs: { ...h.logs, [today]: 0 } }
+              : h,
+          )
+        : workspace.habits
+    onSaveWorkspace({ ...workspace, habits, finance: [next, ...workspace.finance] })
     setTitle('')
     setAmount('')
   }

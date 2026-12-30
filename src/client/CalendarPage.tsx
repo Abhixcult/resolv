@@ -306,6 +306,32 @@ export function CalendarPage({
                 </div>
               )
             })}
+              {workspace.tasks
+                .filter((t) => t.timeSlot)
+                .map((t) => (
+                  <div key={t.id} className="cal-agenda-row c-slate">
+                    <div>
+                      <strong>Task: {t.title}</strong>
+                      <small>{t.date} · {t.timeSlot}</small>
+                    </div>
+                    <a
+                      href={buildGoogleCalendarLink({
+                        id: t.id,
+                        title: t.title,
+                        date: t.date,
+                        startTime: t.timeSlot || '09:00',
+                        endTime: t.timeSlot || '09:30',
+                        allDay: false,
+                        color: 'slate',
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ghost small"
+                    >
+                      Google Calendar ↗
+                    </a>
+                  </div>
+                ))}
           </div>
         </div>
       )}
@@ -318,6 +344,7 @@ export function CalendarPage({
           {monthDays.map((d) => {
             const dt = new Date(`${d}T12:00:00`)
             const evs = workspace.events.filter((e) => e.date === d)
+            const tks = workspace.tasks.filter((t) => t.date === d && t.timeSlot)
             const outside = d.slice(0, 7) !== cursor.slice(0, 7)
             return (
               <div
@@ -326,7 +353,7 @@ export function CalendarPage({
                 onClick={() => openNew(d, 9)}
               >
                 <div className="cal-month-num">{dt.getDate()}</div>
-                {evs.slice(0, 3).map((ev) => (
+                {evs.slice(0, 2).map((ev) => (
                   <button
                     key={ev.id}
                     type="button"
@@ -338,6 +365,26 @@ export function CalendarPage({
                   >
                     {ev.title}
                   </button>
+                ))}
+                {tks.slice(0, 2).map((t) => (
+                  <a
+                    key={t.id}
+                    href={buildGoogleCalendarLink({
+                      id: t.id,
+                      title: t.title,
+                      date: t.date,
+                      startTime: t.timeSlot || '09:00',
+                      endTime: t.timeSlot || '09:30',
+                      allDay: false,
+                      color: 'slate',
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="cal-ev-pill c-slate"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {t.timeSlot} {t.title} ↗
+                  </a>
                 ))}
               </div>
             )
@@ -351,7 +398,8 @@ export function CalendarPage({
             <h2>Schedule for {cursor}</h2>
             <button type="button" className="primary small" onClick={() => openNew(cursor, 9)}>+ Add event</button>
           </div>
-          {workspace.events.filter((e) => e.date === cursor).length === 0 ? (
+          {workspace.events.filter((e) => e.date === cursor).length === 0 &&
+          workspace.tasks.filter((t) => t.date === cursor && t.timeSlot).length === 0 ? (
             <p className="muted">No events scheduled for this day.</p>
           ) : (
             <div className="cal-agenda-list">
@@ -370,6 +418,32 @@ export function CalendarPage({
                       rel="noopener noreferrer"
                       className="ghost small"
                       onClick={(e) => e.stopPropagation()}
+                    >
+                      Add to Google Calendar ↗
+                    </a>
+                  </div>
+                ))}
+              {workspace.tasks
+                .filter((t) => t.date === cursor && t.timeSlot)
+                .map((t) => (
+                  <div key={t.id} className="cal-agenda-row c-slate">
+                    <div>
+                      <strong>Task: {t.title}</strong>
+                      <small>{t.timeSlot}</small>
+                    </div>
+                    <a
+                      href={buildGoogleCalendarLink({
+                        id: t.id,
+                        title: t.title,
+                        date: t.date,
+                        startTime: t.timeSlot || '09:00',
+                        endTime: t.timeSlot || '09:30',
+                        allDay: false,
+                        color: 'slate',
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ghost small"
                     >
                       Add to Google Calendar ↗
                     </a>
@@ -404,6 +478,32 @@ export function CalendarPage({
                   </a>
                 </div>
               ))}
+              {workspace.tasks
+                .filter((t) => t.timeSlot)
+                .map((t) => (
+                  <div key={t.id} className="cal-agenda-row c-slate">
+                    <div>
+                      <strong>Task: {t.title}</strong>
+                      <small>{t.date} · {t.timeSlot}</small>
+                    </div>
+                    <a
+                      href={buildGoogleCalendarLink({
+                        id: t.id,
+                        title: t.title,
+                        date: t.date,
+                        startTime: t.timeSlot || '09:00',
+                        endTime: t.timeSlot || '09:30',
+                        allDay: false,
+                        color: 'slate',
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ghost small"
+                    >
+                      Google Calendar ↗
+                    </a>
+                  </div>
+                ))}
           </div>
         </div>
       )}

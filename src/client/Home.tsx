@@ -659,6 +659,7 @@ export function Home({
           tasks={workspace.tasks}
           events={workspace.events}
           today={today}
+          googleCalendarSync={Boolean(data.prefs.googleCalendarSync)}
           onUpdateTasks={(tasks) => void actions.saveWorkspace({ ...workspace, tasks })}
         />
 
@@ -695,8 +696,14 @@ export function Home({
           <BreatheCard
             onCompleteSession={(minutes) => {
               const prevBonus = workspace.xpBonusLogs[today] ?? 0
+              const habits = workspace.habits.map((h) =>
+                h.icon === 'meditation' || h.id === 'hab-meditate'
+                  ? { ...h, logs: { ...h.logs, [today]: (h.logs[today] ?? 0) + minutes } }
+                  : h,
+              )
               void actions.saveWorkspace({
                 ...workspace,
+                habits,
                 breatheSessions: [
                   ...workspace.breatheSessions,
                   { date: today, minutes, at: Date.now() },

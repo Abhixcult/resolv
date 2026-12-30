@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import type { AppTheme, BannerId, BannerStyle, Category, Prefs, Theme, User } from '../shared/types'
+import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, Prefs, Theme, User } from '../shared/types'
 import { APP_THEME_META, BANNER_TEMPLATES, THEME_META } from './game'
 import { AVATAR_PRESETS, AvatarArt, isImageAvatar, ProfileAvatar, ThemeMark, ThemeScene } from './illustrations'
 import { ResolvLogo } from './ResolvLogo'
@@ -661,6 +661,24 @@ export function Settings({
               >
                 <span />
               </button>
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <h2>Alarm tone</h2>
+                <p>Choose the built-in alarm sound for check-ins and habit reminders.</p>
+              </div>
+              <select
+                value={prefs.alarmTone ?? 'chime'}
+                disabled={saving}
+                aria-label="Alarm tone"
+                onChange={(event) => void save({ alarmTone: event.target.value as AlarmTone })}
+              >
+                <option value="chime">Gentle Chime</option>
+                <option value="bell">Classic Bell</option>
+                <option value="sunrise">Morning Sunrise</option>
+                <option value="urgent">Strong Alert</option>
+              </select>
             </div>
 
             <div className="setting-row">
