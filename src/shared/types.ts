@@ -109,6 +109,8 @@ export type Habit = {
   xp: number
   flower: 'daisy' | 'cosmos' | 'tulip' | 'lavender' | 'poppy' | 'sunflower'
   logs: Record<string, number>
+  daysOfWeek?: number[] // 0=Sun..6=Sat; empty/undefined = every day
+  reminderTime?: string | null
   linkedResolutionId?: string | null
   linkedStepId?: string | null
   createdAt: number

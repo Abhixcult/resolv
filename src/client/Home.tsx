@@ -219,12 +219,11 @@ export function Home({
   const weather = useWeather()
   const hour = now.getHours()
   const phaseParam = new URLSearchParams(window.location.search).get('phase')
-  const autoPhase =
+  const phase =
     phaseParam === 'dawn' || phaseParam === 'morning' || phaseParam === 'afternoon' || phaseParam === 'dusk' || phaseParam === 'night'
       ? phaseParam
       : phaseFor(hour)
-  const [phaseOverride, setPhaseOverride] = useState<'dawn' | 'morning' | 'dusk' | 'night' | null>(null)
-  const phase = phaseOverride ?? autoPhase
+  const [waterPourTick, setWaterPourTick] = useState(0)
   const today = dateISO(now)
   const workspace = data.workspace
   const bloomTotal = workspace.habits.length
@@ -435,25 +434,6 @@ export function Home({
             <span className="glass-chip">🔥 {streak.current} days</span>
             <span className="glass-chip">⚡ {todayXp} XP today</span>
           </div>
-          <div className="hero-phase-switch glass-chip" role="group" aria-label="Time of day">
-            {([
-              { id: 'dawn', label: 'Dawn', icon: '🌅' },
-              { id: 'morning', label: 'Day', icon: '☀️' },
-              { id: 'dusk', label: 'Dusk', icon: '🌇' },
-              { id: 'night', label: 'Night', icon: '🌙' },
-            ] as const).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={phase === item.id || (item.id === 'morning' && phase === 'afternoon') ? 'active' : ''}
-                onClick={() => setPhaseOverride(item.id)}
-                title={item.label}
-                aria-label={item.label}
-              >
-                {item.icon}
-              </button>
-            ))}
-          </div>
           <div className="hero-dial glass">
             <Ring percent={yearPercent} color="#ffffff" track="rgba(255,255,255,0.22)" size={96} stroke={8}>
               <div className="year-dial-label">
@@ -603,6 +583,51 @@ export function Home({
         )}
       </section>
 
+      {data.resolutions.length > 0 && (
+        <section className="res-dash-section" aria-label="Resolutions progress">
+          <div className="res-dash-grid">
+            {data.resolutions.slice(0, 6).map((res) => {
+              const cat = data.categories.find((c) => c.id === res.categoryId)
+              const meta = THEME_META[cat?.theme ?? 'other']
+              const stats = resolutionStats(res, data.steps)
+              const nextStep = data.steps
+                .filter((s) => s.resolutionId === res.id && !s.done)
+                .sort((a, b) => a.position - b.position)[0]
+              return (
+                <div key={res.id} className="bento-card res-dash-card">
+                  <div className="res-dash-top">
+                    <span className="goal-meta-pill" style={{ color: meta.deep, background: meta.soft }}>
+                      {cat?.name ?? 'Goal'}
+                    </span>
+                    <Ring percent={stats.percent} color={meta.accent} track="var(--line)" size={44} stroke={5}>
+                      <small style={{ fontSize: 10, fontWeight: 700 }}>{stats.percent}%</small>
+                    </Ring>
+                  </div>
+                  <a href={`#/c/${res.categoryId}`} className="res-dash-title">{res.title}</a>
+                  <div className="bar"><i style={{ width: `${stats.percent}%`, background: meta.accent }} /></div>
+                  <div className="res-dash-foot">
+                    <small className="muted">{stats.stepsDone}/{stats.stepsTotal} steps</small>
+                    {nextStep && (
+                      <button
+                        type="button"
+                        className="quick"
+                        onClick={() =>
+                          nextStep.target !== null
+                            ? void addOne(nextStep.id)
+                            : void completeStep(nextStep.id)
+                        }
+                      >
+                        {nextStep.target !== null ? `+1 ${nextStep.unit}` : 'Done'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
       <div className="bento-dashboard" data-tour="bento">
         <div className="section-head" style={{ marginBottom: -4 }}>
           <div>
@@ -618,11 +643,13 @@ export function Home({
             today={today}
             onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
             onSyncResolutionStep={(stepId, delta) => void actions.logStep(stepId, delta)}
+            onWaterIncrement={() => setWaterPourTick((t) => t + 1)}
           />
           <HydrationCard
             habits={workspace.habits}
             today={today}
             prefs={data.prefs}
+            externalPourTick={waterPourTick}
             onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
             onSavePrefs={(prefs) => void actions.savePrefs(prefs)}
           />

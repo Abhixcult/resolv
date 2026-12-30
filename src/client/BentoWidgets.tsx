@@ -13,6 +13,12 @@ import type {
   WorkspaceData,
 } from '../shared/types'
 import type { LevelInfo } from './game'
+import {
+  isAutoStepsActive,
+  isMotionSupported,
+  startAutoSteps,
+  stopAutoSteps,
+} from './steps'
 import { navigate } from './store'
 import {
   addDaysISO,
@@ -79,29 +85,119 @@ function HabitSvgIcon({ icon }: { icon: HabitIcon }) {
   }
 }
 
-function CardFlower({ flower, done }: { flower: Habit['flower']; done: boolean }) {
+function CardFlower({
+  flower,
+  progress,
+}: {
+  flower: Habit['flower']
+  progress: number
+}) {
   const petal = FLOWER_COLORS[flower]
-  if (!done) {
+  // Stage 1: Seed (0%)
+  if (progress <= 0) {
     return (
-      <svg className="hab-flower" width="28" height="36" viewBox="0 0 28 36" aria-hidden="true">
-        <path d="M14 34 V20" stroke="#4d8a45" strokeWidth="2.2" strokeLinecap="round" />
-        <ellipse cx="9.5" cy="25" rx="4.5" ry="2.1" fill="#68ab5a" transform="rotate(-28 9.5 25)" />
-        <ellipse cx="18.5" cy="22" rx="4.2" ry="2" fill="#7bbc69" transform="rotate(26 18.5 22)" />
-        <circle cx="14" cy="18" r="2.6" fill="#d97f66" />
+      <svg className="hab-flower stage-seed" width="28" height="32" viewBox="0 0 28 32" aria-hidden="true">
+        <ellipse cx="14" cy="27" rx="8" ry="2.6" fill="#8b6b4c" opacity="0.45" />
+        <path d="M14 20 C17 20 18.5 23.5 14 26.5 C9.5 23.5 11 20 14 20 Z" fill="#a67c52" stroke="#7d5935" strokeWidth="1" />
       </svg>
     )
   }
+  // Stage 2: Tiny Sprout (1-39%)
+  if (progress < 0.4) {
+    return (
+      <svg className="hab-flower stage-sprout" width="28" height="36" viewBox="0 0 28 36" aria-hidden="true">
+        <ellipse cx="14" cy="33" rx="7" ry="2" fill="#8b6b4c" opacity="0.35" />
+        <path d="M14 33 Q13.5 26 14 21" fill="none" stroke="#4d8a45" strokeWidth="2.1" strokeLinecap="round" />
+        <ellipse cx="10.2" cy="24" rx="4.2" ry="2" fill="#73b865" transform="rotate(-30 10.2 24)" />
+        <ellipse cx="17.8" cy="22" rx="4" ry="1.9" fill="#84c975" transform="rotate(28 17.8 22)" />
+      </svg>
+    )
+  }
+  // Stage 3: Sapling with colored bud (40-79%)
+  if (progress < 0.8) {
+    return (
+      <svg className="hab-flower stage-sapling" width="30" height="40" viewBox="0 0 30 40" aria-hidden="true">
+        <path d="M15 38 Q13.5 26 15 15" fill="none" stroke="#4d8a45" strokeWidth="2.2" strokeLinecap="round" />
+        <ellipse cx="10" cy="29" rx="4.8" ry="2.2" fill="#63a656" transform="rotate(-28 10 29)" />
+        <ellipse cx="20" cy="24" rx="4.5" ry="2.1" fill="#76b868" transform="rotate(26 20 24)" />
+        <path d="M15 10 C18.5 11.5 18.5 16 15 17 C11.5 16 11.5 11.5 15 10 Z" fill={petal} stroke="#4d8a45" strokeWidth="1" />
+      </svg>
+    )
+  }
+  // Stage 4: Opening bud (80-99%)
+  if (progress < 1) {
+    return (
+      <svg className="hab-flower stage-bud" width="32" height="42" viewBox="0 0 32 42" aria-hidden="true">
+        <path d="M16 40 Q14.5 28 16 16" fill="none" stroke="#4d8a45" strokeWidth="2.3" strokeLinecap="round" />
+        <ellipse cx="11" cy="30" rx="5" ry="2.2" fill="#63a656" transform="rotate(-28 11 30)" />
+        <ellipse cx="21" cy="25" rx="4.8" ry="2.1" fill="#76b868" transform="rotate(26 21 25)" />
+        <g transform="translate(16 13)">
+          <ellipse cx="-3" cy="0" rx="3" ry="5.5" fill={petal} transform="rotate(-22)" />
+          <ellipse cx="3" cy="0" rx="3" ry="5.5" fill={petal} transform="rotate(22)" />
+          <ellipse cx="0" cy="-1" rx="3" ry="6" fill={petal} />
+          <circle cy="1" r="2.2" fill="#ffd45e" />
+        </g>
+      </svg>
+    )
+  }
+  // Stage 5: Full distinct botanical species (100%)
   return (
-    <svg className="hab-flower bloomed" width="32" height="44" viewBox="0 0 32 44" aria-hidden="true">
-      <path d="M16 42 V18" stroke="#4d8a45" strokeWidth="2.3" strokeLinecap="round" />
-      <ellipse cx="11" cy="31" rx="5" ry="2.2" fill="#68ab5a" transform="rotate(-28 11 31)" />
-      <ellipse cx="21" cy="27" rx="4.8" ry="2.1" fill="#7bbc69" transform="rotate(26 21 27)" />
-      <g transform="translate(16 14)">
-        {[0, 60, 120, 180, 240, 300].map((deg) => (
-          <ellipse key={deg} cx="0" cy="-6" rx="3.4" ry="5.6" fill={petal} transform={`rotate(${deg})`} />
-        ))}
-        <circle r="3.4" fill="#ffd45e" />
-      </g>
+    <svg className="hab-flower bloomed" width="34" height="46" viewBox="0 0 34 46" aria-hidden="true">
+      <path d="M17 44 Q15.5 30 17 17" fill="none" stroke="#4d8a45" strokeWidth="2.3" strokeLinecap="round" />
+      <ellipse cx="11.5" cy="33" rx="5.2" ry="2.3" fill="#63a656" transform="rotate(-28 11.5 33)" />
+      <ellipse cx="22.5" cy="28" rx="5" ry="2.2" fill="#76b868" transform="rotate(26 22.5 28)" />
+      {flower === 'tulip' && (
+        <g transform="translate(17 13)">
+          <path d="M-6 -4 C-6 5 0 7 0 7 C0 7 6 5 6 -4 C4 -1 2 -6 0 -7 C-2 -6 -4 -1 -6 -4 Z" fill={petal} stroke="rgba(43,38,34,0.16)" strokeWidth="0.8" />
+          <path d="M-3 -3 C-1 2 1 2 3 -3" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1.2" />
+        </g>
+      )}
+      {flower === 'lavender' && (
+        <g transform="translate(17 12)">
+          {[-7, -3, 1, 5].map((yy, i) => (
+            <g key={yy} transform={`translate(0 ${yy})`}>
+              <ellipse cx="-2.4" cy="0" rx="2.1" ry="2.8" fill={i % 2 === 0 ? '#9278c9' : '#a78ee0'} transform="rotate(-25 -2.4 0)" />
+              <ellipse cx="2.4" cy="0" rx="2.1" ry="2.8" fill={i % 2 === 0 ? '#a78ee0' : '#9278c9'} transform="rotate(25 2.4 0)" />
+            </g>
+          ))}
+        </g>
+      )}
+      {flower === 'sunflower' && (
+        <g transform="translate(17 14)">
+          {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
+            <ellipse key={deg} cx="0" cy="-7.2" rx="2.2" ry="4.6" fill="#f3c13a" transform={`rotate(${deg})`} />
+          ))}
+          <circle r="4.5" fill="#6b4423" />
+          <circle r="2.2" fill="#8c5b32" />
+        </g>
+      )}
+      {flower === 'poppy' && (
+        <g transform="translate(17 14)">
+          {[0, 90, 180, 270].map((deg) => (
+            <circle key={deg} cx="0" cy="-4.5" r="4.8" fill="#e56b6f" opacity="0.92" transform={`rotate(${deg})`} />
+          ))}
+          <circle r="2.8" fill="#2d2622" />
+          <circle r="1.2" fill="#ffd45e" />
+        </g>
+      )}
+      {(flower === 'daisy' || flower === 'cosmos') && (
+        <g transform="translate(17 14)">
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+            <ellipse
+              key={deg}
+              cx="0"
+              cy="-6.5"
+              rx={flower === 'daisy' ? 2.2 : 2.9}
+              ry="5.2"
+              fill={flower === 'daisy' ? '#fffdf8' : petal}
+              stroke="rgba(43,38,34,0.14)"
+              strokeWidth="0.6"
+              transform={`rotate(${deg})`}
+            />
+          ))}
+          <circle r="3.4" fill="#ffd45e" />
+        </g>
+      )}
     </svg>
   )
 }
@@ -116,6 +212,8 @@ function formatHabitValue(habit: Habit, val: number): string {
   return `${val.toLocaleString()} / ${habit.target.toLocaleString()} ${habit.unit}`.trim()
 }
 
+const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+
 export function HabitsCard({
   habits,
   resolutions,
@@ -123,6 +221,7 @@ export function HabitsCard({
   today,
   onUpdateHabits,
   onSyncResolutionStep,
+  onWaterIncrement,
 }: {
   habits: Habit[]
   resolutions: Resolution[]
@@ -130,11 +229,13 @@ export function HabitsCard({
   today: string
   onUpdateHabits: (next: Habit[]) => void
   onSyncResolutionStep?: (stepId: string, delta: number) => void
+  onWaterIncrement?: () => void
 }) {
   const [xpPop, setXpPop] = useState<{ id: string; xp: number } | null>(null)
   const [timerId, setTimerId] = useState<string | null>(null)
   const [timerSecs, setTimerSecs] = useState(0)
   const [menuId, setMenuId] = useState<string | null>(null)
+  const [editHabit, setEditHabit] = useState<Habit | null>(null)
   const [showAdd, setShowAdd] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newTarget, setNewTarget] = useState('1')
@@ -142,7 +243,12 @@ export function HabitsCard({
   const [newPillar, setNewPillar] = useState<LifePillar>('body')
   const [newCadence, setNewCadence] = useState<'daily' | 'weekly'>('daily')
   const [newColor, setNewColor] = useState<HabitColor>('sage')
+  const [newDays, setNewDays] = useState<number[]>([])
+  const [newTime, setNewTime] = useState('')
   const [newResId, setNewResId] = useState('')
+  const [stepsModalHabit, setStepsModalHabit] = useState<Habit | null>(null)
+  const [customSteps, setCustomSteps] = useState('')
+  const [autoStepsOn, setAutoStepsOn] = useState(() => isAutoStepsActive())
 
   useEffect(() => {
     if (!timerId) return
@@ -169,6 +275,10 @@ export function HabitsCard({
   }
 
   function advanceHabit(habit: Habit) {
+    if (habit.icon === 'steps' || habit.id === 'hab-steps') {
+      setStepsModalHabit(habit)
+      return
+    }
     const cur = habit.logs[today] ?? 0
     const wasDone = isHabitDoneOn(habit, today)
     let nextVal = cur
@@ -178,8 +288,6 @@ export function HabitsCard({
       nextVal = Math.min(habit.target, cur + 1)
     } else if (habit.unit === 'pages') {
       nextVal = Math.min(habit.target, cur + 5)
-    } else if (habit.unit === 'steps') {
-      nextVal = Math.min(habit.target, cur + 2000)
     } else if (habit.unit === 'm') {
       nextVal = Math.min(habit.target, cur + 15)
     } else {
@@ -189,10 +297,38 @@ export function HabitsCard({
       h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h,
     )
     onUpdateHabits(nextHabits)
+    if ((habit.icon === 'water' || habit.id === 'hab-water') && nextVal > cur) {
+      onWaterIncrement?.()
+    }
     if (!wasDone && nextVal >= habit.target) {
       triggerPop(habit.id, habit.xp)
       syncLinkedResolution(habit, 1)
     }
+  }
+
+  function addStepsAmount(habit: Habit, delta: number) {
+    const cur = habit.logs[today] ?? 0
+    const wasDone = isHabitDoneOn(habit, today)
+    const nextVal = Math.max(0, cur + delta)
+    onUpdateHabits(
+      habits.map((h) => (h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h)),
+    )
+    if (!wasDone && nextVal >= habit.target) {
+      triggerPop(habit.id, habit.xp)
+      syncLinkedResolution(habit, 1)
+    }
+  }
+
+  async function toggleAutoStepSync(habit: Habit) {
+    if (autoStepsOn) {
+      stopAutoSteps()
+      setAutoStepsOn(false)
+      return
+    }
+    const ok = await startAutoSteps((delta) => {
+      addStepsAmount(habit, delta)
+    })
+    setAutoStepsOn(ok)
   }
 
   function completeHabitNow(habit: Habit) {
@@ -201,6 +337,9 @@ export function HabitsCard({
     onUpdateHabits(
       habits.map((h) => (h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h)),
     )
+    if (!wasDone && (habit.icon === 'water' || habit.id === 'hab-water')) {
+      onWaterIncrement?.()
+    }
     if (!wasDone) {
       triggerPop(habit.id, habit.xp)
       syncLinkedResolution(habit, 1)
@@ -228,30 +367,71 @@ export function HabitsCard({
     }
   }
 
-  function addHabit(e: React.FormEvent) {
+  function openEditHabit(h: Habit) {
+    setEditHabit(h)
+    setNewTitle(h.title)
+    setNewTarget(String(h.target))
+    setNewUnit(h.unit)
+    setNewPillar(h.pillar)
+    setNewCadence(h.cadence)
+    setNewColor(h.color)
+    setNewDays(h.daysOfWeek ?? [])
+    setNewTime(h.reminderTime ?? '')
+    setNewResId(h.linkedResolutionId ?? '')
+    setShowAdd(true)
+    setMenuId(null)
+  }
+
+  function saveHabitForm(e: React.FormEvent) {
     e.preventDefault()
     if (!newTitle.trim()) return
     const target = Math.max(1, Number(newTarget) || 1)
-    const flowers: Habit['flower'][] = ['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower']
-    const next: Habit = {
-      id: `hab-${Date.now()}`,
-      title: newTitle.trim(),
-      icon: newPillar === 'mind' ? 'meditation' : newPillar === 'life' ? 'work' : 'fitness',
-      pillar: newPillar,
-      cadence: newCadence,
-      target,
-      unit: newUnit.trim(),
-      color: newColor,
-      xp: 15,
-      flower: flowers[habits.length % flowers.length]!,
-      logs: {},
-      linkedResolutionId: newResId || null,
-      createdAt: Date.now(),
+    if (editHabit) {
+      onUpdateHabits(
+        habits.map((h) =>
+          h.id === editHabit.id
+            ? {
+                ...h,
+                title: newTitle.trim(),
+                target,
+                unit: newUnit.trim(),
+                pillar: newPillar,
+                cadence: newCadence,
+                color: newColor,
+                daysOfWeek: newDays,
+                reminderTime: newTime || null,
+                linkedResolutionId: newResId || null,
+              }
+            : h,
+        ),
+      )
+      setEditHabit(null)
+    } else {
+      const flowers: Habit['flower'][] = ['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower']
+      const next: Habit = {
+        id: `hab-${Date.now()}`,
+        title: newTitle.trim(),
+        icon: newPillar === 'mind' ? 'meditation' : newPillar === 'life' ? 'work' : 'fitness',
+        pillar: newPillar,
+        cadence: newCadence,
+        target,
+        unit: newUnit.trim(),
+        color: newColor,
+        xp: 15,
+        flower: flowers[habits.length % flowers.length]!,
+        logs: {},
+        daysOfWeek: newDays,
+        reminderTime: newTime || null,
+        linkedResolutionId: newResId || null,
+        createdAt: Date.now(),
+      }
+      onUpdateHabits([...habits, next])
     }
-    onUpdateHabits([...habits, next])
     setNewTitle('')
     setNewTarget('1')
     setNewUnit('')
+    setNewDays([])
+    setNewTime('')
     setNewResId('')
     setShowAdd(false)
   }
@@ -298,7 +478,7 @@ export function HabitsCard({
       </div>
 
       {showAdd && (
-        <form className="hab-add-form" onSubmit={addHabit}>
+        <form className="hab-add-form" onSubmit={saveHabitForm}>
           <input
             type="text"
             placeholder="Habit name (e.g. Read 10 pages)"
@@ -330,6 +510,12 @@ export function HabitsCard({
             <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
           </select>
+          <input
+            type="time"
+            value={newTime}
+            onChange={(e) => setNewTime(e.target.value)}
+            title="Scheduled time (optional)"
+          />
           <select value={newColor} onChange={(e) => setNewColor(e.target.value as HabitColor)}>
             {COLOR_OPTIONS.map((c) => (
               <option key={c.id} value={c.id}>{c.label}</option>
@@ -343,8 +529,37 @@ export function HabitsCard({
               ))}
             </select>
           )}
-          <button type="submit" className="primary small">Add</button>
-          <button type="button" className="ghost small" onClick={() => setShowAdd(false)}>Cancel</button>
+          <div className="hab-days-picker" aria-label="Repeat on days">
+            <small>Days:</small>
+            {DAY_LABELS.map((lbl, idx) => {
+              const active = newDays.includes(idx)
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  className={active ? 'active' : ''}
+                  onClick={() =>
+                    setNewDays((prev) =>
+                      prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx].sort(),
+                    )
+                  }
+                >
+                  {lbl}
+                </button>
+              )
+            })}
+          </div>
+          <button type="submit" className="primary small">{editHabit ? 'Save' : 'Add'}</button>
+          <button
+            type="button"
+            className="ghost small"
+            onClick={() => {
+              setShowAdd(false)
+              setEditHabit(null)
+            }}
+          >
+            Cancel
+          </button>
         </form>
       )}
 
@@ -484,6 +699,9 @@ export function HabitsCard({
                           ))}
                         </select>
                       )}
+                      <button type="button" onClick={() => openEditHabit(habit)}>
+                        Edit habit
+                      </button>
                       <button
                         type="button"
                         className="danger-text"
@@ -517,13 +735,76 @@ export function HabitsCard({
                     )
                     return res ? <span className="hab-res-link">🎯 {res.title}</span> : null
                   })()}
+                  {(habit.daysOfWeek?.length || habit.reminderTime) && (
+                    <span className="hab-sched-badge">
+                      {habit.daysOfWeek?.length ? habit.daysOfWeek.map((d) => DAY_LABELS[d]).join('·') : 'Daily'}
+                      {habit.reminderTime ? ` ${habit.reminderTime}` : ''}
+                    </span>
+                  )}
                 </div>
-                <CardFlower flower={habit.flower} done={done} />
+                <CardFlower flower={habit.flower} progress={pct / 100} />
               </div>
             </div>
           )
         })}
       </div>
+
+      {stepsModalHabit && (
+        <div className="modal-backdrop" onClick={() => setStepsModalHabit(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h2>Log steps · {stepsModalHabit.title}</h2>
+              <button type="button" className="ghost small" onClick={() => setStepsModalHabit(null)}>×</button>
+            </div>
+            <p className="muted">
+              Today: <strong>{(habits.find((h) => h.id === stepsModalHabit.id)?.logs[today] ?? 0).toLocaleString()}</strong> / {stepsModalHabit.target.toLocaleString()} steps
+            </p>
+            <div className="goal-steppers">
+              {[500, 2000, 5000, 10000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => addStepsAmount(stepsModalHabit, amt)}
+                >
+                  +{amt.toLocaleString()}
+                </button>
+              ))}
+            </div>
+            <div className="task-quick-add" style={{ marginTop: 8 }}>
+              <input
+                type="number"
+                min={1}
+                placeholder="Custom steps (e.g. 10000, 20000)"
+                value={customSteps}
+                onChange={(e) => setCustomSteps(e.target.value)}
+              />
+              <button
+                type="button"
+                className="primary small"
+                onClick={() => {
+                  const n = Number(customSteps)
+                  if (Number.isFinite(n) && n > 0) {
+                    addStepsAmount(stepsModalHabit, n)
+                    setCustomSteps('')
+                  }
+                }}
+              >
+                Add
+              </button>
+            </div>
+            {isMotionSupported() && (
+              <button
+                type="button"
+                className={autoStepsOn ? 'primary small' : 'ghost small'}
+                onClick={() => void toggleAutoStepSync(stepsModalHabit)}
+                style={{ marginTop: 10 }}
+              >
+                {autoStepsOn ? '● Auto-tracking steps (tap to stop)' : 'Auto-track steps from device sensor'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -532,16 +813,24 @@ export function HydrationCard({
   habits,
   today,
   prefs,
+  externalPourTick = 0,
   onUpdateHabits,
   onSavePrefs,
 }: {
   habits: Habit[]
   today: string
   prefs: Prefs
+  externalPourTick?: number
   onUpdateHabits: (next: Habit[]) => void
   onSavePrefs: (next: Prefs) => void
 }) {
   const [pouring, setPouring] = useState(false)
+  useEffect(() => {
+    if (externalPourTick <= 0) return
+    setPouring(true)
+    const t = setTimeout(() => setPouring(false), 950)
+    return () => clearTimeout(t)
+  }, [externalPourTick])
   const waterHabit = habits.find((h) => h.icon === 'water' || h.id === 'hab-water')
   const goal = waterHabit?.target ?? prefs.waterGoalGlasses ?? 8
   const current = waterHabit ? (waterHabit.logs[today] ?? 0) : 0
@@ -1122,42 +1411,51 @@ export function OrchardCard({
         </div>
       </div>
 
-      <svg className="orchard-tree" viewBox="0 0 260 205" aria-hidden="true">
+      <svg className="orchard-tree" viewBox="0 0 280 215" aria-hidden="true">
         <defs>
           <radialGradient id="orchardLawn" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#6ea86b" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#8dbb88" stopOpacity="0.15" />
+            <stop offset="0%" stopColor="#5d9c5a" stopOpacity="0.62" />
+            <stop offset="100%" stopColor="#8dbb88" stopOpacity="0.1" />
           </radialGradient>
-          <linearGradient id="orchardBark" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#5a3b2a" />
-            <stop offset="50%" stopColor="#7a533c" />
-            <stop offset="100%" stopColor="#4f3324" />
+          <linearGradient id="banyanBark" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#4f3322" />
+            <stop offset="45%" stopColor="#7a5339" />
+            <stop offset="100%" stopColor="#452b1c" />
           </linearGradient>
         </defs>
-        <ellipse cx="130" cy="186" rx="92" ry="13" fill="url(#orchardLawn)" />
-        {/* Organic trunk and roots */}
+        <ellipse cx="140" cy="196" rx="108" ry="13" fill="url(#orchardLawn)" />
+
+        {/* Banyan gnarled trunk & spreading buttress roots */}
         <path
-          d="M114 186 C121 174 123 152 121 124 C119 108 112 96 102 88 L112 85 C120 93 125 103 129 114 C134 100 142 90 154 83 L161 88 C148 97 141 108 139 124 C137 152 140 174 148 186 Z"
-          fill="url(#orchardBark)"
+          d="M114 196 C124 182 128 160 125 130 C123 114 108 100 84 90 L92 84 C112 92 126 104 134 116 C138 100 140 84 140 72 L147 72 C147 86 149 102 153 116 C162 103 178 92 198 84 L204 91 C180 101 164 114 161 130 C158 160 163 182 174 196 Z"
+          fill="url(#banyanBark)"
         />
-        <path d="M128 118 L128 72" stroke="#684532" strokeWidth="6.5" strokeLinecap="round" />
-        <path d="M121 114 L82 90 M137 108 L175 88" stroke="#684532" strokeWidth="4.8" strokeLinecap="round" />
+        {/* Hanging Banyan aerial prop roots */}
+        <path d="M88 94 C86 128 84 162 86 192" fill="none" stroke="#6c4730" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M104 104 C103 134 102 165 103 193" fill="none" stroke="#7d553b" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M182 103 C184 134 186 164 184 192" fill="none" stroke="#6c4730" strokeWidth="3" strokeLinecap="round" />
+        <path d="M198 94 C200 128 201 162 199 191" fill="none" stroke="#7d553b" strokeWidth="2.2" strokeLinecap="round" />
 
-        {/* Layered lush canopy */}
+        {/* Scalloped organic Banyan foliage canopy */}
         <g className="orchard-canopy">
-          <circle cx="76" cy="96" r="28" fill="#46844d" />
-          <circle cx="182" cy="94" r="30" fill="#427e49" />
-          <circle cx="102" cy="70" r="34" fill="#529459" />
-          <circle cx="158" cy="72" r="33" fill="#4c8c53" />
-          <circle cx="130" cy="56" r="38" fill="#60a667" />
-          <circle cx="94" cy="90" r="26" fill="#68ae6f" opacity="0.85" />
-          <circle cx="164" cy="92" r="26" fill="#5ea365" opacity="0.85" />
-          <circle cx="130" cy="78" r="32" fill="#73ba7a" opacity="0.72" />
+          <path
+            d="M44 106 C32 88 46 66 68 68 C74 44 104 34 126 44 C142 26 176 28 190 48 C214 44 236 62 228 84 C244 96 236 118 214 116 C198 126 172 122 158 112 C142 122 118 122 104 112 C86 122 58 122 44 106 Z"
+            fill="#3f7c46"
+          />
+          <path
+            d="M58 98 C50 82 64 64 84 66 C92 46 118 40 138 48 C154 34 182 38 194 56 C214 54 226 70 218 88 C206 102 184 104 166 96 C150 106 126 106 112 96 C94 106 68 106 58 98 Z"
+            fill="#55985b"
+          />
+          <path
+            d="M78 86 C74 72 90 58 108 62 C118 48 144 46 160 56 C178 52 198 64 194 80 C180 92 158 92 142 84 C124 94 94 94 78 86 Z"
+            fill="#6cb272"
+            opacity="0.88"
+          />
 
-          {/* Cherry / orchard blossom clusters */}
+          {/* Banyan / cherry blossom clusters */}
           {Array.from({ length: blossomCount }).map((_, i) => {
-            const bx = 60 + ((i * 37) % 140)
-            const by = 36 + ((i * 23) % 68)
+            const bx = 66 + ((i * 39) % 148)
+            const by = 44 + ((i * 21) % 52)
             const s = 0.65 + (i % 3) * 0.16
             return (
               <g key={i} transform={`translate(${bx} ${by}) scale(${s})`} className="orchard-blossom" style={{ animationDelay: `${-(i * 0.4)}s` }}>
@@ -1171,8 +1469,8 @@ export function OrchardCard({
         </g>
 
         {/* Falling petals */}
-        <ellipse className="orchard-petal p1" cx="92" cy="128" rx="3" ry="1.8" fill="#f7bdd0" />
-        <ellipse className="orchard-petal p2" cx="168" cy="136" rx="2.8" ry="1.7" fill="#ffe2ec" />
+        <ellipse className="orchard-petal p1" cx="98" cy="128" rx="3" ry="1.8" fill="#f7bdd0" />
+        <ellipse className="orchard-petal p2" cx="176" cy="136" rx="2.8" ry="1.7" fill="#ffe2ec" />
       </svg>
 
       <div className="orchard-xp">

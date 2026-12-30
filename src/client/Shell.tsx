@@ -808,7 +808,6 @@ export function Shell({
             { href: '#/journal', r: '/journal', label: 'Journal', icon: 'M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M18.5 3.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4 9.5-9.5Z' },
             { href: '#/library', r: '/library', label: 'Library', icon: 'M4 5.5h6.5A2.5 2.5 0 0 1 13 8v11a2 2 0 0 0-2-2H4V5.5ZM20 5.5h-6.5A2.5 2.5 0 0 0 11 8v11a2 2 0 0 1 2-2H20V5.5Z' },
             { href: '#/finance', r: '/finance', label: 'Finance', icon: 'M4 7h16v11H4zM15 12.5h5' },
-            { href: '#/vision', r: '/vision', label: 'Vision Board', icon: 'M4 5h16v14H4zM8 14l3-3 3 3 4-4' },
             { href: '#/history', r: '/history', label: 'History', icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2' },
             { href: '#/awards', r: '/awards', label: 'Achievements', icon: 'M12 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5' },
           ].map((item) => (
@@ -1003,12 +1002,10 @@ export function Shell({
           />
         )}
 
-        {(route === '/goals' || route === '/vision') && (
+        {route === '/goals' && (
           <GoalsPage
-            key={route}
             data={data}
             actions={actions}
-            initialTab={route === '/vision' ? 'board' : 'goals'}
             onNewResolution={() => setGoalModal(true)}
             onEditResolution={(resolution) => setResModal({ resolution })}
           />
@@ -1039,11 +1036,16 @@ export function Shell({
           />
         )}
 
-        {route === '/history' && <HistoryPage workspace={data.workspace} />}
+        {route === '/history' && (
+          <HistoryPage
+            workspace={data.workspace}
+            onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
+          />
+        )}
 
         {inviteCode && <InvitePage code={inviteCode} user={profile} />}
 
-        {!['/', '/calendar', '/goals', '/vision', '/library', '/journal', '/finance', '/history', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
+        {!['/', '/calendar', '/goals', '/library', '/journal', '/finance', '/history', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
           <NotFound />
         )}
 
@@ -1129,7 +1131,6 @@ export function Shell({
                 { href: '#/library', label: 'Library', emoji: '📚' },
                 { href: '#/journal', label: 'Journal', emoji: '📝' },
                 { href: '#/finance', label: 'Finance', emoji: '💰' },
-                { href: '#/vision', label: 'Vision Board', emoji: '🖼️' },
                 { href: '#/history', label: 'History', emoji: '📅' },
                 { href: '#/awards', label: 'Achievements', emoji: '🏆' },
                 { href: '#/settings', label: 'Settings', emoji: '⚙️' },

@@ -371,16 +371,56 @@ export function FinancePage({
   )
 }
 
-export function HistoryPage({ workspace }: { workspace: WorkspaceData }) {
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export function HistoryPage({
+  workspace,
+  onSaveWorkspace,
+}: {
+  workspace: WorkspaceData
+  onSaveWorkspace: (next: WorkspaceData) => void
+}) {
   const today = dateISO()
   const doneToday = workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
+
+  function toggleDay(habitId: string, dayIdx: number) {
+    const nextHabits = workspace.habits.map((h) => {
+      if (h.id !== habitId) return h
+      const cur = h.daysOfWeek ?? []
+      const nextDays = cur.includes(dayIdx)
+        ? cur.filter((d) => d !== dayIdx)
+        : [...cur, dayIdx].sort()
+      return { ...h, daysOfWeek: nextDays }
+    })
+    onSaveWorkspace({ ...workspace, habits: nextHabits })
+  }
+
+  function setTime(habitId: string, time: string) {
+    onSaveWorkspace({
+      ...workspace,
+      habits: workspace.habits.map((h) =>
+        h.id === habitId ? { ...h, reminderTime: time || null } : h,
+      ),
+    })
+  }
+
+  function toggleDoneToday(habitId: string) {
+    onSaveWorkspace({
+      ...workspace,
+      habits: workspace.habits.map((h) => {
+        if (h.id !== habitId) return h
+        const done = isHabitDoneOn(h, today)
+        return { ...h, logs: { ...h.logs, [today]: done ? 0 : h.target } }
+      }),
+    })
+  }
 
   return (
     <div className="page module-page">
       <div className="goals-top">
         <div>
-          <span className="eyebrow">History & Review</span>
-          <h1>Consistency & streaks</h1>
+          <span className="eyebrow">History &amp; Schedule</span>
+          <h1>Consistency &amp; habit schedule</h1>
           <p className="muted">{doneToday} of {workspace.habits.length} habits complete today</p>
         </div>
       </div>
@@ -388,16 +428,57 @@ export function HistoryPage({ workspace }: { workspace: WorkspaceData }) {
       <ConsistencyCard workspace={workspace} today={today} />
 
       <div className="bento-card">
-        <h2>Habit streaks</h2>
+        <h2>Habits, frequency &amp; streaks</h2>
         <div className="hist-list">
           {workspace.habits.map((h) => {
             const st = habitStreak(h, today)
             const totalDays = Object.values(h.logs).filter((v) => v >= h.target).length
+            const done = isHabitDoneOn(h, today)
+            const days = h.daysOfWeek ?? []
             return (
-              <div key={h.id} className="hist-row">
-                <strong>{h.title}</strong>
-                <span>🔥 {st}{h.cadence === 'weekly' ? 'w' : 'd'} streak</span>
-                <small className="muted">{totalDays} completions</small>
+              <div key={h.id} className="hist-row hist-row-rich">
+                <div className="hist-main">
+                  <strong>{h.title}</strong>
+                  <small className="muted">
+                    🔥 {st}{h.cadence === 'weekly' ? 'w' : 'd'} streak · {totalDays} completions
+                  </small>
+                </div>
+                <div className="hab-days-picker">
+                  {DAY_SHORT.map((lbl, idx) => (
+                    <button
+                      key={lbl}
+                      type="button"
+                      className={days.includes(idx) ? 'active' : ''}
+                      onClick={() => toggleDay(h.id, idx)}
+                      title={`Repeat on ${lbl}`}
+                    >
+                      {lbl[0]}
+                    </button>
+                  ))}
+                  <input
+                    type="time"
+                    value={h.reminderTime ?? ''}
+                    onChange={(e) => setTime(h.id, e.target.value)}
+                    title="Scheduled time"
+                  />
+                </div>
+                <div className="goal-steppers">
+                  <button type="button" onClick={() => toggleDoneToday(h.id)}>
+                    {done ? '✓ Done' : 'Mark done'}
+                  </button>
+                  <button
+                    type="button"
+                    className="danger-text"
+                    onClick={() =>
+                      onSaveWorkspace({
+                        ...workspace,
+                        habits: workspace.habits.filter((x) => x.id !== h.id),
+                      })
+                    }
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             )
           })}

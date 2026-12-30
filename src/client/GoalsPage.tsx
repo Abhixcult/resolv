@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { HabitColor, LifePillar, Resolution, VisionItem } from '../shared/types'
+import type { Resolution } from '../shared/types'
 import { THEME_META, formatDate, resolutionStats } from './game'
 import { Ring } from './Ring'
 import type { Actions, AppData } from './store'
@@ -10,21 +10,13 @@ export function GoalsPage({
   actions,
   onNewResolution,
   onEditResolution,
-  initialTab = 'goals',
 }: {
   data: AppData
   actions: Actions
   onNewResolution: () => void
   onEditResolution: (r: Resolution) => void
-  initialTab?: 'goals' | 'board'
 }) {
-  const [tab, setTab] = useState<'goals' | 'board'>(initialTab)
   const [milestoneInputs, setMilestoneInputs] = useState<Record<string, string>>({})
-  const [visionTitle, setVisionTitle] = useState('')
-  const [visionSub, setVisionSub] = useState('')
-  const [visionPillar, setVisionPillar] = useState<LifePillar>('mind')
-  const [visionColor, setVisionColor] = useState<HabitColor>('lavender')
-  const [showAddVision, setShowAddVision] = useState(false)
 
   const year = new Date().getFullYear()
   const activeCount = data.resolutions.filter((r) => !resolutionStats(r, data.steps).done).length
@@ -58,27 +50,6 @@ export function GoalsPage({
     void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
   }
 
-  function addVision(e: React.FormEvent) {
-    e.preventDefault()
-    if (!visionTitle.trim()) return
-    const next: VisionItem = {
-      id: `vis-${Date.now()}`,
-      title: visionTitle.trim(),
-      subtitle: visionSub.trim(),
-      pillar: visionPillar,
-      color: visionColor,
-      year,
-      createdAt: Date.now(),
-    }
-    void actions.saveWorkspace({
-      ...data.workspace,
-      vision: [next, ...data.workspace.vision],
-    })
-    setVisionTitle('')
-    setVisionSub('')
-    setShowAddVision(false)
-  }
-
   return (
     <div className="page goals-page" data-tour="goals">
       <div className="goals-top">
@@ -89,28 +60,13 @@ export function GoalsPage({
         </div>
 
         <div className="goals-top-actions">
-          <div className="cal-seg" role="tablist">
-            <button type="button" className={tab === 'goals' ? 'active' : ''} onClick={() => setTab('goals')}>
-              Goals
-            </button>
-            <button type="button" className={tab === 'board' ? 'active' : ''} onClick={() => setTab('board')}>
-              {year} board
-            </button>
-          </div>
-          {tab === 'goals' ? (
-            <button type="button" className="primary small" onClick={onNewResolution}>
-              + Goal
-            </button>
-          ) : (
-            <button type="button" className="primary small" onClick={() => setShowAddVision((v) => !v)}>
-              + Vision card
-            </button>
-          )}
+          <button type="button" className="primary small" onClick={onNewResolution}>
+            + Goal
+          </button>
         </div>
       </div>
 
-      {tab === 'goals' ? (
-        data.resolutions.length === 0 ? (
+      {data.resolutions.length === 0 ? (
           <div className="bento-card">
             <p className="muted">No goals yet. Add your first goal to track milestones and auto-link habits.</p>
           </div>
@@ -229,63 +185,7 @@ export function GoalsPage({
             })}
           </div>
         )
-      ) : (
-        <div className="vision-section">
-          {showAddVision && (
-            <form className="bento-card vision-add-form" onSubmit={addVision}>
-              <input
-                type="text"
-                placeholder="Vision title (e.g. Run a half marathon)"
-                value={visionTitle}
-                onChange={(e) => setVisionTitle(e.target.value)}
-                required
-              />
-              <input
-                type="text"
-                placeholder="Short note or mantra"
-                value={visionSub}
-                onChange={(e) => setVisionSub(e.target.value)}
-              />
-              <select value={visionPillar} onChange={(e) => setVisionPillar(e.target.value as LifePillar)}>
-                <option value="body">Body</option>
-                <option value="mind">Mind</option>
-                <option value="life">Life</option>
-              </select>
-              <select value={visionColor} onChange={(e) => setVisionColor(e.target.value as HabitColor)}>
-                <option value="lavender">Lavender</option>
-                <option value="sage">Sage</option>
-                <option value="coral">Coral</option>
-                <option value="sky">Sky</option>
-                <option value="sand">Sand</option>
-              </select>
-              <button type="submit" className="primary small">Pin to board</button>
-            </form>
-          )}
-          <div className="vision-grid">
-            {data.workspace.vision.map((item) => (
-              <div key={item.id} className={`bento-card vision-card tone-${item.color}`}>
-                <div className="vision-card-top">
-                  <span className="eyebrow">{item.pillar}</span>
-                  <button
-                    type="button"
-                    className="ghost small"
-                    onClick={() =>
-                      void actions.saveWorkspace({
-                        ...data.workspace,
-                        vision: data.workspace.vision.filter((v) => v.id !== item.id),
-                      })
-                    }
-                  >
-                    ×
-                  </button>
-                </div>
-                <h3>{item.title}</h3>
-                {item.subtitle && <p className="muted">{item.subtitle}</p>}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      }
     </div>
   )
 }
