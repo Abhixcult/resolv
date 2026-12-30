@@ -8,6 +8,8 @@ import type {
   HabitIcon,
   LifePillar,
   Prefs,
+  Resolution,
+  Step,
   WorkspaceData,
 } from '../shared/types'
 import type { LevelInfo } from './game'
@@ -116,12 +118,18 @@ function formatHabitValue(habit: Habit, val: number): string {
 
 export function HabitsCard({
   habits,
+  resolutions,
+  steps,
   today,
   onUpdateHabits,
+  onSyncResolutionStep,
 }: {
   habits: Habit[]
+  resolutions: Resolution[]
+  steps: Step[]
   today: string
   onUpdateHabits: (next: Habit[]) => void
+  onSyncResolutionStep?: (stepId: string, delta: number) => void
 }) {
   const [xpPop, setXpPop] = useState<{ id: string; xp: number } | null>(null)
   const [timerId, setTimerId] = useState<string | null>(null)
@@ -134,6 +142,7 @@ export function HabitsCard({
   const [newPillar, setNewPillar] = useState<LifePillar>('body')
   const [newCadence, setNewCadence] = useState<'daily' | 'weekly'>('daily')
   const [newColor, setNewColor] = useState<HabitColor>('sage')
+  const [newResId, setNewResId] = useState('')
 
   useEffect(() => {
     if (!timerId) return
@@ -142,6 +151,14 @@ export function HabitsCard({
   }, [timerId])
 
   const doneCount = habits.filter((h) => isHabitDoneOn(h, today)).length
+
+  function syncLinkedResolution(habit: Habit, delta: number) {
+    if (!habit.linkedResolutionId || !onSyncResolutionStep || delta <= 0) return
+    const targetStep = steps.find(
+      (s) => s.resolutionId === habit.linkedResolutionId && s.target !== null && !s.done,
+    ) ?? steps.find((s) => s.resolutionId === habit.linkedResolutionId && !s.done)
+    if (targetStep) onSyncResolutionStep(targetStep.id, delta)
+  }
 
   function triggerPop(id: string, xp: number) {
     setXpPop({ id, xp })
@@ -171,6 +188,7 @@ export function HabitsCard({
     onUpdateHabits(nextHabits)
     if (!wasDone && nextVal >= habit.target) {
       triggerPop(habit.id, habit.xp)
+      syncLinkedResolution(habit, 1)
     }
   }
 
@@ -180,7 +198,10 @@ export function HabitsCard({
     onUpdateHabits(
       habits.map((h) => (h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h)),
     )
-    if (!wasDone) triggerPop(habit.id, habit.xp)
+    if (!wasDone) {
+      triggerPop(habit.id, habit.xp)
+      syncLinkedResolution(habit, 1)
+    }
   }
 
   function toggleTimer(habit: Habit) {
@@ -192,7 +213,10 @@ export function HabitsCard({
       onUpdateHabits(
         habits.map((h) => (h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h)),
       )
-      if (!wasDone && nextVal >= habit.target) triggerPop(habit.id, habit.xp)
+      if (!wasDone && nextVal >= habit.target) {
+        triggerPop(habit.id, habit.xp)
+        syncLinkedResolution(habit, 1)
+      }
       setTimerId(null)
       setTimerSecs(0)
     } else {
@@ -218,12 +242,14 @@ export function HabitsCard({
       xp: 15,
       flower: flowers[habits.length % flowers.length]!,
       logs: {},
+      linkedResolutionId: newResId || null,
       createdAt: Date.now(),
     }
     onUpdateHabits([...habits, next])
     setNewTitle('')
     setNewTarget('1')
     setNewUnit('')
+    setNewResId('')
     setShowAdd(false)
   }
 
@@ -236,15 +262,29 @@ export function HabitsCard({
         </div>
         <div className="hab-head-right">
           <div className="hab-bloom-line" aria-label={`${doneCount} of ${habits.length} bloomed`}>
+            <span className="hab-bloom-stem" aria-hidden="true" />
             {habits.map((h) => {
               const done = isHabitDoneOn(h, today)
+              const petal = FLOWER_COLORS[h.flower]
               return (
                 <span
                   key={h.id}
-                  className={`hab-node ${done ? 'done' : ''}`}
-                  style={{ ['--petal' as string]: FLOWER_COLORS[h.flower] }}
-                  title={`${h.title}: ${done ? 'Done' : 'Not yet'}`}
-                />
+                  className={`hab-node-flower ${done ? 'done' : ''}`}
+                  title={`${h.title}: ${done ? 'Bloomed' : 'Bud'}`}
+                >
+                  {done ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                      {[0, 72, 144, 216, 288].map((deg) => (
+                        <ellipse key={deg} cx="12" cy="6.2" rx="3.1" ry="4.8" fill={petal} transform={`rotate(${deg} 12 12)`} />
+                      ))}
+                      <circle cx="12" cy="12" r="3.2" fill="#ffd45e" />
+                    </svg>
+                  ) : (
+                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <circle cx="6" cy="6" r="3.2" fill="#89a87c" opacity="0.65" />
+                    </svg>
+                  )}
+                </span>
               )
             })}
           </div>
@@ -258,7 +298,7 @@ export function HabitsCard({
         <form className="hab-add-form" onSubmit={addHabit}>
           <input
             type="text"
-            placeholder="Habit name (e.g. Stretch, Read)"
+            placeholder="Habit name (e.g. Read 10 pages)"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             required
@@ -292,6 +332,14 @@ export function HabitsCard({
               <option key={c.id} value={c.id}>{c.label}</option>
             ))}
           </select>
+          {resolutions.length > 0 && (
+            <select value={newResId} onChange={(e) => setNewResId(e.target.value)} aria-label="Supports resolution">
+              <option value="">Link to a resolution (optional)...</option>
+              {resolutions.map((r) => (
+                <option key={r.id} value={r.id}>🎯 {r.title}</option>
+              ))}
+            </select>
+          )}
           <button type="submit" className="primary small">Add</button>
           <button type="button" className="ghost small" onClick={() => setShowAdd(false)}>Cancel</button>
         </form>
@@ -404,6 +452,10 @@ export function HabitsCard({
                       ? `${Math.floor(timerSecs / 60)}:${String(timerSecs % 60).padStart(2, '0')} running`
                       : formatHabitValue(habit, val)}
                   </small>
+                  {habit.linkedResolutionId && (() => {
+                    const res = resolutions.find((r) => r.id === habit.linkedResolutionId)
+                    return res ? <span className="hab-res-link">🎯 {res.title}</span> : null
+                  })()}
                 </div>
                 <CardFlower flower={habit.flower} done={done} />
               </div>
@@ -470,33 +522,108 @@ export function HydrationCard({
       </div>
 
       <div className={`water-stage ${pouring ? 'is-pouring' : ''}`}>
-        <svg className="water-pitcher" width="68" height="68" viewBox="0 0 80 80" aria-hidden="true">
-          <path d="M22 22 L52 22 L48 60 Q47 64 42 64 L30 64 Q25 64 24 60 Z" fill="#dcebf7" stroke="#7aaad4" strokeWidth="2.2" />
-          <path d="M52 28 C64 28 64 48 50 48" fill="none" stroke="#7aaad4" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M24 38 L50 38 L48 60 Q47 63 42 63 L30 63 Q25 63 24 60 Z" fill="#639cd0" opacity="0.7" />
+        <svg className="water-pitcher" width="76" height="76" viewBox="0 0 84 84" aria-hidden="true">
+          <defs>
+            <linearGradient id="pitcherGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#b9d8f2" stopOpacity="0.45" />
+            </linearGradient>
+            <linearGradient id="pitcherWater" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#86bce8" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#4683be" stopOpacity="0.95" />
+            </linearGradient>
+          </defs>
+          <path d="M18 22 L54 22 L50 62 Q48 68 42 68 L30 68 Q24 68 22 62 Z" fill="url(#pitcherGlass)" stroke="#7faed6" strokeWidth="2" />
+          <path d="M22 40 Q36 37 51 40 L50 62 Q48 67 42 67 L30 67 Q24 67 22 62 Z" fill="url(#pitcherWater)" />
+          <path d="M54 28 C68 28 68 50 51 50" fill="none" stroke="#7faed6" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M18 22 L12 18 L24 22" fill="#e6f2fc" stroke="#7faed6" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
 
-        <svg className="water-glass-svg" viewBox="0 0 180 200" aria-hidden="true">
+        <svg className="water-glass-svg" viewBox="0 0 190 215" aria-hidden="true">
           <defs>
-            <clipPath id="glass-clip">
-              <path d="M36 26 L144 26 L130 182 Q128 188 120 188 L60 188 Q52 188 50 182 Z" />
+            <clipPath id="glass-clip-real">
+              <path d="M36 26 L154 26 L138 188 Q136 196 126 196 L64 196 Q54 196 52 188 Z" />
             </clipPath>
+            <linearGradient id="glassBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.72" />
+              <stop offset="22%" stopColor="#e8f3fc" stopOpacity="0.28" />
+              <stop offset="78%" stopColor="#d9ebf9" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.6" />
+            </linearGradient>
+            <linearGradient id="waterFillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#7bb8ea" stopOpacity="0.92" />
+              <stop offset="55%" stopColor="#4f90cc" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#3572ad" stopOpacity="0.98" />
+            </linearGradient>
+            <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.88" />
+              <stop offset="100%" stopColor="#b5dbf7" stopOpacity="0.48" />
+            </linearGradient>
           </defs>
-          <g clipPath="url(#glass-clip)">
-            <rect x="30" y="20" width="120" height="175" fill="#f3f7fb" />
-            <g style={{ transform: `translateY(${162 - pct * 1.48}px)`, transition: 'transform 0.55s cubic-bezier(.22,.9,.32,1)' }}>
-              <path d="M20 8 Q 55 0 90 8 T 160 8 L 160 200 L 20 200 Z" fill="#629ad0" opacity="0.88" />
-              <rect x="48" y="10" width="22" height="20" rx="5" fill="#cde4f7" opacity="0.78" transform="rotate(-8 59 20)" />
-              <rect x="78" y="8" width="22" height="20" rx="5" fill="#d9ecfa" opacity="0.84" transform="rotate(6 89 18)" />
-              <rect x="106" y="11" width="20" height="18" rx="5" fill="#cde4f7" opacity="0.75" transform="rotate(-5 116 20)" />
+
+          {/* Back glass interior */}
+          <path d="M36 26 L154 26 L138 188 Q136 196 126 196 L64 196 Q54 196 52 188 Z" fill="url(#glassBodyGrad)" />
+
+          <g clipPath="url(#glass-clip-real)">
+            {/* Rising water level */}
+            <g style={{ transform: `translateY(${174 - pct * 1.54}px)`, transition: 'transform 0.6s cubic-bezier(.22,.9,.32,1)' }}>
+              {/* Back meniscus wave */}
+              <path className="water-wave-back" d="M-20 8 Q 25 0 70 8 T 160 8 T 250 8 L 250 210 L -20 210 Z" fill="#89c3f0" opacity="0.55" />
+              {/* Front water body */}
+              <path className="water-wave-front" d="M-20 10 Q 30 17 80 10 T 180 10 T 260 10 L 260 210 L -20 210 Z" fill="url(#waterFillGrad)" />
+              {/* Meniscus highlight line */}
+              <path className="water-wave-front" d="M-20 10 Q 30 17 80 10 T 180 10" fill="none" stroke="#d9f0ff" strokeWidth="1.8" opacity="0.85" />
+
+              {/* Floating translucent ice cubes */}
+              {pct > 8 && (
+                <g className="water-ice-group">
+                  <g transform="translate(54 6) rotate(-11)">
+                    <rect width="24" height="22" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="1.1" />
+                    <path d="M4 5 L18 5" stroke="#ffffff" strokeOpacity="0.8" strokeWidth="1.6" strokeLinecap="round" />
+                  </g>
+                  <g transform="translate(86 3) rotate(8)">
+                    <rect width="25" height="23" rx="5.5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.75" strokeWidth="1.1" />
+                    <path d="M4 5 L19 5" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1.6" strokeLinecap="round" />
+                  </g>
+                  <g transform="translate(115 8) rotate(-6)">
+                    <rect width="22" height="20" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="1.1" />
+                    <path d="M4 4.5 L16 4.5" stroke="#ffffff" strokeOpacity="0.75" strokeWidth="1.4" strokeLinecap="round" />
+                  </g>
+                </g>
+              )}
+
+              {/* Rising effervescent bubbles */}
+              {pct > 10 && (
+                <g fill="#e6f5ff" opacity="0.75">
+                  <circle className="water-bubble b1" cx="68" cy="110" r="2.2" />
+                  <circle className="water-bubble b2" cx="96" cy="135" r="3" />
+                  <circle className="water-bubble b3" cx="118" cy="95" r="1.9" />
+                  <circle className="water-bubble b4" cx="82" cy="150" r="2.5" />
+                </g>
+              )}
             </g>
+
+            {/* Pouring stream & splash droplets */}
             {pouring && (
-              <rect x="86" y="0" width="7" height="145" rx="3" fill="#7ab5e8" opacity="0.75" className="water-stream" />
+              <g>
+                <rect x="91" y="0" width="8" height="165" rx="4" fill="#8cc7f5" opacity="0.82" className="water-stream" />
+                <circle cx="84" cy="65" r="2.8" fill="#bfe3ff" className="water-splash s1" />
+                <circle cx="105" cy="72" r="2.4" fill="#bfe3ff" className="water-splash s2" />
+              </g>
             )}
           </g>
-          <path d="M36 26 L144 26 L130 182 Q128 188 120 188 L60 188 Q52 188 50 182 Z" fill="none" stroke="#9db2c6" strokeWidth="2.4" />
-          {[55, 80, 105, 130, 155].map((y, i) => (
-            <line key={y} x1={i % 2 === 0 ? 114 : 120} y1={y} x2="128" y2={y} stroke="#8ba3b8" strokeWidth="1.6" strokeLinecap="round" />
+
+          {/* Specular glass reflections */}
+          <path d="M45 36 L58 184" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
+          <path d="M52 44 L61 140" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" />
+          <path d="M144 36 L131 184" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+
+          {/* Glass outer rim & thick bottom */}
+          <ellipse cx="95" cy="26" rx="59" ry="7.5" fill="none" stroke="#9eb5c9" strokeWidth="2" />
+          <path d="M36 26 L52 188 Q54 198 64 198 L126 198 Q136 198 138 188 L154 26" fill="none" stroke="#9eb5c9" strokeWidth="2.2" />
+          <path d="M54 190 Q95 196 136 190" fill="none" stroke="#ffffff" strokeWidth="2.2" opacity="0.7" />
+          {[56, 82, 108, 134, 160].map((y, i) => (
+            <line key={y} x1={i % 2 === 0 ? 120 : 126} y1={y} x2="135" y2={y} stroke="#88a2b8" strokeWidth="1.6" strokeLinecap="round" />
           ))}
         </svg>
 
@@ -829,6 +956,9 @@ export function SleepCard({
             <stop offset="100%" stopColor="#f3d4b2" />
           </linearGradient>
         </defs>
+        {[[28, 22], [54, 42], [96, 18], [148, 26], [192, 19], [216, 48]].map(([sx, sy], idx) => (
+          <circle key={idx} cx={sx} cy={sy} r={idx % 2 === 0 ? 1.4 : 1} fill="#fff" className="sleep-star" style={{ animationDelay: `${-idx * 0.6}s` }} />
+        ))}
         <circle cx={mx} cy={my} r="13" fill="#f3f4f8" style={{ cursor: 'grab' }} />
         <circle cx={mx - 3} cy={my - 3} r="2.5" fill="#d5d8e2" />
         <circle cx={mx + 4} cy={my + 2} r="1.8" fill="#d5d8e2" />
@@ -882,20 +1012,57 @@ export function OrchardCard({
         </div>
       </div>
 
-      <svg className="orchard-tree" viewBox="0 0 240 190" aria-hidden="true">
-        <ellipse cx="120" cy="172" rx="78" ry="12" fill="#8dbb88" opacity="0.55" />
-        <path d="M112 170 Q116 130 113 102 L127 102 Q124 130 128 170 Z" fill="#6b4b38" />
-        <path d="M116 122 L84 95 M123 116 L154 90 M120 108 L120 74" stroke="#6b4b38" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="84" cy="86" r="28" fill="#5da062" />
-        <circle cx="154" cy="84" r="30" fill="#4f9156" />
-        <circle cx="120" cy="64" r="36" fill="#6eb171" />
-        <circle cx="96" cy="68" r="24" fill="#7fc280" opacity="0.8" />
-        <circle cx="142" cy="66" r="24" fill="#7fc280" opacity="0.8" />
-        {Array.from({ length: blossomCount }).map((_, i) => {
-          const bx = 66 + ((i * 29) % 108)
-          const by = 40 + ((i * 19) % 58)
-          return <circle key={i} cx={bx} cy={by} r={i % 2 === 0 ? 5.5 : 4.2} fill={i % 3 === 0 ? '#f6b2c6' : '#ffd8e4'} />
-        })}
+      <svg className="orchard-tree" viewBox="0 0 260 205" aria-hidden="true">
+        <defs>
+          <radialGradient id="orchardLawn" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#6ea86b" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#8dbb88" stopOpacity="0.15" />
+          </radialGradient>
+          <linearGradient id="orchardBark" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#5a3b2a" />
+            <stop offset="50%" stopColor="#7a533c" />
+            <stop offset="100%" stopColor="#4f3324" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="130" cy="186" rx="92" ry="13" fill="url(#orchardLawn)" />
+        {/* Organic trunk and roots */}
+        <path
+          d="M114 186 C121 174 123 152 121 124 C119 108 112 96 102 88 L112 85 C120 93 125 103 129 114 C134 100 142 90 154 83 L161 88 C148 97 141 108 139 124 C137 152 140 174 148 186 Z"
+          fill="url(#orchardBark)"
+        />
+        <path d="M128 118 L128 72" stroke="#684532" strokeWidth="6.5" strokeLinecap="round" />
+        <path d="M121 114 L82 90 M137 108 L175 88" stroke="#684532" strokeWidth="4.8" strokeLinecap="round" />
+
+        {/* Layered lush canopy */}
+        <g className="orchard-canopy">
+          <circle cx="76" cy="96" r="28" fill="#46844d" />
+          <circle cx="182" cy="94" r="30" fill="#427e49" />
+          <circle cx="102" cy="70" r="34" fill="#529459" />
+          <circle cx="158" cy="72" r="33" fill="#4c8c53" />
+          <circle cx="130" cy="56" r="38" fill="#60a667" />
+          <circle cx="94" cy="90" r="26" fill="#68ae6f" opacity="0.85" />
+          <circle cx="164" cy="92" r="26" fill="#5ea365" opacity="0.85" />
+          <circle cx="130" cy="78" r="32" fill="#73ba7a" opacity="0.72" />
+
+          {/* Cherry / orchard blossom clusters */}
+          {Array.from({ length: blossomCount }).map((_, i) => {
+            const bx = 60 + ((i * 37) % 140)
+            const by = 36 + ((i * 23) % 68)
+            const s = 0.65 + (i % 3) * 0.16
+            return (
+              <g key={i} transform={`translate(${bx} ${by}) scale(${s})`} className="orchard-blossom" style={{ animationDelay: `${-(i * 0.4)}s` }}>
+                {[0, 72, 144, 216, 288].map((deg) => (
+                  <ellipse key={deg} cx="0" cy="-4.5" rx="2.7" ry="4.2" fill={i % 2 === 0 ? '#f8bfd0' : '#ffe6ee'} transform={`rotate(${deg})`} />
+                ))}
+                <circle r="2.1" fill="#ffd66b" />
+              </g>
+            )
+          })}
+        </g>
+
+        {/* Falling petals */}
+        <ellipse className="orchard-petal p1" cx="92" cy="128" rx="3" ry="1.8" fill="#f7bdd0" />
+        <ellipse className="orchard-petal p2" cx="168" cy="136" rx="2.8" ry="1.7" fill="#ffe2ec" />
       </svg>
 
       <div className="orchard-xp">

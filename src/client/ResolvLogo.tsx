@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 type LogoProps = {
   size?: number
   variant?: 'icon' | 'mark' | 'dark' | 'mono'
@@ -33,7 +35,8 @@ export function ResolvLogo({
   const windingPath =
     'M30 88 C42 79 52 70 49 60 C46.5 51 35 47 41 39.5 C44 36 48 34.8 52 34.5'
 
-  const suffix = `${variant}-${animated ? 'anim' : 'static'}`
+  const uid = useId().replace(/:/g, '')
+  const suffix = `${variant}-${animated ? 'anim' : 'static'}-${uid}`
   const maskId = `resolv-mask-${suffix}`
   const channelMaskId = `resolv-channel-${suffix}`
   const pathId = `resolv-route-${suffix}`

@@ -467,78 +467,6 @@ export function Home({
         </div>
       </section>
 
-      <div className="bento-dashboard" data-tour="bento">
-        <div className="bento-row-habits">
-          <HabitsCard
-            habits={workspace.habits}
-            today={today}
-            onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
-          />
-          <HydrationCard
-            habits={workspace.habits}
-            today={today}
-            prefs={data.prefs}
-            onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
-            onSavePrefs={(prefs) => void actions.savePrefs(prefs)}
-          />
-        </div>
-
-        <TasksTimelineCard
-          tasks={workspace.tasks}
-          events={workspace.events}
-          today={today}
-          onUpdateTasks={(tasks) => void actions.saveWorkspace({ ...workspace, tasks })}
-        />
-
-        <div className="bento-row-lib-sleep">
-          <LibraryCard
-            books={workspace.books}
-            readingGoal={data.prefs.readingGoalYear ?? 24}
-          />
-          <SleepCard
-            sleepLogs={workspace.sleepLogs}
-            today={today}
-            onSetSleep={(hours) => {
-              const habits = workspace.habits.map((h) =>
-                h.icon === 'sleep' || h.id === 'hab-sleep'
-                  ? { ...h, logs: { ...h.logs, [today]: hours } }
-                  : h,
-              )
-              void actions.saveWorkspace({
-                ...workspace,
-                habits,
-                sleepLogs: { ...workspace.sleepLogs, [today]: hours },
-              })
-            }}
-          />
-        </div>
-
-        <div className="bento-row-three">
-          <OrchardCard
-            level={level}
-            streak={streak.current}
-            freezes={data.prefs.streakFreezes ?? 2}
-            todayXp={todayXp}
-          />
-          <BreatheCard
-            onCompleteSession={(minutes) => {
-              const prevBonus = workspace.xpBonusLogs[today] ?? 0
-              void actions.saveWorkspace({
-                ...workspace,
-                breatheSessions: [
-                  ...workspace.breatheSessions,
-                  { date: today, minutes, at: Date.now() },
-                ],
-                xpBonusLogs: { ...workspace.xpBonusLogs, [today]: prevBonus + minutes * 10 },
-              })
-            }}
-          />
-          <LifeBalanceCard workspace={workspace} today={today} />
-        </div>
-
-        <ConsistencyCard workspace={workspace} today={today} />
-      </div>
-
       <section className="tiles" data-tour="tiles" aria-label="Your progress">
         <div className="tile tile-level">
           <Ring percent={level.percent} color="var(--accent-deep, #7355ad)" size={66} stroke={7}>
@@ -643,7 +571,6 @@ export function Home({
         ) : (
           <div className="area-grid">
             {goalAreas.map((category) => {
-              const meta = THEME_META[category.theme]
               const info = areaProgress(category, data)
               return (
                 <a
@@ -675,6 +602,87 @@ export function Home({
           </div>
         )}
       </section>
+
+      <div className="bento-dashboard" data-tour="bento">
+        <div className="section-head" style={{ marginBottom: -4 }}>
+          <div>
+            <h2>Daily rhythm &amp; linked habits</h2>
+            <p>Daily habits and tools that power your {year} resolutions.</p>
+          </div>
+        </div>
+        <div className="bento-row-habits">
+          <HabitsCard
+            habits={workspace.habits}
+            resolutions={data.resolutions}
+            steps={data.steps}
+            today={today}
+            onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
+            onSyncResolutionStep={(stepId, delta) => void actions.logStep(stepId, delta)}
+          />
+          <HydrationCard
+            habits={workspace.habits}
+            today={today}
+            prefs={data.prefs}
+            onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
+            onSavePrefs={(prefs) => void actions.savePrefs(prefs)}
+          />
+        </div>
+
+        <TasksTimelineCard
+          tasks={workspace.tasks}
+          events={workspace.events}
+          today={today}
+          onUpdateTasks={(tasks) => void actions.saveWorkspace({ ...workspace, tasks })}
+        />
+
+        <div className="bento-row-lib-sleep">
+          <LibraryCard
+            books={workspace.books}
+            readingGoal={data.prefs.readingGoalYear ?? 24}
+          />
+          <SleepCard
+            sleepLogs={workspace.sleepLogs}
+            today={today}
+            onSetSleep={(hours) => {
+              const habits = workspace.habits.map((h) =>
+                h.icon === 'sleep' || h.id === 'hab-sleep'
+                  ? { ...h, logs: { ...h.logs, [today]: hours } }
+                  : h,
+              )
+              void actions.saveWorkspace({
+                ...workspace,
+                habits,
+                sleepLogs: { ...workspace.sleepLogs, [today]: hours },
+              })
+            }}
+          />
+        </div>
+
+        <div className="bento-row-three">
+          <OrchardCard
+            level={level}
+            streak={streak.current}
+            freezes={data.prefs.streakFreezes ?? 2}
+            todayXp={todayXp}
+          />
+          <BreatheCard
+            onCompleteSession={(minutes) => {
+              const prevBonus = workspace.xpBonusLogs[today] ?? 0
+              void actions.saveWorkspace({
+                ...workspace,
+                breatheSessions: [
+                  ...workspace.breatheSessions,
+                  { date: today, minutes, at: Date.now() },
+                ],
+                xpBonusLogs: { ...workspace.xpBonusLogs, [today]: prevBonus + minutes * 10 },
+              })
+            }}
+          />
+          <LifeBalanceCard workspace={workspace} today={today} />
+        </div>
+
+        <ConsistencyCard workspace={workspace} today={today} />
+      </div>
 
       <section className="two-col">
         <div className="card upnext" data-tour="upnext">

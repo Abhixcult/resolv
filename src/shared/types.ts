@@ -109,6 +109,8 @@ export type Habit = {
   xp: number
   flower: 'daisy' | 'cosmos' | 'tulip' | 'lavender' | 'poppy' | 'sunflower'
   logs: Record<string, number>
+  linkedResolutionId?: string | null
+  linkedStepId?: string | null
   createdAt: number
 }
 

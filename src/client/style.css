@@ -6423,3 +6423,153 @@ html[data-color-mode='dark'] .hero-phase-switch button.active {
 .cal-month-cell.is-outside {
   opacity: 0.45;
 }
+
+/* Live realistic animations for flowers, water glass, orchard, sleep, and charts */
+.hab-bloom-line {
+  position: relative;
+  gap: 5px;
+  padding: 5px 12px;
+}
+
+.hab-bloom-stem {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 50%;
+  height: 2px;
+  background: rgba(77, 138, 69, 0.35);
+  transform: translateY(-50%);
+  z-index: 0;
+}
+
+.hab-node-flower {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  transition: transform 0.3s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+.hab-node-flower.done {
+  animation: popBloom 0.45s ease;
+}
+
+.hab-res-link {
+  font-size: 10.5px;
+  color: var(--hab-accent);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+.hab-flower {
+  transform-origin: bottom center;
+  animation: flowerSway 4.8s ease-in-out infinite;
+}
+
+@keyframes flowerSway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+.hab-wave {
+  width: 200%;
+  animation: waveSlide 4.5s linear infinite;
+}
+
+@keyframes waveSlide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.water-wave-front {
+  animation: waterSlosh 3.6s ease-in-out infinite;
+}
+
+.water-wave-back {
+  animation: waterSlosh 4.4s ease-in-out infinite reverse;
+}
+
+@keyframes waterSlosh {
+  0%, 100% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+}
+
+.water-ice-group {
+  animation: iceBob 4s ease-in-out infinite;
+}
+
+@keyframes iceBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(2.5px); }
+}
+
+.water-bubble {
+  animation: bubbleRise 3.2s ease-in infinite;
+}
+
+.water-bubble.b2 { animation-delay: -0.9s; animation-duration: 3.8s; }
+.water-bubble.b3 { animation-delay: -1.7s; animation-duration: 2.8s; }
+.water-bubble.b4 { animation-delay: -2.4s; animation-duration: 3.5s; }
+
+@keyframes bubbleRise {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 0.78; }
+  100% { transform: translateY(-90px); opacity: 0; }
+}
+
+.water-splash {
+  animation: splashDrop 0.7s ease-out infinite;
+}
+
+@keyframes splashDrop {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+  100% { transform: translate(-6px, -16px) scale(0.3); opacity: 0; }
+}
+
+.orchard-canopy {
+  transform-origin: 130px 120px;
+  animation: orchardSway 6.5s ease-in-out infinite;
+}
+
+@keyframes orchardSway {
+  0%, 100% { transform: rotate(-0.8deg); }
+  50% { transform: rotate(0.9deg); }
+}
+
+.orchard-petal {
+  animation: petalDrift 6s ease-in-out infinite;
+}
+
+.orchard-petal.p2 {
+  animation-delay: -3s;
+}
+
+@keyframes petalDrift {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translate(16px, 48px) rotate(140deg); opacity: 0; }
+}
+
+.sleep-star {
+  animation: starTwinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.95; }
+}
+
+.hm-cell {
+  transition: transform 0.15s ease;
+}
+
+.hm-cell:hover {
+  transform: scale(1.28);
+}
+
+.bento-balance svg circle {
+  transition: stroke-dasharray 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
