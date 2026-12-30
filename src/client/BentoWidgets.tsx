@@ -16,7 +16,6 @@ import type {
   WorkspaceData,
 } from '../shared/types'
 import type { LevelInfo } from './game'
-import { syncEventToGoogleCalendar } from './gcal'
 import {
   isAutoStepsActive,
   isMotionSupported,
@@ -34,6 +33,7 @@ import {
   habitStreak,
   habitValueOn,
   isHabitDoneOn,
+  isHabitScheduledOn,
   lifeBalanceStats,
   pillarForTheme,
   nextOrchardStageName,
@@ -1182,18 +1182,47 @@ export function HydrationCard({
   onUpdateHabits: (next: Habit[]) => void
   onSavePrefs: (next: Prefs) => void
 }) {
+  const POUR_MS = 1500
+  const FILL_DELAY_MS = 360
   const [pouring, setPouring] = useState(false)
   useEffect(() => {
     if (externalPourTick <= 0) return
     setPouring(true)
-    const t = setTimeout(() => setPouring(false), 1150)
+    const t = setTimeout(() => setPouring(false), POUR_MS)
     return () => clearTimeout(t)
   }, [externalPourTick])
   const waterHabit = habits.find((h) => h.icon === 'water' || h.id === 'hab-water')
   const goal = waterHabit?.target ?? prefs.waterGoalGlasses ?? 8
   const current = waterHabit ? (waterHabit.logs[today] ?? 0) : 0
   const glassMl = prefs.waterGlassMl ?? 250
-  const pct = Math.min(100, Math.round((current / Math.max(1, goal)) * 100))
+  const pct = Math.min(100, (current / Math.max(1, goal)) * 100)
+
+  // The surface rises with a smooth eased curve while the stream is pouring,
+  // instead of jumping one glass at a time.
+  const [shownPct, setShownPct] = useState(pct)
+  const shownRef = useRef(pct)
+  useEffect(() => {
+    const from = shownRef.current
+    const to = pct
+    if (Math.abs(from - to) < 0.01) {
+      shownRef.current = to
+      setShownPct(to)
+      return
+    }
+    let raf = 0
+    const start = performance.now()
+    const duration = 1050
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / duration)
+      const eased = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+      const val = from + (to - from) * eased
+      shownRef.current = val
+      setShownPct(val)
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [pct])
 
   function setWater(nextCount: number) {
     const clamped = Math.max(0, Math.min(goal + 4, nextCount))
@@ -1209,9 +1238,9 @@ export function HydrationCard({
   function pour() {
     if (pouring) return
     setPouring(true)
-    // Water starts to rise after the glass tips and the stream reaches the surface.
-    window.setTimeout(() => setWater(current + 1), 420)
-    window.setTimeout(() => setPouring(false), 1150)
+    // The pitcher tips first. The stream reaches the water, then the level rises.
+    window.setTimeout(() => setWater(current + 1), FILL_DELAY_MS)
+    window.setTimeout(() => setPouring(false), POUR_MS)
   }
 
   function cycleGlassSize() {
@@ -1274,15 +1303,18 @@ export function HydrationCard({
           <path d="M36 28 L164 28 L146 192 Q144 202 132 202 L68 202 Q56 202 54 192 Z" fill="url(#glassBodyGrad)" />
 
           <g clipPath="url(#glass-clip-real)">
-            <g style={{ transform: `translateY(${178 - pct * 1.56}px)`, transition: 'transform 0.65s cubic-bezier(.22,.9,.32,1)' }}>
-              <path className="water-wave-back" d="M-30 8 Q 20 -1 70 8 T 170 8 T 270 8 L 270 215 L -30 215 Z" fill="#89c3f0" opacity="0.58" />
-              <path className="water-wave-front" d="M-30 10 Q 25 19 80 10 T 190 10 T 280 10 L 280 215 L -30 215 Z" fill="url(#waterFillGrad)" />
-              <path className="water-wave-front" d="M-30 10 Q 25 19 80 10 T 190 10" fill="none" stroke="#e4f4ff" strokeWidth="2" opacity="0.9" />
+            <g className="water-level" style={{ transform: `translateY(${178 - shownPct * 1.56}px)`, willChange: 'transform' }}>
+              <path className="water-wave-back" d="M-140 8 Q -90 0 -40 8 T 60 8 T 160 8 T 260 8 T 360 8 L 360 230 L -140 230 Z" fill="#89c3f0" opacity="0.58" />
+              <path className="water-wave-front" d="M-140 10 Q -90 19 -40 10 T 60 10 T 160 10 T 260 10 T 360 10 L 360 230 L -140 230 Z" fill="url(#waterFillGrad)" />
+              <path className="water-crest" d="M-140 10 Q -90 19 -40 10 T 60 10 T 160 10 T 260 10 T 360 10" fill="none" stroke="#e4f4ff" strokeWidth="2" opacity="0.9" />
               {pouring && (
-                <ellipse cx="100" cy="11" rx="22" ry="4.5" fill="none" stroke="#ffffff" strokeWidth="2" className="water-ripple" />
+                <ellipse cx="101" cy="12" rx="26" ry="5" fill="none" stroke="#ffffff" strokeWidth="2" className="water-ripple" />
+              )}
+              {pouring && (
+                <ellipse cx="101" cy="12" rx="14" ry="2.8" fill="none" stroke="#ffffff" strokeWidth="1.4" className="water-ripple r2" />
               )}
 
-              {pct > 8 && (
+              {shownPct > 8 && (
                 <g className="water-ice-group">
                   <g transform="translate(56 7) rotate(-11)">
                     <rect width="24" height="22" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.72" strokeWidth="1.1" />
@@ -1299,7 +1331,7 @@ export function HydrationCard({
                 </g>
               )}
 
-              {pct > 10 && (
+              {shownPct > 10 && (
                 <g fill="#e6f5ff" opacity="0.75">
                   <circle className="water-bubble b1" cx="72" cy="110" r="2.2" />
                   <circle className="water-bubble b2" cx="100" cy="135" r="3" />
@@ -1311,37 +1343,47 @@ export function HydrationCard({
 
             {/* Natural pouring stream: tapered flow, droplets, foam and ripples where it hits the water */}
             {pouring && (() => {
-              const surfaceY = Math.max(52, Math.min(178, 186 - pct * 1.54))
-              const streamD = `M139 26 C130 44 116 62 108 ${surfaceY - 6} C105 ${surfaceY - 2} 99 ${surfaceY - 2} 96 ${surfaceY - 6} C101 62 118 44 131 26 Z`
+              const surfaceY = Math.max(52, Math.min(178, 186 - shownPct * 1.54))
+              const streamD = `M141 24 C132 42 116 62 109 ${surfaceY - 8} C106 ${surfaceY - 3} 98 ${surfaceY - 3} 95 ${surfaceY - 8} C101 62 119 42 130 24 Z`
+              const streamPath = `M137 26 C128 44 114 63 105 ${surfaceY - 10} C102 ${surfaceY - 5} 98 ${surfaceY - 5} 96 ${surfaceY - 10}`
               return (
-                <g>
-                  <path d={streamD} fill="url(#waterFillGrad)" opacity="0.9" className="water-stream-fill" />
+                <g className="water-pour-group">
+                  <path d={streamD} fill="url(#waterFillGrad)" opacity="0.92" className="water-stream-fill" />
                   <path
-                    d={`M134 28 C126 46 113 64 105 ${surfaceY - 8}`}
+                    d={streamPath}
                     fill="none"
                     stroke="#eaf7ff"
-                    strokeWidth="1.8"
+                    strokeWidth="2"
                     strokeLinecap="round"
-                    opacity="0.8"
+                    opacity="0.85"
                     className="water-stream-hl"
                   />
-                  {[0, 1, 2, 3].map((i) => (
+                  <path
+                    d={streamPath}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                    opacity="0.7"
+                    className="water-stream-dash"
+                  />
+                  {[0, 1, 2, 3, 4].map((i) => (
                     <ellipse
                       key={i}
-                      cx={103 + (i % 2 === 0 ? -4 : 4)}
-                      cy={34 + i * 16}
-                      rx="2.4"
-                      ry="3.8"
+                      cx={104 + (i % 2 === 0 ? -4 : 4)}
+                      cy={34 + i * 14}
+                      rx="2.1"
+                      ry="3.4"
                       fill="#bfe4ff"
-                      className={`water-drop d${i + 1}`}
+                      className={`water-drop d${(i % 4) + 1}`}
                     />
                   ))}
-                  <ellipse cx="102" cy={surfaceY} rx="20" ry="4.6" fill="#cbe9ff" opacity="0.55" className="water-foam" />
-                  <ellipse cx="102" cy={surfaceY} rx="18" ry="4" fill="none" stroke="#ffffff" strokeWidth="1.8" className="water-ripple" />
-                  <ellipse cx="102" cy={surfaceY} rx="11" ry="2.4" fill="none" stroke="#ffffff" strokeWidth="1.2" className="water-ripple r2" />
-                  <circle cx="88" cy={surfaceY - 8} r="3" fill="#d4edff" className="water-splash s1" />
-                  <circle cx="114" cy={surfaceY - 6} r="2.6" fill="#d4edff" className="water-splash s2" />
-                  <circle cx="100" cy={surfaceY - 15} r="2.2" fill="#ffffff" className="water-splash s3" />
+                  <ellipse cx="102" cy={surfaceY} rx="22" ry="5" fill="#cbe9ff" opacity="0.55" className="water-foam" />
+                  <ellipse cx="102" cy={surfaceY} rx="20" ry="4.4" fill="none" stroke="#ffffff" strokeWidth="1.8" className="water-ripple" />
+                  <ellipse cx="102" cy={surfaceY} rx="12" ry="2.6" fill="none" stroke="#ffffff" strokeWidth="1.2" className="water-ripple r2" />
+                  <circle cx="86" cy={surfaceY - 9} r="3" fill="#d4edff" className="water-splash s1" />
+                  <circle cx="116" cy={surfaceY - 7} r="2.6" fill="#d4edff" className="water-splash s2" />
+                  <circle cx="101" cy={surfaceY - 16} r="2.2" fill="#ffffff" className="water-splash s3" />
                 </g>
               )
             })()}
@@ -1378,8 +1420,8 @@ export function HydrationCard({
         >
           −
         </button>
-        <button type="button" className="water-pour-btn" onClick={pour}>
-          + Pour a glass
+        <button type="button" className="water-pour-btn" onClick={pour} disabled={pouring}>
+          {pouring ? 'Pouring…' : '+ Pour a glass'}
         </button>
       </div>
     </section>
@@ -1391,22 +1433,26 @@ export function TasksTimelineCard({
   events,
   habits = [],
   today,
-  googleCalendarSync = false,
   onUpdateTasks,
 }: {
   tasks: DailyTask[]
   events: CalendarEvent[]
   habits?: Habit[]
   today: string
-  googleCalendarSync?: boolean
   onUpdateTasks: (next: DailyTask[]) => void
 }) {
   const [draft, setDraft] = useState('')
   const [taskTime, setTaskTime] = useState('')
-  const todayTasks = tasks.filter((t) => t.date === today)
-  const dow = new Date(`${today}T12:00:00`).getDay()
+  const todayTasks = tasks
+    .filter((t) => t.date === today)
+    .slice()
+    .sort((a, b) => Number(a.done) - Number(b.done))
+  const openOtherTasks = tasks
+    .filter((t) => t.date !== today && !t.done)
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date))
   const timedHabits = habits
-    .filter((h) => h.reminderTime && (!h.daysOfWeek?.length || h.daysOfWeek.includes(dow)))
+    .filter((h) => h.reminderTime && isHabitScheduledOn(h, today))
     .map((h) => ({
       id: `hab-${h.id}`,
       title: h.title,
@@ -1434,21 +1480,20 @@ export function TasksTimelineCard({
       date: today,
       done: false,
       timeSlot: taskTime || null,
+      // The app-level auto-sync pushes this task to Google Calendar.
+      googleSynced: false,
     }
     onUpdateTasks([...tasks, nextTask])
     setDraft('')
     setTaskTime('')
-    if (googleCalendarSync && nextTask.timeSlot) {
-      void syncEventToGoogleCalendar({
-        id: nextTask.id,
-        title: nextTask.title,
-        date: nextTask.date,
-        startTime: nextTask.timeSlot,
-        endTime: nextTask.timeSlot,
-        allDay: false,
-        color: 'slate',
-      })
-    }
+  }
+
+  function toggleTask(task: DailyTask) {
+    onUpdateTasks(
+      tasks.map((t) =>
+        t.id === task.id ? { ...t, done: !t.done, googleSynced: false } : t,
+      ),
+    )
   }
 
   return (
@@ -1457,31 +1502,38 @@ export function TasksTimelineCard({
         <div className="bento-head">
           <div>
             <h2>Today&apos;s tasks</h2>
-            <span className="bento-sub">{todayTasks.filter((t) => t.done).length} of {todayTasks.length} complete</span>
+            <span className="bento-sub">
+              {todayTasks.filter((t) => t.done).length} of {todayTasks.length} complete
+              {openOtherTasks.length > 0 ? ` · ${openOtherTasks.length} open from other days` : ''}
+            </span>
           </div>
+          <button type="button" className="ghost small" onClick={() => navigate('/history')}>
+            Tracker
+          </button>
         </div>
         <ul className="task-quick-list">
-          {todayTasks.map((task, idx) => (
+          {todayTasks.map((task) => (
             <li key={task.id} className={task.done ? 'done' : ''}>
               <button
                 type="button"
                 className="task-check"
-                onClick={() =>
-                  onUpdateTasks(tasks.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t)))
-                }
-                aria-label={task.done ? 'Uncheck task' : 'Complete task'}
+                onClick={() => toggleTask(task)}
+                aria-label={task.done ? 'Mark task as not done' : 'Mark task as done'}
+                aria-pressed={task.done}
               >
-                {task.done ? '✓' : idx + 1}
+                {task.done ? '✓' : ''}
               </button>
               <span className="task-title">
                 {task.title}
                 {task.timeSlot && <small className="muted"> · {task.timeSlot}</small>}
+                {task.googleSynced && <small className="task-synced"> · synced</small>}
               </span>
               <button
                 type="button"
-                className="icon-close-sm"
+                className="icon-close-sm task-delete"
                 onClick={() => onUpdateTasks(tasks.filter((t) => t.id !== task.id))}
-                aria-label="Delete task"
+                aria-label={`Delete task: ${task.title}`}
+                title="Delete task"
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                   <path d="M18 6 6 18M6 6l12 12" />
@@ -1489,7 +1541,44 @@ export function TasksTimelineCard({
               </button>
             </li>
           ))}
+          {todayTasks.length === 0 && (
+            <li className="task-empty-row">No tasks for today yet. Add one below.</li>
+          )}
         </ul>
+        {openOtherTasks.length > 0 && (
+          <div className="task-other-block">
+            <span className="task-other-label">Open from earlier days</span>
+            <ul className="task-quick-list">
+              {openOtherTasks.slice(0, 5).map((task) => (
+                <li key={task.id}>
+                  <button
+                    type="button"
+                    className="task-check"
+                    onClick={() => toggleTask(task)}
+                    aria-label="Mark task as done"
+                  >
+                    {''}
+                  </button>
+                  <span className="task-title">
+                    {task.title}
+                    <small className="muted"> · {task.date}{task.timeSlot ? ` · ${task.timeSlot}` : ''}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={() =>
+                      onUpdateTasks(
+                        tasks.map((t) => (t.id === task.id ? { ...t, date: today, googleSynced: false } : t)),
+                      )
+                    }
+                  >
+                    Today
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <form className="task-quick-add" onSubmit={addTask}>
           <input
             type="text"

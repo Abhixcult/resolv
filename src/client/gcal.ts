@@ -1,38 +1,76 @@
 import { Capacitor } from '@capacitor/core'
 import { GoogleAuthProvider, reauthenticateWithPopup, signInWithPopup } from 'firebase/auth'
-import type { CalendarEvent } from '../shared/types'
+import type { CalendarEvent, DailyTask } from '../shared/types'
 import { auth } from './firebase'
 
 const GCAL_TOKEN_KEY = 'resolv:gcal-token'
+const GCAL_TOKEN_KEY_OLD = 'resolv:gcal-token-old'
+const GCAL_EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
 
 type StoredToken = {
   token: string
   expiresAt: number
+  scope?: string
 }
 
-export function saveGcalToken(token: string, expiresInSec = 3500): void {
+export type GcalSyncResult = {
+  status: 'synced' | 'needs-auth' | 'error'
+  eventId?: string
+}
+
+function readStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+export function saveGcalToken(token: string, expiresInSec = 3400): void {
   if (!token) return
   try {
     const data: StoredToken = {
       token,
       expiresAt: Date.now() + expiresInSec * 1000,
+      scope: 'https://www.googleapis.com/auth/calendar.events',
     }
-    window.sessionStorage.setItem(GCAL_TOKEN_KEY, JSON.stringify(data))
+    // localStorage keeps the sync alive after a reload, tab close or app restart.
+    window.localStorage.setItem(GCAL_TOKEN_KEY, JSON.stringify(data))
+    window.dispatchEvent(new Event('resolv:gcal'))
   } catch {
-    // ignore storage errors
+    // Ignore storage errors.
   }
 }
 
 export function getGcalToken(): string | null {
   try {
-    const raw = window.sessionStorage.getItem(GCAL_TOKEN_KEY)
+    const raw = readStorage(GCAL_TOKEN_KEY) ?? readStorage(GCAL_TOKEN_KEY_OLD)
     if (!raw) return null
     const parsed = JSON.parse(raw) as StoredToken
-    if (!parsed?.token || Date.now() > parsed.expiresAt) return null
+    if (!parsed?.token) return null
+    if (Date.now() > parsed.expiresAt) {
+      clearGcalToken()
+      return null
+    }
     return parsed.token
   } catch {
     return null
   }
+}
+
+export function clearGcalToken(): void {
+  try {
+    window.localStorage.removeItem(GCAL_TOKEN_KEY)
+    window.sessionStorage.removeItem(GCAL_TOKEN_KEY)
+    window.sessionStorage.removeItem(GCAL_TOKEN_KEY_OLD)
+    window.dispatchEvent(new Event('resolv:gcal'))
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function isGcalConnected(): boolean {
+  return Boolean(getGcalToken())
 }
 
 export async function connectGoogleCalendar(): Promise<boolean> {
@@ -41,7 +79,7 @@ export async function connectGoogleCalendar(): Promise<boolean> {
   }
   const provider = new GoogleAuthProvider()
   provider.addScope('https://www.googleapis.com/auth/calendar.events')
-  provider.setCustomParameters({ prompt: 'consent' })
+  provider.setCustomParameters({ prompt: 'consent', access_type: 'offline' })
   try {
     const res = auth.currentUser
       ? await reauthenticateWithPopup(auth.currentUser, provider)
@@ -52,20 +90,22 @@ export async function connectGoogleCalendar(): Promise<boolean> {
       return true
     }
   } catch {
-    // user closed popup or denied scope
+    // User closed the popup or denied the scope.
   }
   return false
 }
 
 function toLocalDateTime(dateStr: string, timeStr: string): string {
   const [hh, mm] = (timeStr || '09:00').split(':').map(Number)
-  const d = new Date(`${dateStr}T${String(hh ?? 9).padStart(2, '0')}:${String(mm ?? 0).padStart(2, '0')}:00`)
+  const h = String(hh ?? 9).padStart(2, '0')
+  const m = String(mm ?? 0).padStart(2, '0')
+  const d = new Date(`${dateStr}T${h}:${m}:00`)
   const tzOffsetMin = -d.getTimezoneOffset()
   const sign = tzOffsetMin >= 0 ? '+' : '-'
   const absMin = Math.abs(tzOffsetMin)
   const offH = String(Math.floor(absMin / 60)).padStart(2, '0')
   const offM = String(absMin % 60).padStart(2, '0')
-  return `${dateStr}T${String(hh ?? 9).padStart(2, '0')}:${String(mm ?? 0).padStart(2, '0')}:00${sign}${offH}:${offM}`
+  return `${dateStr}T${h}:${m}:00${sign}${offH}:${offM}`
 }
 
 function addMinutesToTime(timeStr: string, minsToAdd: number): string {
@@ -74,36 +114,93 @@ function addMinutesToTime(timeStr: string, minsToAdd: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
-export async function syncEventToGoogleCalendar(
-  ev: CalendarEvent,
-): Promise<'synced' | 'needs-auth' | 'error'> {
-  if (ev.allDay || !ev.startTime) return 'synced'
+type PushInput = {
+  title: string
+  description?: string
+  date: string
+  startTime: string
+  endTime?: string
+  googleEventId?: string | null
+}
+
+async function requestCalendar(
+  token: string,
+  url: string,
+  method: 'POST' | 'PATCH',
+  body: unknown,
+): Promise<Response> {
+  return fetch(url, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+}
+
+/**
+ * Create or update one timed item in Google Calendar.
+ * Uses PATCH when the item already has a Google event id, so edits never duplicate.
+ */
+export async function pushToGoogleCalendar(input: PushInput): Promise<GcalSyncResult> {
   const token = getGcalToken()
-  if (!token) return 'needs-auth'
+  if (!token) return { status: 'needs-auth' }
 
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  const endStr = ev.endTime && ev.endTime > ev.startTime ? ev.endTime : addMinutesToTime(ev.startTime, 30)
+  const endStr =
+    input.endTime && input.endTime > input.startTime
+      ? input.endTime
+      : addMinutesToTime(input.startTime, 30)
+  const payload = {
+    summary: input.title,
+    description: input.description || 'Synced automatically from Resolv',
+    start: { dateTime: toLocalDateTime(input.date, input.startTime), timeZone },
+    end: { dateTime: toLocalDateTime(input.date, endStr), timeZone },
+  }
 
   try {
-    const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        summary: ev.title,
-        description: ev.notes || 'Synced automatically from Resolv',
-        start: { dateTime: toLocalDateTime(ev.date, ev.startTime), timeZone },
-        end: { dateTime: toLocalDateTime(ev.date, endStr), timeZone },
-      }),
-    })
-    if (res.status === 401 || res.status === 403) {
-      window.sessionStorage.removeItem(GCAL_TOKEN_KEY)
-      return 'needs-auth'
+    let res: Response
+    if (input.googleEventId) {
+      res = await requestCalendar(token, `${GCAL_EVENTS_URL}/${encodeURIComponent(input.googleEventId)}`, 'PATCH', payload)
+      if (res.status === 404 || res.status === 410) {
+        // The event was removed in Google Calendar. Add it again.
+        res = await requestCalendar(token, GCAL_EVENTS_URL, 'POST', payload)
+      }
+    } else {
+      res = await requestCalendar(token, GCAL_EVENTS_URL, 'POST', payload)
     }
-    return res.ok ? 'synced' : 'error'
+    if (res.status === 401 || res.status === 403) {
+      clearGcalToken()
+      return { status: 'needs-auth' }
+    }
+    if (!res.ok) return { status: 'error' }
+    const data = (await res.json().catch(() => null)) as { id?: string } | null
+    return { status: 'synced', eventId: data?.id }
   } catch {
-    return 'error'
+    return { status: 'error' }
   }
+}
+
+export async function syncEventToGoogleCalendar(ev: CalendarEvent): Promise<GcalSyncResult> {
+  if (ev.allDay || !ev.startTime) return { status: 'synced', eventId: ev.googleEventId ?? undefined }
+  return pushToGoogleCalendar({
+    title: ev.title,
+    description: ev.notes || 'Synced automatically from Resolv',
+    date: ev.date,
+    startTime: ev.startTime,
+    endTime: ev.endTime,
+    googleEventId: ev.googleEventId,
+  })
+}
+
+export async function syncTaskToGoogleCalendar(task: DailyTask): Promise<GcalSyncResult> {
+  if (!task.timeSlot) return { status: 'synced', eventId: task.googleEventId ?? undefined }
+  return pushToGoogleCalendar({
+    title: task.title,
+    description: 'Task from Resolv',
+    date: task.date,
+    startTime: task.timeSlot,
+    googleEventId: task.googleEventId,
+  })
 }

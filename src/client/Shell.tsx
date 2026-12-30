@@ -49,6 +49,7 @@ import {
 import { Home } from './Home'
 import { CalendarPage } from './CalendarPage'
 import { GoalsPage } from './GoalsPage'
+import { VisionPage } from './VisionPage'
 import { FinancePage, HistoryPage, JournalPage, LibraryPage } from './ModulesPages'
 import { EMPTY_WORKSPACE, isHabitScheduledOn, totalWorkspaceXP } from './workspace'
 import { Tour } from './Tour'
@@ -63,6 +64,7 @@ import { NotFound } from './NotFound'
 import { ProfileAvatar, ThemeMark } from './illustrations'
 import { CelebrationOverlay, type CelebrationData } from './Celebration'
 import { askPermission, buzz, permissionState, playChime, showNotification, unlockAudio } from './notify'
+import { getGcalToken, syncEventToGoogleCalendar, syncTaskToGoogleCalendar } from './gcal'
 import {
   navigate,
   useRoute,
@@ -367,6 +369,99 @@ export function Shell({
   }, [data, fireAlarm, user.name])
 
   const stats = useMemo(() => statsOf(data ?? EMPTY_DATA), [data])
+
+  // Automatic Google Calendar sync. Every timed event and timed task that is not
+  // synced yet is pushed as soon as it exists. Edits reuse the Google event id.
+  const gcalBusy = useRef<Set<string>>(new Set())
+  const gcalFailed = useRef<Set<string>>(new Set())
+  const dataRef = useRef<AppData | null>(data)
+  dataRef.current = data
+  const [gcalTick, setGcalTick] = useState(0)
+
+  useEffect(() => {
+    const refresh = () => {
+      gcalFailed.current.clear()
+      setGcalTick((t) => t + 1)
+    }
+    window.addEventListener('resolv:gcal', refresh)
+    return () => window.removeEventListener('resolv:gcal', refresh)
+  }, [])
+
+  useEffect(() => {
+    gcalFailed.current.clear()
+  }, [data?.prefs.googleCalendarSync])
+
+  useEffect(() => {
+    if (!data || !data.prefs.googleCalendarSync) return
+    if (!getGcalToken()) return
+    const ws = data.workspace
+    const pendingEvents = ws.events.filter(
+      (ev) =>
+        !ev.allDay &&
+        Boolean(ev.startTime) &&
+        !ev.googleSynced &&
+        !gcalBusy.current.has(`e:${ev.id}`) &&
+        !gcalFailed.current.has(`e:${ev.id}`),
+    )
+    const pendingTasks = ws.tasks.filter(
+      (task) =>
+        Boolean(task.timeSlot) &&
+        !task.googleSynced &&
+        !gcalBusy.current.has(`t:${task.id}`) &&
+        !gcalFailed.current.has(`t:${task.id}`),
+    )
+    if (pendingEvents.length === 0 && pendingTasks.length === 0) return
+
+    const applySynced = (kind: 'e' | 't', id: string, eventId?: string) => {
+      const current = dataRef.current
+      if (!current) return
+      const workspace =
+        kind === 'e'
+          ? {
+              ...current.workspace,
+              events: current.workspace.events.map((ev) =>
+                ev.id === id
+                  ? { ...ev, googleSynced: true, googleEventId: eventId ?? ev.googleEventId ?? null }
+                  : ev,
+              ),
+            }
+          : {
+              ...current.workspace,
+              tasks: current.workspace.tasks.map((task) =>
+                task.id === id
+                  ? { ...task, googleSynced: true, googleEventId: eventId ?? task.googleEventId ?? null }
+                  : task,
+              ),
+            }
+      const nextData = { ...current, workspace }
+      dataRef.current = nextData
+      setData(nextData)
+      void saveWorkspace(user, workspace)
+    }
+
+    void (async () => {
+      for (const ev of pendingEvents) {
+        const key = `e:${ev.id}`
+        if (gcalBusy.current.has(key)) continue
+        gcalBusy.current.add(key)
+        const res = await syncEventToGoogleCalendar(ev)
+        gcalBusy.current.delete(key)
+        if (res.status === 'synced') applySynced('e', ev.id, res.eventId)
+        else if (res.status === 'needs-auth') return
+        else gcalFailed.current.add(key)
+      }
+      for (const task of pendingTasks) {
+        const key = `t:${task.id}`
+        if (gcalBusy.current.has(key)) continue
+        gcalBusy.current.add(key)
+        const res = await syncTaskToGoogleCalendar(task)
+        gcalBusy.current.delete(key)
+        if (res.status === 'synced') applySynced('t', task.id, res.eventId)
+        else if (res.status === 'needs-auth') return
+        else gcalFailed.current.add(key)
+      }
+    })()
+  }, [data, user, gcalTick])
 
   // Publish only progress counts for friends and groups. Titles stay private.
   useEffect(() => {
@@ -895,6 +990,7 @@ export function Shell({
             { href: '#/', r: '/', label: 'Today', icon: 'M4 11.5 12 4l8 7.5M6 10v9h12v-9M10 19v-5h4v5' },
             { href: '#/calendar', r: '/calendar', label: 'Calendar', icon: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16' },
             { href: '#/resolutions', r: '/resolutions', label: 'Resolutions', icon: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z' },
+            { href: '#/vision', r: '/vision', label: 'Vision Board', icon: 'M4 6h16v12H4zM8 18v2M16 18v2M8 10h3v3H8zM13 11h3M13 14h3' },
             { href: '#/journal', r: '/journal', label: 'Journal', icon: 'M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M18.5 3.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4 9.5-9.5Z' },
             { href: '#/library', r: '/library', label: 'Library', icon: 'M4 5.5h6.5A2.5 2.5 0 0 1 13 8v11a2 2 0 0 0-2-2H4V5.5ZM20 5.5h-6.5A2.5 2.5 0 0 0 11 8v11a2 2 0 0 1 2-2H20V5.5Z' },
             { href: '#/finance', r: '/finance', label: 'Finance', icon: 'M4 7h16v11H4zM15 12.5h5' },
@@ -1096,6 +1192,10 @@ export function Shell({
           />
         )}
 
+        {route === '/vision' && (
+          <VisionPage data={data} onNewResolution={() => setGoalModal(true)} />
+        )}
+
         {route === '/library' && (
           <LibraryPage
             workspace={data.workspace}
@@ -1132,7 +1232,7 @@ export function Shell({
 
         {inviteCode && <InvitePage code={inviteCode} user={profile} />}
 
-        {!['/', '/calendar', '/resolutions', '/goals', '/library', '/journal', '/finance', '/history', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
+        {!['/', '/calendar', '/resolutions', '/goals', '/vision', '/library', '/journal', '/finance', '/history', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
           <NotFound />
         )}
 
@@ -1220,6 +1320,7 @@ export function Shell({
             <div className="mobile-more-grid">
               {[
                 { href: '#/library', label: 'Library', emoji: '📚' },
+                { href: '#/vision', label: 'Vision Board', emoji: '🌠' },
                 { href: '#/journal', label: 'Journal', emoji: '📝' },
                 { href: '#/finance', label: 'Finance', emoji: '💰' },
                 { href: '#/history', label: 'History', emoji: '📅' },

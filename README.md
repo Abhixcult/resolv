@@ -24,7 +24,9 @@ A free personal yearly resolution planner with reminders, streaks, XP, and achie
 ## What it does
 
 - **Bento Today Dashboard:** One-time, daily & weekly habits (individual or linked to resolutions and active areas) with a clear options menu, 5-stage blooming flowers, living meadow blooms, natural-pour hydration glass & carafe, today's tasks & day timeline, bookshelf, draggable sleep moon arc, shaking Banyan orchard tree, breathe timer, life balance rings, and 37-week consistency heatmap
-- **Calendar & Google Sync:** Month, Week, Day, and Plan views with time-blocking, habit dots, optional Google Calendar sync for events and timed tasks, and `.ics` export
+- **Calendar & Google Sync:** Month, Week, Day, and Plan views with time-blocking, habit dots, automatic Google Calendar sync for all timed events and timed tasks (create, edit and delete-safe updates), task done checks in day and plan views, and `.ics` export
+- **Year Vision Board:** A full-year snapshot of every resolution with progress rings, steps done, linked habits and vision notes
+- **Tasks Tracker:** Today's tasks plus open tasks from earlier days, and a full tasks tracker in History to mark done, reopen or delete any task
 - **Resolutions Overview:** Unified resolutions dashboard with auto-counting habit links and inline milestones
 - **Life Modules:** Dedicated Library, Journal & Notes, Finance, and History & Schedule pages with full habit editing (name, occurrence, days, time, alarm and area)
 - **Achievements & Social:** Sequenced badges with guide cards, XP, streaks, and count sharing with up to 12 friends or groups

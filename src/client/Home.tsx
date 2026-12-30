@@ -661,7 +661,6 @@ export function Home({
           events={workspace.events}
           habits={workspace.habits}
           today={today}
-          googleCalendarSync={Boolean(data.prefs.googleCalendarSync)}
           onUpdateTasks={(tasks) => void actions.saveWorkspace({ ...workspace, tasks })}
         />
 

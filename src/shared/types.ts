@@ -130,6 +130,8 @@ export type DailyTask = {
   date: string
   done: boolean
   timeSlot?: string | null
+  googleSynced?: boolean
+  googleEventId?: string | null
 }
 
 export type CalendarEvent = {
@@ -142,6 +144,7 @@ export type CalendarEvent = {
   color: 'clay' | 'slate' | 'plum' | 'olive' | 'sage'
   notes?: string
   googleSynced?: boolean
+  googleEventId?: string | null
 }
 
 export type Book = {

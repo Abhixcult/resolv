@@ -636,6 +636,30 @@ export function HistoryPage({
     })
   }
 
+  function toggleTask(taskId: string) {
+    onSaveWorkspace({
+      ...workspace,
+      tasks: workspace.tasks.map((t) =>
+        t.id === taskId ? { ...t, done: !t.done, googleSynced: false } : t,
+      ),
+    })
+  }
+
+  function deleteTask(taskId: string) {
+    onSaveWorkspace({
+      ...workspace,
+      tasks: workspace.tasks.filter((t) => t.id !== taskId),
+    })
+  }
+
+  const trackedTasks = workspace.tasks
+    .slice()
+    .sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1
+      return `${b.date}${b.timeSlot ?? ''}`.localeCompare(`${a.date}${a.timeSlot ?? ''}`)
+    })
+  const doneTaskCount = workspace.tasks.filter((t) => t.done).length
+
   return (
     <div className="page module-page">
       <div className="goals-top">
@@ -701,6 +725,52 @@ export function HistoryPage({
           })}
           {workspace.habits.length === 0 && (
             <p className="muted">No habits yet. Create one on the Today page.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="bento-card task-tracker-card">
+        <div className="hist-head">
+          <div>
+            <h2>Tasks tracker</h2>
+            <p className="muted">
+              {doneTaskCount} of {workspace.tasks.length} tasks complete. Mark any task done or delete it here.
+            </p>
+          </div>
+        </div>
+        <div className="hist-list">
+          {trackedTasks.map((task) => (
+            <div key={task.id} className={`hist-row hist-row-rich task-track-row ${task.done ? 'is-done' : ''}`}>
+              <div className="hist-main">
+                <strong>{task.title}</strong>
+                <div className="hist-sched-row">
+                  <span className="hist-chip">📅 {task.date === today ? 'Today' : task.date}</span>
+                  <span className="hist-chip">{task.timeSlot ? `⏰ ${task.timeSlot}` : 'Any time'}</span>
+                  <span className={`hist-chip ${task.done ? 'target' : ''}`}>
+                    {task.done ? '✓ Done' : 'Open'}
+                  </span>
+                </div>
+              </div>
+              <div className="hist-actions">
+                <button
+                  type="button"
+                  className={`ghost small ${task.done ? 'is-done-btn' : ''}`}
+                  onClick={() => toggleTask(task.id)}
+                >
+                  {task.done ? '↺ Reopen' : '✓ Mark done'}
+                </button>
+                <button
+                  type="button"
+                  className="ghost small danger-text"
+                  onClick={() => deleteTask(task.id)}
+                >
+                  🗑 Delete
+                </button>
+              </div>
+            </div>
+          ))}
+          {workspace.tasks.length === 0 && (
+            <p className="muted">No tasks yet. Add tasks in Today&apos;s tasks or in Calendar.</p>
           )}
         </div>
       </div>
