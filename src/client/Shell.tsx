@@ -64,7 +64,7 @@ import { NotFound } from './NotFound'
 import { ProfileAvatar, ThemeMark } from './illustrations'
 import { CelebrationOverlay, type CelebrationData } from './Celebration'
 import { askPermission, buzz, permissionState, playChime, showNotification, unlockAudio } from './notify'
-import { getGcalToken, syncEventToGoogleCalendar, syncTaskToGoogleCalendar } from './gcal'
+import { clearGcalToken, consumeGcalLoginFlag, getGcalToken, syncEventToGoogleCalendar } from './gcal'
 import {
   navigate,
   useRoute,
@@ -216,7 +216,18 @@ export function Shell({
     }
     try {
       const loaded = await loadAllData(user)
-      setData(loaded)
+      let nextData = loaded
+      // Calendar access is granted at sign-in. Turn sync on once after login.
+      if (getGcalToken() && consumeGcalLoginFlag() && !loaded.prefs.googleCalendarSync) {
+        const nextPrefs = { ...loaded.prefs, googleCalendarSync: true }
+        try {
+          await savePrefs(user, nextPrefs)
+          nextData = { ...loaded, prefs: nextPrefs }
+        } catch {
+          // Keep the loaded plan if the pref cannot be saved.
+        }
+      }
+      setData(nextData)
     } catch (e) {
       // Keep the cached view if one exists, so a slow network does not stop the app.
       if (!cached) setError(e instanceof Error ? e.message : 'Could not load your planner.')
@@ -370,8 +381,9 @@ export function Shell({
 
   const stats = useMemo(() => statsOf(data ?? EMPTY_DATA), [data])
 
-  // Automatic Google Calendar sync. Every timed event and timed task that is not
+  // Automatic Google Calendar sync. Every timed calendar event that is not
   // synced yet is pushed as soon as it exists. Edits reuse the Google event id.
+  // Old saved tasks are left untouched and are not synced.
   const gcalBusy = useRef<Set<string>>(new Set())
   const gcalFailed = useRef<Set<string>>(new Set())
   const dataRef = useRef<AppData | null>(data)
@@ -403,36 +415,19 @@ export function Shell({
         !gcalBusy.current.has(`e:${ev.id}`) &&
         !gcalFailed.current.has(`e:${ev.id}`),
     )
-    const pendingTasks = ws.tasks.filter(
-      (task) =>
-        Boolean(task.timeSlot) &&
-        !task.googleSynced &&
-        !gcalBusy.current.has(`t:${task.id}`) &&
-        !gcalFailed.current.has(`t:${task.id}`),
-    )
-    if (pendingEvents.length === 0 && pendingTasks.length === 0) return
+    if (pendingEvents.length === 0) return
 
-    const applySynced = (kind: 'e' | 't', id: string, eventId?: string) => {
+    const applySynced = (id: string, eventId?: string) => {
       const current = dataRef.current
       if (!current) return
-      const workspace =
-        kind === 'e'
-          ? {
-              ...current.workspace,
-              events: current.workspace.events.map((ev) =>
-                ev.id === id
-                  ? { ...ev, googleSynced: true, googleEventId: eventId ?? ev.googleEventId ?? null }
-                  : ev,
-              ),
-            }
-          : {
-              ...current.workspace,
-              tasks: current.workspace.tasks.map((task) =>
-                task.id === id
-                  ? { ...task, googleSynced: true, googleEventId: eventId ?? task.googleEventId ?? null }
-                  : task,
-              ),
-            }
+      const workspace = {
+        ...current.workspace,
+        events: current.workspace.events.map((ev) =>
+          ev.id === id
+            ? { ...ev, googleSynced: true, googleEventId: eventId ?? ev.googleEventId ?? null }
+            : ev,
+        ),
+      }
       const nextData = { ...current, workspace }
       dataRef.current = nextData
       setData(nextData)
@@ -446,17 +441,7 @@ export function Shell({
         gcalBusy.current.add(key)
         const res = await syncEventToGoogleCalendar(ev)
         gcalBusy.current.delete(key)
-        if (res.status === 'synced') applySynced('e', ev.id, res.eventId)
-        else if (res.status === 'needs-auth') return
-        else gcalFailed.current.add(key)
-      }
-      for (const task of pendingTasks) {
-        const key = `t:${task.id}`
-        if (gcalBusy.current.has(key)) continue
-        gcalBusy.current.add(key)
-        const res = await syncTaskToGoogleCalendar(task)
-        gcalBusy.current.delete(key)
-        if (res.status === 'synced') applySynced('t', task.id, res.eventId)
+        if (res.status === 'synced') applySynced(ev.id, res.eventId)
         else if (res.status === 'needs-auth') return
         else gcalFailed.current.add(key)
       }
@@ -858,6 +843,7 @@ export function Shell({
     } catch {
       // Sign out locally even if the request fails.
     }
+    clearGcalToken()
     onSignedOut()
   }
 

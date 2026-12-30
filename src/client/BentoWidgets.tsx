@@ -708,6 +708,55 @@ export function HabitsCard({
               </div>
             )}
 
+            {!editHabit && (categories.length > 0 || resolutions.length > 0) && (
+              <div className="hab-suggest">
+                {categories.length > 0 && (
+                  <div className="hab-suggest-row">
+                    <small>Suggested areas</small>
+                    <div className="hab-suggest-chips">
+                      {categories.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          className={`ghost small ${newCategoryId === cat.id ? 'active' : ''}`}
+                          onClick={() => {
+                            setNewCategoryId(cat.id)
+                            setNewPillar(pillarForTheme(cat.theme))
+                          }}
+                        >
+                          {cat.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {resolutions.length > 0 && (
+                  <div className="hab-suggest-row">
+                    <small>Suggested resolutions</small>
+                    <div className="hab-suggest-chips">
+                      {resolutions.slice(0, 8).map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          className={`ghost small ${newResId === r.id ? 'active' : ''}`}
+                          onClick={() => {
+                            setNewResId(r.id)
+                            const cat = categories.find((c) => c.id === r.categoryId)
+                            if (cat) {
+                              setNewCategoryId(cat.id)
+                              setNewPillar(pillarForTheme(cat.theme))
+                            }
+                          }}
+                        >
+                          {r.title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="modal-grid">
               <label className="modal-field full">
                 <span>Habit name</span>

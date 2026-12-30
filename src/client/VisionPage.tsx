@@ -34,7 +34,7 @@ export function VisionPage({
   const visionNotes = data.workspace.vision ?? []
 
   return (
-    <div className="page vision-page">
+    <div className="page vision-page" data-tour="vision">
       <div className="goals-top">
         <div>
           <span className="eyebrow">Year Vision Board</span>

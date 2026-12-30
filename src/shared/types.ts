@@ -17,6 +17,22 @@ export const APP_THEMES = ['paper', 'sage', 'ocean', 'plum', 'rose', 'sunset'] a
 
 export type AppTheme = (typeof APP_THEMES)[number]
 
+/** Hero banner themes: seasons, festivals and auto. */
+export const HERO_THEMES = [
+  'auto',
+  'spring',
+  'summer',
+  'autumn',
+  'winter',
+  'rain',
+  'diwali',
+  'dussehra',
+  'halloween',
+  'christmas',
+] as const
+
+export type HeroTheme = (typeof HERO_THEMES)[number]
+
 /** Animated banner templates a category can use. "theme" is the art that matches the theme. */
 export const BANNER_IDS = [
   'theme',
@@ -236,6 +252,8 @@ export type Prefs = {
   dailyTime: string
   /** App-wide colour theme. */
   appTheme: AppTheme
+  /** Hero banner theme: auto season or a festival/season pick. */
+  heroTheme?: HeroTheme
   /** Profile picture: "" = Google photo or initial, an uploaded photo data URL, or an avatar emoji. */
   avatar: string
   /** Custom display name. "" = the Google name. */
@@ -274,6 +292,7 @@ export const DEFAULT_PREFS: Prefs = {
   notifications: true,
   dailyTime: '09:00',
   appTheme: 'paper',
+  heroTheme: 'auto',
   avatar: '',
   displayName: '',
   reminderDaily: true,
@@ -286,7 +305,7 @@ export const DEFAULT_PREFS: Prefs = {
   waterGlassMl: 250,
   readingGoalYear: 24,
   monthlyBudget: 1500,
-  googleCalendarSync: false,
+  googleCalendarSync: true,
   streakFreezes: 2,
   railCollapsed: true,
   alarmTone: 'chime',

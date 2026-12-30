@@ -1,4 +1,4 @@
-import type { AppTheme, BannerId, Resolution, Step, Theme } from '../shared/types'
+import type { AppTheme, BannerId, HeroTheme, Resolution, Step, Theme } from '../shared/types'
 
 export const THEME_META: Record<
   Theme,
@@ -120,6 +120,25 @@ export const APP_THEME_META: Array<{
   { id: 'plum', label: 'Plum dusk', tagline: 'Deep violet and quiet focus', swatch: ['#f2edf8', '#6a4fa3', '#fdfbff'] },
   { id: 'rose', label: 'Rose bloom', tagline: 'Warm pink and soft energy', swatch: ['#f9eef0', '#c2476b', '#fffbfb'] },
   { id: 'sunset', label: 'Sunset gold', tagline: 'Golden hour glow', swatch: ['#fbf0e1', '#d2702a', '#fffdf8'] },
+]
+
+export const HERO_THEME_META: Array<{
+  id: HeroTheme
+  label: string
+  hint: string
+  swatch: string[]
+  icon: string
+}> = [
+  { id: 'auto', label: 'Auto season', hint: 'Follows the current season', swatch: ['#86c4ec', '#e6f3ef', '#d9a76a'], icon: '🌍' },
+  { id: 'spring', label: 'Spring', hint: 'Blossom and soft pink skies', swatch: ['#f8c8dc', '#fbe3ea', '#a8d5a2'], icon: '🌸' },
+  { id: 'summer', label: 'Summer', hint: 'Bright blue sky and warm sun', swatch: ['#5fb8ee', '#bfe6f8', '#f6e6a8'], icon: '☀️' },
+  { id: 'rain', label: 'Rain', hint: 'Monsoon clouds and falling drops', swatch: ['#4d6b85', '#7f9cb3', '#c7d9e4'], icon: '🌧️' },
+  { id: 'autumn', label: 'Autumn', hint: 'Falling leaves and golden light', swatch: ['#d98a3c', '#f2c27d', '#f5e6c8'], icon: '🍂' },
+  { id: 'winter', label: 'Winter', hint: 'Frost, snow and cool air', swatch: ['#cfe3f4', '#e8f3fb', '#ffffff'], icon: '❄️' },
+  { id: 'diwali', label: 'Diwali', hint: 'Festival lights and glowing lamps', swatch: ['#1e1a4a', '#4b2a6b', '#ffd066'], icon: '🪔' },
+  { id: 'dussehra', label: 'Dussehra', hint: 'Marigold gold and victory red', swatch: ['#7a2f2a', '#c86b3a', '#f1c27d'], icon: '🏹' },
+  { id: 'halloween', label: 'Halloween', hint: 'Purple night and pumpkin glow', swatch: ['#241a33', '#4a2c4f', '#ff9a3c'], icon: '🎃' },
+  { id: 'christmas', label: 'Christmas', hint: 'Festive red, pine green and snow', swatch: ['#8f1d2c', '#b8323f', '#eaf5ee'], icon: '🎄' },
 ]
 
 export const BANNER_TEMPLATES: Array<{ id: BannerId; label: string; hint: string; bestFor: string }> = [

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, Prefs, Theme, User } from '../shared/types'
-import { APP_THEME_META, BANNER_TEMPLATES, THEME_META } from './game'
+import { APP_THEME_META, BANNER_TEMPLATES, HERO_THEME_META, THEME_META } from './game'
 import { AVATAR_PRESETS, AvatarArt, isImageAvatar, ProfileAvatar, ThemeMark, ThemeScene } from './illustrations'
 import { ResolvLogo } from './ResolvLogo'
 import bbhAttrixLogo from '../assets/bbh-attrix.png'
@@ -391,6 +391,44 @@ export function Settings({
                     </span>
                   </button>
                 ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="card settings-card" data-tour="heroTheme">
+            <div className="setting-row column">
+              <div>
+                <h2>Hero banner theme</h2>
+                <p>
+                  Pick the mood of your Today banner. Auto follows the current season. Choose a
+                  festival or season for a festive hero.
+                </p>
+              </div>
+              <div className="hero-theme-grid" role="radiogroup" aria-label="Hero banner theme">
+                {HERO_THEME_META.map((item) => {
+                  const active = (prefs.heroTheme ?? 'auto') === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`hero-theme-opt ${active ? 'active' : ''}`}
+                      disabled={saving}
+                      onClick={() => void save({ heroTheme: item.id })}
+                    >
+                      <span className="hero-theme-swatch" aria-hidden="true">
+                        {item.swatch.map((color) => (
+                          <i key={color} style={{ background: color }} />
+                        ))}
+                      </span>
+                      <span className="hero-theme-text">
+                        <strong>{item.icon} {item.label}</strong>
+                        <small>{item.hint}</small>
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </section>

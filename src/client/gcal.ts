@@ -1,12 +1,12 @@
-import { Capacitor } from '@capacitor/core'
-import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
-import { GoogleAuthProvider, reauthenticateWithPopup, signInWithPopup } from 'firebase/auth'
-import type { CalendarEvent, DailyTask } from '../shared/types'
-import { auth } from './firebase'
+import type { CalendarEvent } from '../shared/types'
 
 const GCAL_TOKEN_KEY = 'resolv:gcal-token'
 const GCAL_TOKEN_KEY_OLD = 'resolv:gcal-token-old'
+const GCAL_LOGIN_FLAG_KEY = 'resolv:gcal-login'
 const GCAL_EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
+
+/** Calendar events scope. Asked during Google sign-in only. */
+export const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 
 type StoredToken = {
   token: string
@@ -27,19 +27,30 @@ function readStorage(key: string): string | null {
   }
 }
 
-export function saveGcalToken(token: string, expiresInSec = 3400): void {
+export function saveGcalToken(token: string, expiresInSec = 3400, fromLogin = false): void {
   if (!token) return
   try {
     const data: StoredToken = {
       token,
       expiresAt: Date.now() + expiresInSec * 1000,
-      scope: 'https://www.googleapis.com/auth/calendar.events',
+      scope: GCAL_SCOPE,
     }
     // localStorage keeps the sync alive after a reload, tab close or app restart.
     window.localStorage.setItem(GCAL_TOKEN_KEY, JSON.stringify(data))
+    if (fromLogin) window.localStorage.setItem(GCAL_LOGIN_FLAG_KEY, '1')
     window.dispatchEvent(new Event('resolv:gcal'))
   } catch {
     // Ignore storage errors.
+  }
+}
+
+export function consumeGcalLoginFlag(): boolean {
+  try {
+    if (window.localStorage.getItem(GCAL_LOGIN_FLAG_KEY) !== '1') return false
+    window.localStorage.removeItem(GCAL_LOGIN_FLAG_KEY)
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -72,44 +83,6 @@ export function clearGcalToken(): void {
 
 export function isGcalConnected(): boolean {
   return Boolean(getGcalToken())
-}
-
-const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
-
-export async function connectGoogleCalendar(): Promise<boolean> {
-  if (Capacitor.isNativePlatform()) {
-    // Android: ask Google for the Calendar scope through the native account picker.
-    // The plugin returns the Google access token after the user allows access.
-    try {
-      const result = await FirebaseAuthentication.signInWithGoogle({
-        scopes: [GCAL_SCOPE],
-      })
-      const token = result.credential?.accessToken
-      if (token) {
-        saveGcalToken(token)
-        return true
-      }
-    } catch {
-      // User closed the account picker or denied the Calendar permission.
-    }
-    return false
-  }
-  const provider = new GoogleAuthProvider()
-  provider.addScope('https://www.googleapis.com/auth/calendar.events')
-  provider.setCustomParameters({ prompt: 'consent', access_type: 'offline' })
-  try {
-    const res = auth.currentUser
-      ? await reauthenticateWithPopup(auth.currentUser, provider)
-      : await signInWithPopup(auth, provider)
-    const cred = GoogleAuthProvider.credentialFromResult(res)
-    if (cred?.accessToken) {
-      saveGcalToken(cred.accessToken)
-      return true
-    }
-  } catch {
-    // User closed the popup or denied the scope.
-  }
-  return false
 }
 
 function toLocalDateTime(dateStr: string, timeStr: string): string {
@@ -157,8 +130,8 @@ async function requestCalendar(
 }
 
 /**
- * Create or update one timed item in Google Calendar.
- * Uses PATCH when the item already has a Google event id, so edits never duplicate.
+ * Create or update one timed event in Google Calendar.
+ * Uses PATCH when the event already has a Google event id, so edits never duplicate.
  */
 export async function pushToGoogleCalendar(input: PushInput): Promise<GcalSyncResult> {
   const token = getGcalToken()
@@ -208,16 +181,5 @@ export async function syncEventToGoogleCalendar(ev: CalendarEvent): Promise<Gcal
     startTime: ev.startTime,
     endTime: ev.endTime,
     googleEventId: ev.googleEventId,
-  })
-}
-
-export async function syncTaskToGoogleCalendar(task: DailyTask): Promise<GcalSyncResult> {
-  if (!task.timeSlot) return { status: 'synced', eventId: task.googleEventId ?? undefined }
-  return pushToGoogleCalendar({
-    title: task.title,
-    description: 'Task from Resolv',
-    date: task.date,
-    startTime: task.timeSlot,
-    googleEventId: task.googleEventId,
   })
 }

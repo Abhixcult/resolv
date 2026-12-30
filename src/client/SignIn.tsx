@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from 'firebase/auth'
-import { auth, googleProvider } from './firebase'
+import { auth } from './firebase'
+import { GCAL_SCOPE, saveGcalToken } from './gcal'
 import { ColorModeToggle } from './colorMode'
 import { ResolvLogo } from './ResolvLogo'
 import { navigate } from './store'
@@ -33,13 +34,21 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     setError('')
     try {
       if (Capacitor.isNativePlatform()) {
-        const result = await FirebaseAuthentication.signInWithGoogle()
+        // Ask for Calendar permission once, during sign-in.
+        const result = await FirebaseAuthentication.signInWithGoogle({ scopes: [GCAL_SCOPE] })
         const idToken = result.credential?.idToken
         if (!idToken) throw new Error('Could not complete Google sign-in on this device.')
         const credential = GoogleAuthProvider.credential(idToken)
         await signInWithCredential(auth, credential)
+        const accessToken = result.credential?.accessToken
+        if (accessToken) saveGcalToken(accessToken, 3400, true)
       } else {
-        await signInWithPopup(auth, googleProvider)
+        // Ask for Calendar permission once, during sign-in, so sync needs no extra popup.
+        const provider = new GoogleAuthProvider()
+        provider.addScope(GCAL_SCOPE)
+        const result = await signInWithPopup(auth, provider)
+        const cred = GoogleAuthProvider.credentialFromResult(result)
+        if (cred?.accessToken) saveGcalToken(cred.accessToken, 3400, true)
       }
       // Open the home page after sign-in, unless an invite is waiting to be accepted.
       if (!invitePending) navigate('/')

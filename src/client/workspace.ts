@@ -571,3 +571,34 @@ export function bookCoverTheme(title: string, author = ''): BookCoverStyle {
   }
   return BOOK_PALETTES[hash % BOOK_PALETTES.length]!
 }
+
+export type JournalCoverStyle = {
+  bg1: string
+  bg2: string
+  accent: string
+  ink: string
+  motif: 'lines' | 'sun' | 'waves' | 'leaves' | 'stars' | 'arches'
+}
+
+const JOURNAL_PALETTES: JournalCoverStyle[] = [
+  { bg1: '#fdf0e2', bg2: '#f6d7ba', accent: '#b4532a', ink: '#3a2a1e', motif: 'sun' },
+  { bg1: '#e8f2eb', bg2: '#cbe2d1', accent: '#4b7c5b', ink: '#243326', motif: 'leaves' },
+  { bg1: '#e6f1f9', bg2: '#c3dcf0', accent: '#2e73b3', ink: '#1a2c3c', motif: 'waves' },
+  { bg1: '#f0eafa', bg2: '#d6c7f0', accent: '#7355ad', ink: '#2c2340', motif: 'stars' },
+  { bg1: '#fbe8f0', bg2: '#f0c4d7', accent: '#a65474', ink: '#3c2028', motif: 'arches' },
+  { bg1: '#f7efe0', bg2: '#e8d4b0', accent: '#9a7449', ink: '#342a1c', motif: 'lines' },
+  { bg1: '#e6f4ee', bg2: '#c1e3d5', accent: '#238d7c', ink: '#17332e', motif: 'waves' },
+  { bg1: '#faf3dc', bg2: '#eee0a8', accent: '#9d8236', ink: '#342d15', motif: 'sun' },
+  { bg1: '#f2e9f5', bg2: '#d9c2e0', accent: '#88548a', ink: '#33203a', motif: 'stars' },
+  { bg1: '#fbe9e2', bg2: '#efc2b0', accent: '#c06a45', ink: '#3d241a', motif: 'leaves' },
+]
+
+/** Pick a cover palette from a journal entry's title and story. */
+export function journalCoverTheme(title: string, body = ''): JournalCoverStyle {
+  const str = `${title}|${body.slice(0, 180)}`.toLowerCase()
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash * 31 + str.charCodeAt(i)) >>> 0
+  }
+  return JOURNAL_PALETTES[hash % JOURNAL_PALETTES.length]!
+}

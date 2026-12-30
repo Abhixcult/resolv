@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
 import { THEME_META } from './game'
-import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, pillarForTheme } from './workspace'
+import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme } from './workspace'
 
 const THEME_DOT = Object.fromEntries(
   Object.entries(THEME_META).map(([key, value]) => [key, value.accent]),
@@ -96,7 +96,7 @@ export function LibraryPage({
     .filter((b) => !areaFilter || (areaFilter === 'none' ? !b.categoryId : b.categoryId === areaFilter))
 
   return (
-    <div className="page module-page">
+    <div className="page module-page" data-tour="library">
       <div className="goals-top">
         <div>
           <span className="eyebrow">Library</span>
@@ -283,20 +283,38 @@ export function JournalPage({
   )
 
   return (
-    <div className="page module-page">
-      <div className="goals-top">
-        <div>
-          <span className="eyebrow">Journal & Notes</span>
-          <h1>Daily reflections</h1>
+    <div className="page module-page" data-tour="journal">
+      <section className="journal-banner">
+        <span className="journal-banner-orb jb-1" aria-hidden="true" />
+        <span className="journal-banner-orb jb-2" aria-hidden="true" />
+        <div className="journal-banner-art" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="104" height="104" fill="none">
+            <rect x="24" y="16" width="72" height="90" rx="10" fill="#fff8ec" stroke="#b4532a" strokeWidth="3" />
+            <rect x="24" y="16" width="14" height="90" rx="7" fill="#b4532a" />
+            <path d="M48 40h34M48 54h34M48 68h22" stroke="#8a3d1e" strokeWidth="3.4" strokeLinecap="round" />
+            <path d="M74 86l12-12 6 6-12 12-8 2 2-8Z" fill="#f0b56b" stroke="#8a3d1e" strokeWidth="2.4" strokeLinejoin="round" />
+          </svg>
         </div>
-        <input
-          type="search"
-          className="mod-search"
-          placeholder="Search entries..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+        <div className="journal-banner-text">
+          <span className="eyebrow">Journal &amp; Notes</span>
+          <h1>Daily reflections</h1>
+          <p>Write a few lines each day. Each entry takes its cover colour from its own title and story.</p>
+          <div className="journal-banner-chips">
+            <span>📓 {workspace.journal.length} entr{workspace.journal.length === 1 ? 'y' : 'ies'}</span>
+            <span>🎨 Cover colours from your words</span>
+            <span>🔗 Link entries to areas</span>
+          </div>
+        </div>
+        <div className="journal-banner-side">
+          <input
+            type="search"
+            className="mod-search"
+            placeholder="Search entries..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </section>
 
       <form className="bento-card journal-compose" onSubmit={saveEntry}>
         <div className="journal-mood-row">
@@ -334,8 +352,26 @@ export function JournalPage({
         {entries.length === 0 ? (
           <div className="bento-card"><p className="muted">No journal entries yet.</p></div>
         ) : (
-          entries.map((entry) => (
-            <article key={entry.id} className="bento-card journal-card">
+          entries.map((entry) => {
+            const cover = journalCoverTheme(entry.title, entry.body)
+            return (
+            <article
+              key={entry.id}
+              className="bento-card journal-card"
+              style={{
+                background: `linear-gradient(135deg, ${cover.bg1}, ${cover.bg2})`,
+                color: cover.ink,
+                ['--jc' as string]: cover.accent,
+              }}
+            >
+              <span className="journal-cover-mark" aria-hidden="true">
+                {cover.motif === 'sun' && <svg viewBox="0 0 60 60" width="52" height="52"><circle cx="30" cy="30" r="18" fill={cover.accent} opacity="0.35" /><path d="M30 4v8M30 48v8M4 30h8M48 30h8" stroke={cover.accent} strokeWidth="3" strokeLinecap="round" opacity="0.55" /></svg>}
+                {cover.motif === 'waves' && <svg viewBox="0 0 60 60" width="52" height="52"><path d="M2 38 Q15 28 30 36 T58 34" fill="none" stroke={cover.accent} strokeWidth="4" strokeLinecap="round" opacity="0.45" /><path d="M2 48 Q15 38 30 46 T58 44" fill="none" stroke={cover.accent} strokeWidth="4" strokeLinecap="round" opacity="0.3" /></svg>}
+                {cover.motif === 'leaves' && <svg viewBox="0 0 60 60" width="52" height="52"><ellipse cx="30" cy="32" rx="22" ry="10" fill={cover.accent} opacity="0.35" transform="rotate(-25 30 32)" /><path d="M10 44 Q28 26 50 20" fill="none" stroke={cover.accent} strokeWidth="3" strokeLinecap="round" opacity="0.55" /></svg>}
+                {cover.motif === 'stars' && <svg viewBox="0 0 60 60" width="52" height="52"><path d="M30 8l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1Z" fill={cover.accent} opacity="0.35" /></svg>}
+                {cover.motif === 'arches' && <svg viewBox="0 0 60 60" width="52" height="52"><path d="M12 52V30a18 18 0 0 1 36 0v22" fill="none" stroke={cover.accent} strokeWidth="5" opacity="0.35" /></svg>}
+                {cover.motif === 'lines' && <svg viewBox="0 0 60 60" width="52" height="52"><path d="M8 20h44M8 32h44M8 44h28" stroke={cover.accent} strokeWidth="4" strokeLinecap="round" opacity="0.35" /></svg>}
+              </span>
               <div className="bento-head">
                 <div>
                   <h3>{entry.title}</h3>
@@ -357,7 +393,8 @@ export function JournalPage({
               </div>
               <p className="journal-body">{entry.body}</p>
             </article>
-          ))
+            )
+          })
         )}
       </div>
     </div>
@@ -420,7 +457,7 @@ export function FinancePage({
   const budgetPct = Math.min(100, Math.round((spent / Math.max(1, budget)) * 100))
 
   return (
-    <div className="page module-page">
+    <div className="page module-page" data-tour="finance">
       <div className="goals-top">
         <div>
           <span className="eyebrow">Finance</span>
@@ -758,7 +795,7 @@ export function HistoryPage({
     })
 
   return (
-    <div className="page module-page history-page">
+    <div className="page module-page history-page" data-tour="history">
       <div className="history-head">
         <div className="history-head-text">
           <span className="eyebrow">History &amp; Schedule</span>
@@ -885,8 +922,9 @@ export function HistoryPage({
                       type="button"
                       className={`small ${done ? 'ghost is-done-btn' : 'primary'}`}
                       onClick={() => toggleDoneToday(h.id)}
+                      title={done ? 'Clear today and reset this habit' : 'Mark this habit done for today'}
                     >
-                      {done ? '✓ Done' : 'Mark done'}
+                      {done ? '↺ Reset' : 'Mark done'}
                     </button>
                     <button type="button" className="ghost small" onClick={() => setEditing(h)}>
                       Edit

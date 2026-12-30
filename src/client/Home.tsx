@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import type { Category, User } from '../shared/types'
+import type { Category, HeroTheme, User } from '../shared/types'
 import {
+  HERO_THEME_META,
   THEME_META,
   dayOfYear,
   daysInYear,
@@ -181,14 +182,46 @@ function useWeather(): Weather | null {
   return weather
 }
 
-function areaProgress(category: Category, data: AppData): { resolutions: number; percent: number } {
+function areaProgress(
+  category: Category,
+  data: AppData,
+): {
+  resolutions: number
+  percent: number
+  habits: number
+  habitsDone: number
+  books: number
+  journal: number
+  finance: number
+} {
   const resolutions = data.resolutions.filter((item) => item.categoryId === category.id)
-  if (resolutions.length === 0) return { resolutions: 0, percent: 0 }
-  const percents = resolutions.map((item) => resolutionStats(item, data.steps).percent)
+  const ws = data.workspace
+  const today = dateISO()
+  const habits = ws.habits.filter((h) => h.categoryId === category.id)
+  const books = ws.books.filter((b) => b.categoryId === category.id).length
+  const journal = ws.journal.filter((j) => j.categoryId === category.id).length
+  const finance = ws.finance.filter((f) => f.categoryId === category.id).length
+  const percents =
+    resolutions.length === 0
+      ? [0]
+      : resolutions.map((item) => resolutionStats(item, data.steps).percent)
   return {
     resolutions: resolutions.length,
     percent: Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length),
+    habits: habits.length,
+    habitsDone: habits.filter((h) => isHabitDoneOn(h, today)).length,
+    books,
+    journal,
+    finance,
   }
+}
+
+/** Pick a seasonal hero when the hero theme is set to auto. */
+function seasonForMonth(month: number): HeroTheme {
+  if (month === 11 || month <= 1) return 'winter'
+  if (month <= 4) return 'spring'
+  if (month <= 7) return 'rain'
+  return 'autumn'
 }
 
 export function Home({
@@ -222,6 +255,10 @@ export function Home({
     phaseParam === 'dawn' || phaseParam === 'morning' || phaseParam === 'afternoon' || phaseParam === 'dusk' || phaseParam === 'night'
       ? phaseParam
       : phaseFor(hour)
+  const heroThemePref = data.prefs.heroTheme ?? 'auto'
+  const heroTheme: HeroTheme =
+    heroThemePref === 'auto' ? seasonForMonth(now.getMonth()) : heroThemePref
+  const heroThemeMeta = HERO_THEME_META.find((item) => item.id === heroTheme)
   const [waterPourTick, setWaterPourTick] = useState(0)
   const today = dateISO(now)
   const workspace = data.workspace
@@ -385,11 +422,16 @@ export function Home({
 
   return (
     <div className="page home">
-      <section className="hero" data-tour="hero" data-phase={phase}
+      <section className="hero" data-tour="hero" data-phase={phase} data-hero-theme={heroTheme}
         onPointerMove={moveHero}
         onPointerLeave={resetHero}
       >
         <HeroScene phase={phase} bloomCount={bloomCount} bloomTotal={bloomTotal} />
+        <span className="hero-theme-fx" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, i) => (
+            <i key={i} />
+          ))}
+        </span>
         <div className="hero-content">
           <div className="hero-chips">
             <span className="glass-chip widget-chip">
@@ -406,6 +448,11 @@ export function Home({
                 ? `${weather.temp}°C · ${weather.label}${weather.city ? ` · ${weather.city}` : ''}`
                 : 'Weather needs your location'}
             </span>
+            {heroThemeMeta && (
+              <span className="glass-chip widget-chip hero-theme-chip">
+                {heroThemeMeta.icon} {heroThemeMeta.label}
+              </span>
+            )}
           </div>
           <h1>
             {heroGreeting}, <em>{firstName}</em>.
@@ -574,6 +621,18 @@ export function Home({
                   <div className="area-bar">
                     <i style={{ width: `${info.percent}%` }} />
                   </div>
+                  {(info.habits > 0 || info.books > 0 || info.journal > 0 || info.finance > 0) && (
+                    <div className="area-links-mini" aria-label="Linked items">
+                      {info.habits > 0 && (
+                        <span title={`Habits: ${info.habitsDone} of ${info.habits} done today`}>
+                          🔥 {info.habitsDone}/{info.habits}
+                        </span>
+                      )}
+                      {info.books > 0 && <span title={`Books: ${info.books}`}>📚 {info.books}</span>}
+                      {info.journal > 0 && <span title={`Journal entries: ${info.journal}`}>📓 {info.journal}</span>}
+                      {info.finance > 0 && <span title={`Money entries: ${info.finance}`}>💰 {info.finance}</span>}
+                    </div>
+                  )}
                   <span className="area-go" aria-hidden="true">→</span>
                 </a>
               )

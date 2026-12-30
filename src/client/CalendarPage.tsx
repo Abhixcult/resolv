@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CalendarEvent, Habit, Prefs, WorkspaceData } from '../shared/types'
-import { clearGcalToken, connectGoogleCalendar, getGcalToken } from './gcal'
+import { getGcalToken } from './gcal'
 import {
   addDaysISO,
   buildGoogleCalendarLink,
@@ -327,31 +327,20 @@ export function CalendarPage({
           <button
             type="button"
             className={`cal-gcal-pill ${gcalEnabled ? 'active' : ''} ${gcalEnabled && !gcalConnected ? 'needs-auth' : ''}`}
-            onClick={async () => {
+            onClick={() => {
               if (gcalEnabled) {
-                if (!getGcalToken()) {
-                  const ok = await connectGoogleCalendar()
-                  setSyncNote(
-                    ok
-                      ? 'Google Calendar reconnected. Your timed events and habits will sync now.'
-                      : 'Could not connect Google Calendar. Allow the permission in the popup and try again.',
-                  )
-                  return
-                }
-                clearGcalToken()
                 setSyncNote('Google Calendar sync turned off.')
                 onSavePrefs({ ...prefs, googleCalendarSync: false })
                 return
               }
-              const ok = getGcalToken() ? true : await connectGoogleCalendar()
-              if (!ok) {
-                setSyncNote('Could not connect Google Calendar. Allow the permission in the popup and try again.')
+              if (!getGcalToken()) {
+                setSyncNote('Calendar access is asked only at sign-in. Sign out and sign in again to allow it.')
                 return
               }
-              setSyncNote('Google Calendar connected. All timed events and habits will sync automatically.')
+              setSyncNote('Google Calendar connected. All timed events will sync automatically.')
               onSavePrefs({ ...prefs, googleCalendarSync: true })
             }}
-            title="One-click universal sync: timed habits and events automatically sync to Google Calendar"
+            title="Turn automatic sync on or off for timed events. Calendar access is asked once at sign-in."
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 0 1-15.3 6.4L3 16M3 12a9 9 0 0 1 15.3-6.4L21 8" />
@@ -361,7 +350,7 @@ export function CalendarPage({
               {gcalEnabled
                 ? gcalConnected
                   ? 'Google Sync: On'
-                  : 'Reconnect Google Calendar'
+                  : 'Calendar access at sign-in'
                 : 'Sync Google Calendar'}
             </span>
           </button>
