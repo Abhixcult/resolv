@@ -273,15 +273,15 @@ export function HabitsCard({
                   title={`${h.title}: ${done ? 'Bloomed' : 'Bud'}`}
                 >
                   {done ? (
-                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true">
                       {[0, 72, 144, 216, 288].map((deg) => (
-                        <ellipse key={deg} cx="12" cy="6.2" rx="3.1" ry="4.8" fill={petal} transform={`rotate(${deg} 12 12)`} />
+                        <ellipse key={deg} cx="14" cy="5.8" rx="3.4" ry="5.2" fill={petal} stroke="rgba(43,38,34,0.16)" strokeWidth="0.6" transform={`rotate(${deg} 14 14)`} />
                       ))}
-                      <circle cx="12" cy="12" r="3.2" fill="#ffd45e" />
+                      <circle cx="14" cy="14" r="3.6" fill="#ffd45e" stroke="#d49e2a" strokeWidth="0.7" />
                     </svg>
                   ) : (
-                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                      <circle cx="6" cy="6" r="3.2" fill="#89a87c" opacity="0.65" />
+                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                      <circle cx="7" cy="7" r="3.5" fill="#739c64" stroke="#4d7340" strokeWidth="0.8" />
                     </svg>
                   )}
                 </span>
@@ -356,8 +356,14 @@ export function HabitsCard({
           return (
             <div
               key={habit.id}
-              className={`hab-card tone-${habit.color} ${done ? 'is-done' : ''}`}
-              onClick={() => advanceHabit(habit)}
+              className={`hab-card tone-${habit.color} ${done ? 'is-done' : ''} ${menuId === habit.id ? 'menu-open' : ''}`}
+              onClick={() => {
+                if (menuId) {
+                  setMenuId(null)
+                  return
+                }
+                advanceHabit(habit)
+              }}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
@@ -367,13 +373,15 @@ export function HabitsCard({
                 }
               }}
             >
-              {!done && pct > 0 && (
-                <div className="hab-liquid" style={{ height: `${Math.max(24, pct * 0.72)}%` }} aria-hidden="true">
-                  <svg viewBox="0 0 200 24" preserveAspectRatio="none" className="hab-wave">
-                    <path d="M0 12 Q 25 2 50 12 T 100 12 T 150 12 T 200 12 L 200 24 L 0 24 Z" fill="currentColor" />
-                  </svg>
-                </div>
-              )}
+              <div className="hab-card-bg" aria-hidden="true">
+                {!done && pct > 0 && (
+                  <div className="hab-liquid" style={{ height: `${Math.max(24, pct * 0.72)}%` }}>
+                    <svg viewBox="0 0 200 24" preserveAspectRatio="none" className="hab-wave">
+                      <path d="M0 12 Q 25 2 50 12 T 100 12 T 150 12 T 200 12 L 200 24 L 0 24 Z" fill="currentColor" />
+                    </svg>
+                  </div>
+                )}
+              </div>
 
               <div className="hab-top">
                 <button
@@ -421,10 +429,31 @@ export function HabitsCard({
                     ···
                   </button>
                   {menuId === habit.id && (
-                    <div className="hab-menu">
-                      <button type="button" onClick={() => { completeHabitNow(habit); setMenuId(null) }}>
+                    <div className="hab-menu" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          completeHabitNow(habit)
+                          setMenuId(null)
+                        }}
+                      >
                         {done ? 'Reset today' : 'Mark done'}
                       </button>
+                      {!done && val > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onUpdateHabits(
+                              habits.map((h) =>
+                                h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: 0 } } : h,
+                              ),
+                            )
+                            setMenuId(null)
+                          }}
+                        >
+                          Reset today
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="danger-text"
@@ -433,7 +462,7 @@ export function HabitsCard({
                           setMenuId(null)
                         }}
                       >
-                        Delete
+                        Delete habit
                       </button>
                     </div>
                   )}
@@ -785,88 +814,137 @@ export function LibraryCard({
           <span className="bento-sub">{finished.length} finished this year</span>
         </div>
         <div className="lib-head-actions">
-          <button type="button" className="icon-circle-btn dark-glass" onClick={() => navigate('/library')} aria-label="Add book" title="Open Library">
+          <button type="button" className="icon-circle-btn dark-glass" onClick={() => navigate('/library')} aria-label="Add book" title="Add book in Library">
             +
           </button>
-          <button type="button" className="icon-circle-btn dark-glass" onClick={() => navigate('/library')} aria-label="Expand Library" title="Expand Library">
+          <button type="button" className="icon-circle-btn dark-glass" onClick={() => navigate('/library')} aria-label="Open Library" title="Open Library">
             ↗
           </button>
         </div>
       </div>
 
-      <div className="shelf-row">
-        <div className="shelf-reading">
-          {reading.map((b) => (
-            <div key={b.id} className="shelf-book-cover" onClick={() => navigate('/library')}>
-              <div className="book-cover-box" style={{ background: b.color || '#d59a45' }}>
-                <span className="book-ribbon" />
-                <strong>{b.title}</strong>
-                <small>{b.author}</small>
-              </div>
-              <div className="book-cover-meta">
-                <strong>{b.title}</strong>
-                <small>Page {b.currentPage} of {b.totalPages}</small>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="shelf-spines">
-          {finished.slice(0, 6).map((b, i) => (
-            <div
-              key={b.id}
-              className="book-spine"
-              style={{ background: b.color || '#4f6d5a', height: `${104 + (i % 3) * 10}px` }}
-              title={`${b.title} — ${b.author}`}
-              onClick={() => navigate('/library')}
-            >
-              <span>{b.title}</span>
-            </div>
-          ))}
-          <div className="shelf-plant" aria-hidden="true">🌿</div>
-        </div>
-      </div>
-      <div className="wooden-plank" />
-
-      <div className="shelf-row bottom">
-        <div className="shelf-spines">
-          {finished.slice(6, 15).map((b, i) => (
-            <div
-              key={b.id}
-              className="book-spine"
-              style={{ background: b.color || '#5d4a66', height: `${96 + (i % 4) * 8}px` }}
-              title={`${b.title} — ${b.author}`}
-              onClick={() => navigate('/library')}
-            >
-              <span>{b.title}</span>
-            </div>
-          ))}
-        </div>
-        <div className="shelf-decor">
-          <div className="shelf-frame" title={`${finished.length} of ${readingGoal} books in ${year}`}>
-            <svg width="44" height="44" viewBox="0 0 44 44">
-              <circle cx="22" cy="22" r="17" fill="none" stroke="rgba(43,38,34,0.12)" strokeWidth="4" />
-              <circle
-                cx="22"
-                cy="22"
-                r="17"
-                fill="none"
-                stroke="#b4532a"
-                strokeWidth="4"
-                strokeDasharray={`${(goalPct / 100) * 106.8} 106.8`}
-                transform="rotate(-90 22 22)"
-                strokeLinecap="round"
-              />
-              <text x="22" y="25" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2b2622">
-                {finished.length}
-              </text>
-            </svg>
-            <small>of {readingGoal} in {year}</small>
+      <div className="shelf-stage">
+        <div className="shelf-row">
+          <div className="shelf-reading">
+            {reading.length === 0 ? (
+              <button type="button" className="shelf-empty-btn" onClick={() => navigate('/library')}>
+                + Add a book you&apos;re reading
+              </button>
+            ) : (
+              reading.map((b, idx) => (
+                <div key={b.id} className="shelf-book-cover" onClick={() => navigate('/library')}>
+                  <div className="book-cover-box" style={{ background: b.color || '#d59a45' }}>
+                    <span className="book-ribbon" />
+                    <svg className="book-cover-art" viewBox="0 0 76 106" aria-hidden="true">
+                      {idx % 2 === 0 ? (
+                        <>
+                          <path d="M0 64 Q22 52 44 62 T76 58 L76 106 L0 106 Z" fill="rgba(255,255,255,0.22)" />
+                          <path d="M0 78 Q24 68 48 78 T76 74 L76 106 L0 106 Z" fill="rgba(0,0,0,0.16)" />
+                        </>
+                      ) : (
+                        <>
+                          <circle cx="38" cy="72" r="20" fill="rgba(255,255,255,0.22)" />
+                          <line x1="16" y1="74" x2="60" y2="74" stroke="rgba(255,255,255,0.35)" strokeWidth="2" />
+                        </>
+                      )}
+                    </svg>
+                    <div className="book-cover-text">
+                      <strong>{b.title}</strong>
+                      <small>{b.author}</small>
+                    </div>
+                  </div>
+                  <div className="book-cover-meta">
+                    <strong>{b.title}</strong>
+                    <small>Page {b.currentPage} of {b.totalPages}</small>
+                    <span className="book-pct-pill">{Math.round((b.currentPage / Math.max(1, b.totalPages)) * 100)}%</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
-          <span className="shelf-candle" aria-hidden="true">🕯️</span>
-          <span className="shelf-cat" aria-hidden="true">🐈‍⬛</span>
+
+          <div className="shelf-right-cluster">
+            <div className="shelf-spines">
+              {finished.slice(0, 6).map((b, i) => (
+                <div
+                  key={b.id}
+                  className="book-spine"
+                  style={{ background: b.color || '#4f6d5a', height: `${94 + (i % 3) * 10}px` }}
+                  title={`${b.title} — ${b.author}`}
+                  onClick={() => navigate('/library')}
+                >
+                  <i className="spine-band top" />
+                  <span>{b.title}</span>
+                  <i className="spine-band bot" />
+                </div>
+              ))}
+            </div>
+            {/* Potted plant sitting flush on the top shelf */}
+            <svg className="shelf-plant-svg" width="38" height="48" viewBox="0 0 38 48" aria-hidden="true">
+              <path d="M10 30 L28 30 L25 46 L13 46 Z" fill="#eae0d2" />
+              <path d="M19 30 C16 20 8 18 6 12 C12 12 18 18 19 26 Z" fill="#5da65e" />
+              <path d="M19 30 C22 18 30 16 32 10 C26 11 20 18 19 26 Z" fill="#70ba71" />
+              <path d="M19 28 C18 16 19 10 19 6 C23 11 22 20 19 28 Z" fill="#4f9351" />
+            </svg>
+          </div>
         </div>
+        <div className="wooden-plank" />
+
+        <div className="shelf-row bottom">
+          <div className="shelf-spines">
+            {finished.slice(6, 16).map((b, i) => (
+              <div
+                key={b.id}
+                className="book-spine"
+                style={{ background: b.color || '#5d4a66', height: `${88 + (i % 4) * 8}px` }}
+                title={`${b.title} — ${b.author}`}
+                onClick={() => navigate('/library')}
+              >
+                <i className="spine-band top" />
+                <span>{b.title}</span>
+                <i className="spine-band bot" />
+              </div>
+            ))}
+          </div>
+          <div className="shelf-decor">
+            <div className="shelf-frame" title={`${finished.length} of ${readingGoal} books in ${year}`}>
+              <svg width="42" height="42" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="17" fill="none" stroke="rgba(43,38,34,0.12)" strokeWidth="4" />
+                <circle
+                  cx="22"
+                  cy="22"
+                  r="17"
+                  fill="none"
+                  stroke="#b4532a"
+                  strokeWidth="4"
+                  strokeDasharray={`${(goalPct / 100) * 106.8} 106.8`}
+                  transform="rotate(-90 22 22)"
+                  strokeLinecap="round"
+                />
+                <text x="22" y="26" textAnchor="middle" fontSize="12" fontWeight="700" fill="#2b2622">
+                  {finished.length}
+                </text>
+              </svg>
+              <small>of {readingGoal} in {year}</small>
+            </div>
+            {/* Candle sitting flush on plank */}
+            <svg width="24" height="40" viewBox="0 0 24 40" aria-hidden="true">
+              <ellipse cx="12" cy="10" rx="5" ry="7" fill="#ffd97d" opacity="0.35" />
+              <path d="M12 4 C14 8 14.5 11 12 13 C9.5 11 10 8 12 4 Z" fill="#ffb732" />
+              <rect x="7" y="14" width="10" height="26" rx="2" fill="#f5eee4" />
+              <rect x="7" y="19" width="10" height="4" fill="#d96b52" />
+            </svg>
+            {/* Black cat silhouette sitting flush on plank */}
+            <svg width="34" height="42" viewBox="0 0 34 42" aria-hidden="true">
+              <path d="M8 42 L8 22 C8 16 11 13 14 13 L11 6 L16 10 L20 10 L25 6 L22 13 C25 13 26 17 26 23 L26 42 Z" fill="#1e1c22" />
+              <path d="M26 36 C32 36 33 28 30 24" fill="none" stroke="#1e1c22" strokeWidth="3.2" strokeLinecap="round" />
+              <circle cx="15" cy="16" r="1.4" fill="#ffd45e" />
+              <circle cx="21" cy="16" r="1.4" fill="#ffd45e" />
+            </svg>
+          </div>
+        </div>
+        <div className="wooden-plank" />
       </div>
-      <div className="wooden-plank" />
     </section>
   )
 }
@@ -1173,7 +1251,7 @@ export function LifeBalanceCard({ workspace, today }: { workspace: WorkspaceData
             const dash = (pillars[ring.key] / 100) * circ
             return (
               <g key={ring.key}>
-                <circle cx="75" cy="75" r={ring.r} fill="none" stroke="rgba(43,38,34,0.08)" strokeWidth="9" />
+                <circle cx="75" cy="75" r={ring.r} fill="none" stroke="var(--line)" strokeWidth="9" />
                 <circle
                   cx="75"
                   cy="75"

@@ -129,8 +129,16 @@ export function LibraryPage({
               <div className="book-item-foot">
                 <small>Page {b.currentPage} of {b.totalPages} ({pct}%)</small>
                 <div className="goal-steppers">
-                  <button type="button" onClick={() => updatePage(b, -10)}>−10</button>
-                  <button type="button" onClick={() => updatePage(b, 10)}>+10</button>
+                  <button type="button" onClick={() => updatePage(b, -10)}>−10p</button>
+                  <button type="button" onClick={() => updatePage(b, 10)}>+10p</button>
+                  {b.status !== 'finished' && (
+                    <button
+                      type="button"
+                      onClick={() => updatePage(b, b.totalPages - b.currentPage)}
+                    >
+                      Finish
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

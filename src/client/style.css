@@ -6573,3 +6573,287 @@ html[data-color-mode='dark'] .hero-phase-switch button.active {
 .bento-balance svg circle {
   transition: stroke-dasharray 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* ================================================================== */
+/*  Round 2 Fixes: Buttons, Habit Menus, Bookshelf, and Dark Mode     */
+/* ================================================================== */
+
+/* Never clip habit dropdown menu; clip only the liquid background */
+.hab-card {
+  overflow: visible !important;
+  min-height: 120px;
+}
+
+.hab-card.menu-open {
+  z-index: 25;
+}
+
+.hab-card-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hab-menu {
+  z-index: 40 !important;
+  min-width: 136px;
+  padding: 6px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+}
+
+.hab-menu button {
+  width: 100%;
+  white-space: nowrap;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* Pill-shaped steppers so -10p / +10p / Finish never overflow */
+.goal-steppers {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.goal-steppers button {
+  width: auto !important;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.icon-circle-btn,
+.water-minus,
+.water-pour-btn,
+.task-check,
+.task-del,
+.hab-play,
+.hab-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Upgraded Library Bookshelf */
+.shelf-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.shelf-row {
+  padding: 8px 10px 0;
+  align-items: flex-end;
+  min-height: 118px;
+}
+
+.shelf-row.bottom {
+  padding-top: 14px;
+  min-height: 110px;
+}
+
+.shelf-right-cluster {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.shelf-plant-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.book-cover-box {
+  width: 78px;
+  height: 108px;
+  overflow: hidden;
+  border-left: 3px solid rgba(255, 255, 255, 0.25);
+}
+
+.book-cover-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.book-cover-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
+.book-pct-pill {
+  display: inline-block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.shelf-empty-btn {
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  padding: 12px 16px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.book-spine {
+  position: relative;
+  width: 26px;
+  padding: 12px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spine-band {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: 3px;
+  background: rgba(255, 238, 195, 0.55);
+  border-radius: 1px;
+}
+
+.spine-band.top { top: 6px; }
+.spine-band.bot { bottom: 6px; }
+
+/* Comprehensive Dark Mode Visibility Fixes */
+html[data-color-mode='dark'] .bento-card,
+html[data-color-mode='dark'] .book-item-card,
+html[data-color-mode='dark'] .journal-card,
+html[data-color-mode='dark'] .cal-week-wrap,
+html[data-color-mode='dark'] .cal-month-grid,
+html[data-color-mode='dark'] .mobile-more-sheet {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .bento-library {
+  background: linear-gradient(180deg, #543b2a 0%, #3d2a1d 100%);
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .bento-sleep {
+  background: radial-gradient(circle at 50% 25%, #2f2a68 0%, #1c1946 100%);
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .bento-card h2,
+html[data-color-mode='dark'] .bento-card h3,
+html[data-color-mode='dark'] .bento-card strong,
+html[data-color-mode='dark'] .task-title,
+html[data-color-mode='dark'] .balance-row,
+html[data-color-mode='dark'] .hist-row,
+html[data-color-mode='dark'] .cal-day-num,
+html[data-color-mode='dark'] .cal-month-num,
+html[data-color-mode='dark'] .mobile-more-tile {
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .bento-sub,
+html[data-color-mode='dark'] .orchard-xp-meta,
+html[data-color-mode='dark'] .cal-hour-label,
+html[data-color-mode='dark'] .cal-time-col,
+html[data-color-mode='dark'] .cal-day-head small,
+html[data-color-mode='dark'] .cal-month-dow {
+  color: var(--muted);
+}
+
+html[data-color-mode='dark'] .icon-circle-btn {
+  background: var(--cream);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .icon-circle-btn.dark-glass {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .task-quick-list li,
+html[data-color-mode='dark'] .hist-row,
+html[data-color-mode='dark'] .mobile-more-tile,
+html[data-color-mode='dark'] .hab-bloom-line,
+html[data-color-mode='dark'] .cal-seg,
+html[data-color-mode='dark'] .cal-gcal-toggle,
+html[data-color-mode='dark'] .goal-steppers button {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .task-check {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .hab-menu {
+  background: #252a34;
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .hab-menu button {
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .hab-menu button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-color-mode='dark'] .cal-slot {
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+html[data-color-mode='dark'] .cal-day-col,
+html[data-color-mode='dark'] .cal-allday-cell,
+html[data-color-mode='dark'] .cal-month-cell {
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .rail-toggle {
+  background: var(--cream);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html[data-color-mode='dark'] .mobile-dock-item,
+html[data-color-mode='dark'] .mobile-dock-item svg {
+  color: var(--ink);
+}
+
+html[data-color-mode='dark'] .mobile-dock-item.active,
+html[data-color-mode='dark'] .mobile-dock-item.active svg {
+  color: var(--accent, #e07a52);
+}
+
+html[data-color-mode='dark'] .hab-bloom-stem {
+  background: rgba(123, 188, 105, 0.55);
+}
