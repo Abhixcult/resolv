@@ -5080,7 +5080,7 @@ html[data-color-mode='dark'] .water-minus {
 
 .vision-open {
   align-self: flex-start;
-  margin-top: 2px;
+  margin-top: auto;
 }
 
 html[data-color-mode='dark'] .vision-stat,

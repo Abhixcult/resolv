@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
 import { GoogleAuthProvider, reauthenticateWithPopup, signInWithPopup } from 'firebase/auth'
 import type { CalendarEvent, DailyTask } from '../shared/types'
 import { auth } from './firebase'
@@ -73,8 +74,24 @@ export function isGcalConnected(): boolean {
   return Boolean(getGcalToken())
 }
 
+const GCAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
+
 export async function connectGoogleCalendar(): Promise<boolean> {
   if (Capacitor.isNativePlatform()) {
+    // Android: ask Google for the Calendar scope through the native account picker.
+    // The plugin returns the Google access token after the user allows access.
+    try {
+      const result = await FirebaseAuthentication.signInWithGoogle({
+        scopes: [GCAL_SCOPE],
+      })
+      const token = result.credential?.accessToken
+      if (token) {
+        saveGcalToken(token)
+        return true
+      }
+    } catch {
+      // User closed the account picker or denied the Calendar permission.
+    }
     return false
   }
   const provider = new GoogleAuthProvider()

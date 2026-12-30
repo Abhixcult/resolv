@@ -145,7 +145,9 @@ export function VisionPage({
                         {resolution.startDate === resolution.endDate
                           ? formatDate(resolution.startDate)
                           : `${formatDate(resolution.startDate)} – ${formatDate(resolution.endDate)}`}
-                        {!stats.done && !stats.ended && stats.daysLeft > 0 ? ` · ${stats.daysLeft} days left` : ''}
+                        {!stats.done && !stats.ended && stats.daysLeft > 0
+                          ? ` · ${stats.daysLeft} day${stats.daysLeft === 1 ? '' : 's'} left`
+                          : ''}
                         {stats.done ? ' · complete' : stats.ended ? ' · date passed' : ''}
                       </small>
                     </div>

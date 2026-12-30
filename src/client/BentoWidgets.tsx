@@ -1303,7 +1303,15 @@ export function HydrationCard({
           <path d="M36 28 L164 28 L146 192 Q144 202 132 202 L68 202 Q56 202 54 192 Z" fill="url(#glassBodyGrad)" />
 
           <g clipPath="url(#glass-clip-real)">
-            <g className="water-level" style={{ transform: `translateY(${178 - shownPct * 1.56}px)`, willChange: 'transform' }}>
+            <g
+              className="water-level"
+              style={{
+                transform: `translateY(${178 - shownPct * 1.56}px)`,
+                opacity: shownPct <= 0.01 && !pouring ? 0 : 1,
+                transition: 'opacity 0.25s ease',
+                willChange: 'transform',
+              }}
+            >
               <path className="water-wave-back" d="M-140 8 Q -90 0 -40 8 T 60 8 T 160 8 T 260 8 T 360 8 L 360 230 L -140 230 Z" fill="#89c3f0" opacity="0.58" />
               <path className="water-wave-front" d="M-140 10 Q -90 19 -40 10 T 60 10 T 160 10 T 260 10 T 360 10 L 360 230 L -140 230 Z" fill="url(#waterFillGrad)" />
               <path className="water-crest" d="M-140 10 Q -90 19 -40 10 T 60 10 T 160 10 T 260 10 T 360 10" fill="none" stroke="#e4f4ff" strokeWidth="2" opacity="0.9" />
