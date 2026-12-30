@@ -74,7 +74,7 @@ export function GoalsPage({
   }
 
   return (
-    <div className="page goals-page">
+    <div className="page goals-page" data-tour="goals">
       <div className="goals-top">
         <div>
           <span className="eyebrow">Goals</span>

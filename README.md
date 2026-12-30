@@ -23,11 +23,12 @@ A free personal yearly resolution planner with reminders, streaks, XP, and achie
 
 ## What it does
 
-- Organize goals into life areas (Social, Education, Fitness, Mind, Finance, Career, Creative, or custom)
-- Break intentions into small steps with daily targets
-- Earn XP, build streaks, unlock 12 animated badges
-- Light, Dark, or Device mode with app colour themes
-- Sign in with Google — data saved privately in your cloud
+- **Bento Today Dashboard:** Daily & weekly habits with wavy progress cards, living meadow blooms, hydration glass widget, today's tasks & day timeline, bookshelf, draggable sleep moon arc, orchard tree, breathe timer, life balance rings, and 37-week consistency heatmap
+- **Calendar & Google Sync:** Month, Week, Day, and Plan views with time-blocking, habit dots, optional Google Calendar sync, and `.ics` export
+- **Goals & Vision Board:** Unified goals overview with auto-counting habit links, inline milestones, and a yearly vision board
+- **Life Modules:** Dedicated Library, Journal & Notes, Finance, and History & Review pages
+- **Resolutions & Social:** Organize yearly goals into life areas, earn XP, unlock badges, and share counts with up to 12 friends or groups
+- **Light, Dark, or Device mode** with 6 app colour themes, reminders, and cloud sync via Google Sign-In
 
 ---
 

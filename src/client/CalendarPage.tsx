@@ -63,7 +63,7 @@ export function CalendarPage({
     const first = new Date(y!, (m ?? 1) - 1, 1)
     const startOffset = (first.getDay() + 6) % 7
     const gridStart = addDaysISO(dateISO(first), -startOffset)
-    return Array.from({ length: 35 }, (_, i) => addDaysISO(gridStart, i))
+    return Array.from({ length: 42 }, (_, i) => addDaysISO(gridStart, i))
   }, [cursor])
 
   function openNew(dateStr = cursor, hour = 9) {
@@ -150,7 +150,7 @@ export function CalendarPage({
         : fmtShortRange(weekDays[0]!, weekDays[6]!)
 
   return (
-    <div className="page calendar-page">
+    <div className="page calendar-page" data-tour="calendar">
       <div className="cal-top">
         <div>
           <span className="eyebrow">Calendar</span>
@@ -302,8 +302,13 @@ export function CalendarPage({
           {monthDays.map((d) => {
             const dt = new Date(`${d}T12:00:00`)
             const evs = workspace.events.filter((e) => e.date === d)
+            const outside = d.slice(0, 7) !== cursor.slice(0, 7)
             return (
-              <div key={d} className={`cal-month-cell ${d === today ? 'is-today' : ''}`} onClick={() => openNew(d, 9)}>
+              <div
+                key={d}
+                className={`cal-month-cell ${d === today ? 'is-today' : ''} ${outside ? 'is-outside' : ''}`}
+                onClick={() => openNew(d, 9)}
+              >
                 <div className="cal-month-num">{dt.getDate()}</div>
                 {evs.slice(0, 3).map((ev) => (
                   <button

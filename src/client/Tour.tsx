@@ -17,13 +17,19 @@ type TourStep = {
 const STEPS: TourStep[] = [
   {
     title: 'Welcome to Resolv',
-    body: 'Resolv helps you plan your year, one small step at a time. This quick tour shows you the main parts.',
+    body: 'Resolv helps you plan your year, one small step at a time. Switch the time of day on the hero banner and watch your meadow bloom as you finish habits.',
     target: 'hero',
     route: '/',
   },
   {
+    title: 'Daily habits & widgets',
+    body: 'Track daily and weekly habits, pour water, log sleep by dragging the moon, breathe, grow your orchard, and check your 37-week consistency.',
+    target: 'bento',
+    route: '/',
+  },
+  {
     title: 'Your progress',
-    body: 'These tiles show your level, streak, resolutions and completed steps. Earn XP by finishing steps.',
+    body: 'These tiles show your level, streak, resolutions and completed steps. Earn XP by finishing habits and steps.',
     target: 'tiles',
     route: '/',
   },
@@ -34,21 +40,21 @@ const STEPS: TourStep[] = [
     route: '/',
   },
   {
-    title: 'Up next',
-    body: 'Your next step shows here every day. Tap +1 or the check to move forward.',
-    target: 'upnext',
-    route: '/',
+    title: 'Calendar & Google sync',
+    body: 'Plan your week, month, or day with time blocks and habit dots. You can also sync events to Google Calendar or export an .ics file.',
+    target: 'calendar',
+    route: '/calendar',
+  },
+  {
+    title: 'Goals & Vision Board',
+    body: 'See all your goals in one place, link habits to count automatically, and pin ideas to your yearly vision board.',
+    target: 'goals',
+    route: '/goals',
   },
   {
     title: 'Achievements',
     body: 'The Achievements tab shows your level, streak and total XP. Every finished step adds up here.',
     target: 'achievements',
-    route: '/awards',
-  },
-  {
-    title: 'Badges',
-    body: 'Finish steps, keep a streak and complete resolutions to unlock badges. Locked badges show your progress.',
-    target: 'badges',
     route: '/awards',
   },
   {
@@ -67,7 +73,7 @@ const STEPS: TourStep[] = [
   },
   {
     title: 'Settings',
-    body: 'Change your name, photo and account from the Settings tab at the bottom. The next steps show the other parts of Settings.',
+    body: 'Change your name, photo and account from Settings. The next steps show themes, notifications, and alarms.',
     target: 'settings',
     route: '/settings',
     settingsTab: 'profile',
@@ -80,15 +86,8 @@ const STEPS: TourStep[] = [
     settingsTab: 'look',
   },
   {
-    title: 'Notifications',
-    body: 'Choose how reminder banners look and which nudges you get: daily check-in, resolution alarms and win alerts. You can also turn on browser alerts.',
-    target: 'notifications',
-    route: '/settings',
-    settingsTab: 'alerts',
-  },
-  {
-    title: 'Alarms',
-    body: 'Set the daily check-in time and turn the alarm sound on or off. Tap Ring the test alarm to check the sound, vibration and banner.',
+    title: 'Notifications & Alarms',
+    body: 'Choose reminder banners, browser alerts, and your daily check-in alarm time.',
     target: 'alarms',
     route: '/settings',
     settingsTab: 'alarms',

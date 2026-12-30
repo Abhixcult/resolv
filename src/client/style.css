@@ -6355,3 +6355,71 @@ h1:hover, h2:hover, h3:hover { color: var(--tone, #b4532a); }
     min-width: 680px;
   }
 }
+
+/* Dark mode overrides for Bento cards & new modules */
+html[data-color-mode='dark'] .bento-water {
+  background: linear-gradient(180deg, #2d3846 0%, #24303e 100%);
+}
+html[data-color-mode='dark'] .water-minus,
+html[data-color-mode='dark'] .water-size-pill {
+  background: #353b48;
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-color-mode='dark'] .bento-orchard {
+  background: linear-gradient(180deg, #29382e 0%, #223027 100%);
+}
+html[data-color-mode='dark'] .orchard-pills span {
+  background: #353b48;
+  color: var(--ink);
+}
+html[data-color-mode='dark'] .bento-breathe {
+  background: linear-gradient(180deg, #2c3645 0%, #272f40 100%);
+}
+html[data-color-mode='dark'] .breathe-durations button {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+html[data-color-mode='dark'] .breathe-durations button.active {
+  background: #f3f5f9;
+  color: #1e222b;
+}
+html[data-color-mode='dark'] .hab-card {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-color-mode='dark'] .hab-card.tone-sky { background: #293847; --hab-fill: #354c63; --hab-accent: #82b8e8; }
+html[data-color-mode='dark'] .hab-card.tone-coral { background: #3f2f2c; --hab-fill: #593f39; --hab-accent: #eb9884; }
+html[data-color-mode='dark'] .hab-card.tone-lavender { background: #332f45; --hab-fill: #474163; --hab-accent: #b5a3ea; }
+html[data-color-mode='dark'] .hab-card.tone-sage { background: #293a30; --hab-fill: #365041; --hab-accent: #87c59c; }
+html[data-color-mode='dark'] .hab-card.tone-sand { background: #3c342b; --hab-fill: #524537; --hab-accent: #d8b282; }
+html[data-color-mode='dark'] .hab-card.tone-peach { background: #3f322a; --hab-fill: #574337; --hab-accent: #e8a47e; }
+html[data-color-mode='dark'] .hab-card.tone-plum { background: #3b2d3c; --hab-fill: #523d54; --hab-accent: #d396d6; }
+html[data-color-mode='dark'] .hab-card.tone-mint { background: #283a32; --hab-fill: #355044; --hab-accent: #84c5a3; }
+html[data-color-mode='dark'] .hab-card.tone-rose { background: #3f2c34; --hab-fill: #573b48; --hab-accent: #e294b0; }
+html[data-color-mode='dark'] .hab-card.tone-butter { background: #3d3828; --hab-fill: #544c34; --hab-accent: #dec373; }
+html[data-color-mode='dark'] .hab-meta strong { color: #f3f5f9; }
+html[data-color-mode='dark'] .hab-meta small,
+html[data-color-mode='dark'] .hab-streak { color: #c7cfdf; }
+html[data-color-mode='dark'] .hab-circle { background: rgba(0, 0, 0, 0.25); }
+html[data-color-mode='dark'] .hab-play,
+html[data-color-mode='dark'] .hab-more { background: rgba(255, 255, 255, 0.14); color: #f3f5f9; }
+html[data-color-mode='dark'] .hab-xp-pop { background: #1e222b; color: #f3f5f9; }
+html[data-color-mode='dark'] .hm-cell { background: rgba(255, 255, 255, 0.08); }
+html[data-color-mode='dark'] .hm-cell.l1 { background: #5a4636; }
+html[data-color-mode='dark'] .hm-cell.l2 { background: #7d6048; }
+html[data-color-mode='dark'] .hm-cell.l3 { background: #a8825b; }
+html[data-color-mode='dark'] .hm-cell.l4 { background: #d4a678; }
+html[data-color-mode='dark'] .cal-task-chip {
+  background: var(--cream);
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+html[data-color-mode='dark'] .goal-steppers button {
+  color: var(--ink);
+}
+html[data-color-mode='dark'] .hero-phase-switch button.active {
+  background: rgba(30, 34, 43, 0.85);
+}
+.cal-month-cell.is-outside {
+  opacity: 0.45;
+}

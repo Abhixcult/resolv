@@ -467,7 +467,7 @@ export function Home({
         </div>
       </section>
 
-      <div className="bento-dashboard">
+      <div className="bento-dashboard" data-tour="bento">
         <div className="bento-row-habits">
           <HabitsCard
             habits={workspace.habits}
@@ -498,12 +498,18 @@ export function Home({
           <SleepCard
             sleepLogs={workspace.sleepLogs}
             today={today}
-            onSetSleep={(hours) =>
+            onSetSleep={(hours) => {
+              const habits = workspace.habits.map((h) =>
+                h.icon === 'sleep' || h.id === 'hab-sleep'
+                  ? { ...h, logs: { ...h.logs, [today]: hours } }
+                  : h,
+              )
               void actions.saveWorkspace({
                 ...workspace,
+                habits,
                 sleepLogs: { ...workspace.sleepLogs, [today]: hours },
               })
-            }
+            }}
           />
         </div>
 
