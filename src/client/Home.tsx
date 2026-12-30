@@ -14,8 +14,20 @@ import {
   type Template,
 } from './game'
 import { HeroScene } from './HeroScene'
+import {
+  BreatheCard,
+  ConsistencyCard,
+  HabitsCard,
+  HydrationCard,
+  LibraryCard,
+  LifeBalanceCard,
+  OrchardCard,
+  SleepCard,
+  TasksTimelineCard,
+} from './BentoWidgets'
 import { BadgeArt, ThemeMark, ThemeScene } from './illustrations'
 import { Ring } from './Ring'
+import { dateISO, isHabitDoneOn, xpEarnedOnDay } from './workspace'
 import { loadWeather, type Weather, type WeatherIcon } from './weather'
 import type { Actions, AppData } from './store'
 import { navigate } from './store'
@@ -207,10 +219,25 @@ export function Home({
   const weather = useWeather()
   const hour = now.getHours()
   const phaseParam = new URLSearchParams(window.location.search).get('phase')
-  const phase =
+  const autoPhase =
     phaseParam === 'dawn' || phaseParam === 'morning' || phaseParam === 'afternoon' || phaseParam === 'dusk' || phaseParam === 'night'
       ? phaseParam
       : phaseFor(hour)
+  const [phaseOverride, setPhaseOverride] = useState<'dawn' | 'morning' | 'dusk' | 'night' | null>(null)
+  const phase = phaseOverride ?? autoPhase
+  const today = dateISO(now)
+  const workspace = data.workspace
+  const bloomTotal = workspace.habits.length
+  const bloomCount = workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
+  const todayXp = xpEarnedOnDay(workspace, today)
+  const heroGreeting =
+    phase === 'dawn' || phase === 'morning'
+      ? 'Good morning'
+      : phase === 'afternoon'
+        ? 'Good afternoon'
+        : phase === 'dusk'
+          ? 'Good evening'
+          : 'Good night'
   const doy = dayOfYear(now)
   const diy = daysInYear(now.getFullYear())
   const yearPercent = Math.round((doy / diy) * 100)
@@ -360,17 +387,11 @@ export function Home({
 
   return (
     <div className="page home">
-            <section className="hero" data-tour="hero" data-phase={phase}
-        onPointerDown={startPan}
-        onPointerMove={(event) => {
-          movePan(event)
-          moveHero(event)
-        }}
-        onPointerUp={endPan}
-        onPointerCancel={endPan}
+      <section className="hero" data-tour="hero" data-phase={phase}
+        onPointerMove={moveHero}
         onPointerLeave={resetHero}
       >
-        <HeroScene phase={phase} />
+        <HeroScene phase={phase} bloomCount={bloomCount} bloomTotal={bloomTotal} />
         <div className="hero-content">
           <div className="hero-chips">
             <span className="glass-chip widget-chip">
@@ -389,10 +410,10 @@ export function Home({
             </span>
           </div>
           <h1>
-            {greetingFor(hour)}, <em>{firstName}</em>.
+            {heroGreeting}, <em>{firstName}</em>.
           </h1>
           <p className="hero-sub">
-            Day {doy} of {diy}.{' '}
+            Day {doy} of {diy}. {bloomCount} of {bloomTotal} in bloom.{' '}
             {data.resolutions.length === 0
               ? 'What will you make of this year?'
               : `${activeResolutions.length} resolution${activeResolutions.length === 1 ? '' : 's'} in motion, ${completedCount} complete.`}
@@ -409,17 +430,108 @@ export function Home({
             </button>
           </div>
         </div>
-        <div className="hero-dial glass">
-          <Ring percent={yearPercent} color="#ffffff" track="rgba(255,255,255,0.22)" size={108} stroke={9}>
-            <div className="year-dial-label">
-              <span>DAY</span>
-              <strong>{doy}</strong>
-              <small>of {diy}</small>
-            </div>
-          </Ring>
-          <span className="year-dial-caption">{yearPercent}% of {now.getFullYear()} is behind you</span>
+        <div className="hero-right-col">
+          <div className="hero-top-pills">
+            <span className="glass-chip">🔥 {streak.current} days</span>
+            <span className="glass-chip">⚡ {todayXp} XP today</span>
+          </div>
+          <div className="hero-phase-switch glass-chip" role="group" aria-label="Time of day">
+            {([
+              { id: 'dawn', label: 'Dawn', icon: '🌅' },
+              { id: 'morning', label: 'Day', icon: '☀️' },
+              { id: 'dusk', label: 'Dusk', icon: '🌇' },
+              { id: 'night', label: 'Night', icon: '🌙' },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={phase === item.id || (item.id === 'morning' && phase === 'afternoon') ? 'active' : ''}
+                onClick={() => setPhaseOverride(item.id)}
+                title={item.label}
+                aria-label={item.label}
+              >
+                {item.icon}
+              </button>
+            ))}
+          </div>
+          <div className="hero-dial glass">
+            <Ring percent={yearPercent} color="#ffffff" track="rgba(255,255,255,0.22)" size={96} stroke={8}>
+              <div className="year-dial-label">
+                <span>DAY</span>
+                <strong>{doy}</strong>
+                <small>of {diy}</small>
+              </div>
+            </Ring>
+            <span className="year-dial-caption">{yearPercent}% of {now.getFullYear()} is behind you</span>
+          </div>
         </div>
       </section>
+
+      <div className="bento-dashboard">
+        <div className="bento-row-habits">
+          <HabitsCard
+            habits={workspace.habits}
+            today={today}
+            onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
+          />
+          <HydrationCard
+            habits={workspace.habits}
+            today={today}
+            prefs={data.prefs}
+            onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
+            onSavePrefs={(prefs) => void actions.savePrefs(prefs)}
+          />
+        </div>
+
+        <TasksTimelineCard
+          tasks={workspace.tasks}
+          events={workspace.events}
+          today={today}
+          onUpdateTasks={(tasks) => void actions.saveWorkspace({ ...workspace, tasks })}
+        />
+
+        <div className="bento-row-lib-sleep">
+          <LibraryCard
+            books={workspace.books}
+            readingGoal={data.prefs.readingGoalYear ?? 24}
+          />
+          <SleepCard
+            sleepLogs={workspace.sleepLogs}
+            today={today}
+            onSetSleep={(hours) =>
+              void actions.saveWorkspace({
+                ...workspace,
+                sleepLogs: { ...workspace.sleepLogs, [today]: hours },
+              })
+            }
+          />
+        </div>
+
+        <div className="bento-row-three">
+          <OrchardCard
+            level={level}
+            streak={streak.current}
+            freezes={data.prefs.streakFreezes ?? 2}
+            todayXp={todayXp}
+          />
+          <BreatheCard
+            onCompleteSession={(minutes) => {
+              const prevBonus = workspace.xpBonusLogs[today] ?? 0
+              void actions.saveWorkspace({
+                ...workspace,
+                breatheSessions: [
+                  ...workspace.breatheSessions,
+                  { date: today, minutes, at: Date.now() },
+                ],
+                xpBonusLogs: { ...workspace.xpBonusLogs, [today]: prevBonus + minutes * 10 },
+              })
+            }}
+          />
+          <LifeBalanceCard workspace={workspace} today={today} />
+        </div>
+
+        <ConsistencyCard workspace={workspace} today={today} />
+      </div>
 
       <section className="tiles" data-tour="tiles" aria-label="Your progress">
         <div className="tile tile-level">

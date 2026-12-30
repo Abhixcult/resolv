@@ -65,6 +65,133 @@ export type Resolution = {
   completedAt: number | null
   createdAt: number
   updatedAt: number
+  linkedHabitId?: string | null
+  pillar?: LifePillar
+}
+
+export type LifePillar = 'body' | 'mind' | 'life'
+
+export type HabitColor =
+  | 'sky'
+  | 'coral'
+  | 'lavender'
+  | 'sage'
+  | 'sand'
+  | 'peach'
+  | 'plum'
+  | 'mint'
+  | 'rose'
+  | 'butter'
+
+export type HabitIcon =
+  | 'water'
+  | 'fitness'
+  | 'sleep'
+  | 'meditation'
+  | 'read'
+  | 'work'
+  | 'skincare'
+  | 'finance'
+  | 'phone'
+  | 'steps'
+  | 'journal'
+  | 'spark'
+
+export type Habit = {
+  id: string
+  title: string
+  icon: HabitIcon
+  pillar: LifePillar
+  cadence: 'daily' | 'weekly'
+  target: number
+  unit: string
+  color: HabitColor
+  xp: number
+  flower: 'daisy' | 'cosmos' | 'tulip' | 'lavender' | 'poppy' | 'sunflower'
+  logs: Record<string, number>
+  createdAt: number
+}
+
+export type DailyTask = {
+  id: string
+  title: string
+  date: string
+  done: boolean
+  timeSlot?: string | null
+}
+
+export type CalendarEvent = {
+  id: string
+  title: string
+  date: string
+  startTime: string
+  endTime: string
+  allDay: boolean
+  color: 'clay' | 'slate' | 'plum' | 'olive' | 'sage'
+  notes?: string
+  googleSynced?: boolean
+}
+
+export type Book = {
+  id: string
+  title: string
+  author: string
+  status: 'reading' | 'finished' | 'want'
+  currentPage: number
+  totalPages: number
+  color: string
+  finishedAt?: string | null
+  createdAt: number
+}
+
+export type JournalEntry = {
+  id: string
+  date: string
+  title: string
+  body: string
+  mood: 'great' | 'good' | 'calm' | 'tired' | 'low'
+  tags: string[]
+  createdAt: number
+  updatedAt: number
+}
+
+export type FinanceEntry = {
+  id: string
+  date: string
+  title: string
+  amount: number
+  kind: 'expense' | 'income' | 'saving'
+  category: string
+  createdAt: number
+}
+
+export type VisionItem = {
+  id: string
+  title: string
+  subtitle: string
+  pillar: LifePillar
+  color: HabitColor
+  year: number
+  createdAt: number
+}
+
+export type BreatheSession = {
+  date: string
+  minutes: number
+  at: number
+}
+
+export type WorkspaceData = {
+  habits: Habit[]
+  tasks: DailyTask[]
+  events: CalendarEvent[]
+  books: Book[]
+  journal: JournalEntry[]
+  finance: FinanceEntry[]
+  vision: VisionItem[]
+  sleepLogs: Record<string, number>
+  breatheSessions: BreatheSession[]
+  xpBonusLogs: Record<string, number>
 }
 
 export type Step = {
@@ -104,6 +231,20 @@ export type Prefs = {
   alarmSound: boolean
   /** Whether the user has seen the app welcome tour. */
   tourDone?: boolean
+  /** Daily water goal in glasses. */
+  waterGoalGlasses?: number
+  /** Milliliters per glass for hydration widget. */
+  waterGlassMl?: number
+  /** Annual reading goal in books. */
+  readingGoalYear?: number
+  /** Monthly budget target for Finance page. */
+  monthlyBudget?: number
+  /** Optional Google Calendar sync preference. */
+  googleCalendarSync?: boolean
+  /** Streak freezes available in Orchard. */
+  streakFreezes?: number
+  /** Whether the desktop left rail is collapsed to icons. */
+  railCollapsed?: boolean
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -118,6 +259,13 @@ export const DEFAULT_PREFS: Prefs = {
   bannerStyle: 'themed',
   alarmSound: true,
   tourDone: false,
+  waterGoalGlasses: 8,
+  waterGlassMl: 250,
+  readingGoalYear: 24,
+  monthlyBudget: 1500,
+  googleCalendarSync: false,
+  streakFreezes: 2,
+  railCollapsed: true,
 }
 
 export type Session = {

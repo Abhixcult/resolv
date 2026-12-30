@@ -1,0 +1,501 @@
+import type {
+  Book,
+  CalendarEvent,
+  DailyTask,
+  Habit,
+  LifePillar,
+  WorkspaceData,
+} from '../shared/types'
+
+export function dateISO(d = new Date()): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function addDaysISO(iso: string, delta: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(y!, (m ?? 1) - 1, (d ?? 1) + delta)
+  return dateISO(dt)
+}
+
+export function startOfWeekISO(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(y!, (m ?? 1) - 1, d ?? 1)
+  const day = dt.getDay() // 0 Sun .. 6 Sat
+  const diff = day === 0 ? -6 : 1 - day // Monday start
+  dt.setDate(dt.getDate() + diff)
+  return dateISO(dt)
+}
+
+export function createStarterWorkspace(today = dateISO()): WorkspaceData {
+  const now = Date.now()
+  const habits: Habit[] = [
+    {
+      id: 'hab-water',
+      title: 'Drink water',
+      icon: 'water',
+      pillar: 'body',
+      cadence: 'daily',
+      target: 8,
+      unit: 'glasses',
+      color: 'sky',
+      xp: 15,
+      flower: 'daisy',
+      logs: {},
+      createdAt: now,
+    },
+    {
+      id: 'hab-gym',
+      title: 'Gym / workout',
+      icon: 'fitness',
+      pillar: 'body',
+      cadence: 'daily',
+      target: 45,
+      unit: 'm',
+      color: 'coral',
+      xp: 20,
+      flower: 'cosmos',
+      logs: {},
+      createdAt: now + 1,
+    },
+    {
+      id: 'hab-sleep',
+      title: 'Sleep',
+      icon: 'sleep',
+      pillar: 'body',
+      cadence: 'daily',
+      target: 8,
+      unit: 'hours',
+      color: 'lavender',
+      xp: 15,
+      flower: 'lavender',
+      logs: {},
+      createdAt: now + 2,
+    },
+    {
+      id: 'hab-meditate',
+      title: 'Meditation',
+      icon: 'meditation',
+      pillar: 'mind',
+      cadence: 'daily',
+      target: 10,
+      unit: 'm',
+      color: 'sage',
+      xp: 15,
+      flower: 'tulip',
+      logs: {},
+      createdAt: now + 3,
+    },
+    {
+      id: 'hab-read',
+      title: 'Read',
+      icon: 'read',
+      pillar: 'mind',
+      cadence: 'daily',
+      target: 20,
+      unit: 'pages',
+      color: 'sand',
+      xp: 15,
+      flower: 'poppy',
+      logs: {},
+      createdAt: now + 4,
+    },
+    {
+      id: 'hab-deepwork',
+      title: 'Deep work',
+      icon: 'work',
+      pillar: 'life',
+      cadence: 'daily',
+      target: 120,
+      unit: 'm',
+      color: 'sky',
+      xp: 25,
+      flower: 'sunflower',
+      logs: {},
+      createdAt: now + 5,
+    },
+    {
+      id: 'hab-skincare-am',
+      title: 'Skincare AM',
+      icon: 'skincare',
+      pillar: 'body',
+      cadence: 'daily',
+      target: 1,
+      unit: '',
+      color: 'peach',
+      xp: 10,
+      flower: 'tulip',
+      logs: {},
+      createdAt: now + 6,
+    },
+    {
+      id: 'hab-skincare-pm',
+      title: 'Skincare PM',
+      icon: 'skincare',
+      pillar: 'body',
+      cadence: 'daily',
+      target: 1,
+      unit: '',
+      color: 'plum',
+      xp: 10,
+      flower: 'cosmos',
+      logs: {},
+      createdAt: now + 7,
+    },
+    {
+      id: 'hab-nospend',
+      title: 'No-spend day',
+      icon: 'finance',
+      pillar: 'life',
+      cadence: 'daily',
+      target: 1,
+      unit: '',
+      color: 'mint',
+      xp: 15,
+      flower: 'daisy',
+      logs: {},
+      createdAt: now + 8,
+    },
+    {
+      id: 'hab-family',
+      title: 'Call family',
+      icon: 'phone',
+      pillar: 'life',
+      cadence: 'weekly',
+      target: 1,
+      unit: '',
+      color: 'rose',
+      xp: 20,
+      flower: 'poppy',
+      logs: {},
+      createdAt: now + 9,
+    },
+    {
+      id: 'hab-steps',
+      title: 'Steps',
+      icon: 'steps',
+      pillar: 'body',
+      cadence: 'daily',
+      target: 8000,
+      unit: 'steps',
+      color: 'butter',
+      xp: 20,
+      flower: 'sunflower',
+      logs: {},
+      createdAt: now + 10,
+    },
+    {
+      id: 'hab-journal',
+      title: 'Journaling',
+      icon: 'journal',
+      pillar: 'mind',
+      cadence: 'daily',
+      target: 1,
+      unit: '',
+      color: 'sand',
+      xp: 15,
+      flower: 'lavender',
+      logs: {},
+      createdAt: now + 11,
+    },
+  ]
+
+  const tasks: DailyTask[] = [
+    { id: 'task-1', title: 'Review top priority for today', date: today, done: false, timeSlot: '09:30' },
+    { id: 'task-2', title: 'Take a short walk outside', date: today, done: false, timeSlot: '13:00' },
+  ]
+
+  const events: CalendarEvent[] = [
+    {
+      id: 'ev-1',
+      title: 'Morning focus block',
+      date: today,
+      startTime: '09:30',
+      endTime: '11:00',
+      allDay: false,
+      color: 'slate',
+      notes: 'Deep work session',
+    },
+    {
+      id: 'ev-2',
+      title: 'Evening movement',
+      date: today,
+      startTime: '18:00',
+      endTime: '19:00',
+      allDay: false,
+      color: 'clay',
+      notes: 'Workout or walk',
+    },
+  ]
+
+  const books: Book[] = [
+    {
+      id: 'book-1',
+      title: 'Four Thousand Weeks',
+      author: 'Oliver Burkeman',
+      status: 'reading',
+      currentPage: 74,
+      totalPages: 288,
+      color: '#e5b74a',
+      createdAt: now,
+    },
+    {
+      id: 'book-2',
+      title: 'Atomic Habits',
+      author: 'James Clear',
+      status: 'finished',
+      currentPage: 320,
+      totalPages: 320,
+      color: '#dcd2c0',
+      finishedAt: today,
+      createdAt: now - 86400000 * 10,
+    },
+    {
+      id: 'book-3',
+      title: 'Deep Work',
+      author: 'Cal Newport',
+      status: 'finished',
+      currentPage: 296,
+      totalPages: 296,
+      color: '#2d3949',
+      finishedAt: today,
+      createdAt: now - 86400000 * 20,
+    },
+  ]
+
+  return {
+    habits,
+    tasks,
+    events,
+    books,
+    journal: [],
+    finance: [],
+    vision: [
+      {
+        id: 'vis-1',
+        title: 'Build calm daily momentum',
+        subtitle: 'Small consistent steps beat intensity',
+        pillar: 'mind',
+        color: 'lavender',
+        year: new Date().getFullYear(),
+        createdAt: now,
+      },
+      {
+        id: 'vis-2',
+        title: 'Stronger body & deeper sleep',
+        subtitle: 'Hydration, movement, and 8 hours rest',
+        pillar: 'body',
+        color: 'sage',
+        year: new Date().getFullYear(),
+        createdAt: now + 1,
+      },
+    ],
+    sleepLogs: { [today]: 8 },
+    breatheSessions: [],
+    xpBonusLogs: {},
+  }
+}
+
+export const EMPTY_WORKSPACE: WorkspaceData = {
+  habits: [],
+  tasks: [],
+  events: [],
+  books: [],
+  journal: [],
+  finance: [],
+  vision: [],
+  sleepLogs: {},
+  breatheSessions: [],
+  xpBonusLogs: {},
+}
+
+export function habitValueOn(habit: Habit, day = dateISO()): number {
+  if (habit.cadence === 'weekly') {
+    const start = startOfWeekISO(day)
+    let total = 0
+    for (let i = 0; i < 7; i++) {
+      total += habit.logs[addDaysISO(start, i)] ?? 0
+    }
+    return total
+  }
+  return habit.logs[day] ?? 0
+}
+
+export function isHabitDoneOn(habit: Habit, day = dateISO()): boolean {
+  return habitValueOn(habit, day) >= habit.target
+}
+
+export function habitStreak(habit: Habit, today = dateISO()): number {
+  if (habit.cadence === 'weekly') {
+    let count = 0
+    let wk = startOfWeekISO(today)
+    // If this week isn't done yet, check from last week
+    if (!isHabitDoneOn(habit, today)) wk = addDaysISO(wk, -7)
+    for (let i = 0; i < 52; i++) {
+      if (isHabitDoneOn(habit, wk)) {
+        count++
+        wk = addDaysISO(wk, -7)
+      } else {
+        break
+      }
+    }
+    return count
+  }
+  let count = 0
+  let cursor = today
+  if (!isHabitDoneOn(habit, cursor)) cursor = addDaysISO(cursor, -1)
+  for (let i = 0; i < 366; i++) {
+    if (isHabitDoneOn(habit, cursor)) {
+      count++
+      cursor = addDaysISO(cursor, -1)
+    } else {
+      break
+    }
+  }
+  return count
+}
+
+export function habitTotalCount(habit: Habit): number {
+  return Object.values(habit.logs).reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0)
+}
+
+export function xpEarnedOnDay(workspace: WorkspaceData, day = dateISO()): number {
+  let xp = workspace.xpBonusLogs[day] ?? 0
+  for (const h of workspace.habits) {
+    if ((h.logs[day] ?? 0) >= h.target) {
+      xp += h.xp
+    } else if ((h.logs[day] ?? 0) > 0) {
+      xp += Math.round((h.xp * (h.logs[day] ?? 0)) / Math.max(1, h.target) * 0.5)
+    }
+  }
+  return xp
+}
+
+export function totalWorkspaceXP(workspace: WorkspaceData): number {
+  const days = new Set<string>([
+    ...Object.keys(workspace.xpBonusLogs),
+    ...workspace.habits.flatMap((h) => Object.keys(h.logs)),
+  ])
+  let sum = 0
+  for (const d of days) sum += xpEarnedOnDay(workspace, d)
+  return sum
+}
+
+export function lifeBalanceStats(workspace: WorkspaceData, day = dateISO()): {
+  overall: number
+  pillars: Record<LifePillar, number>
+} {
+  const pillars: Record<LifePillar, number> = { body: 0, mind: 0, life: 0 }
+  const pillarKeys: LifePillar[] = ['body', 'mind', 'life']
+  pillarKeys.forEach((pillar) => {
+    const list = workspace.habits.filter((h) => h.pillar === pillar)
+    if (list.length === 0) {
+      pillars[pillar] = 0
+      return
+    }
+    const pct =
+      list.reduce((sum, h) => sum + Math.min(1, habitValueOn(h, day) / Math.max(1, h.target)), 0) /
+      list.length
+    pillars[pillar] = Math.round(pct * 100)
+  })
+  const active = (['body', 'mind', 'life'] as LifePillar[]).filter((p) =>
+    workspace.habits.some((h) => h.pillar === p),
+  )
+  const overall =
+    active.length === 0
+      ? 0
+      : Math.round(active.reduce((s, p) => s + pillars[p], 0) / active.length)
+  return { overall, pillars }
+}
+
+export function orchardStageName(level: number): string {
+  if (level <= 2) return 'Seedling'
+  if (level <= 4) return 'Sapling'
+  if (level <= 7) return 'Grove'
+  if (level <= 10) return 'Orchard'
+  return 'Forest'
+}
+
+export function nextOrchardStageName(level: number): string {
+  if (level <= 2) return 'Sapling'
+  if (level <= 4) return 'Grove'
+  if (level <= 7) return 'Orchard'
+  if (level <= 10) return 'Forest'
+  return 'Sanctuary'
+}
+
+export function consistencyGrid(
+  workspace: WorkspaceData,
+  weeks = 37,
+  today = dateISO(),
+): Array<Array<{ date: string; ratio: number; count: number; total: number }>> {
+  const totalDays = weeks * 7
+  const start = addDaysISO(today, -(totalDays - 1))
+  const grid: Array<Array<{ date: string; ratio: number; count: number; total: number }>> = []
+  const total = Math.max(1, workspace.habits.length)
+  for (let w = 0; w < weeks; w++) {
+    const col: Array<{ date: string; ratio: number; count: number; total: number }> = []
+    for (let r = 0; r < 7; r++) {
+      const d = addDaysISO(start, w * 7 + r)
+      const count = workspace.habits.filter((h) => (h.logs[d] ?? 0) >= h.target).length
+      const hasActivity = count > 0 || (workspace.xpBonusLogs[d] ?? 0) > 0
+      const ratio = hasActivity ? Math.max(0.2, Math.min(1, count / total)) : 0
+      col.push({ date: d, ratio, count, total: workspace.habits.length })
+    }
+    grid.push(col)
+  }
+  return grid
+}
+
+export function buildGoogleCalendarLink(ev: CalendarEvent): string {
+  const cleanDate = ev.date.replace(/-/g, '')
+  let datesParam = `${cleanDate}/${addDaysISO(ev.date, 1).replace(/-/g, '')}`
+  if (!ev.allDay && ev.startTime) {
+    const start = `${cleanDate}T${ev.startTime.replace(':', '')}00`
+    const endTime = ev.endTime || ev.startTime
+    const end = `${cleanDate}T${endTime.replace(':', '')}00`
+    datesParam = `${start}/${end}`
+  }
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: ev.title,
+    dates: datesParam,
+    details: ev.notes || 'Synced from Resolv',
+  })
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
+}
+
+export function downloadIcsFile(events: CalendarEvent[], filename = 'resolv-calendar.ics'): void {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Resolv//Year Planner//EN',
+  ]
+  for (const ev of events) {
+    const cleanDate = ev.date.replace(/-/g, '')
+    lines.push('BEGIN:VEVENT')
+    lines.push(`UID:${ev.id}@resolv`)
+    lines.push(`SUMMARY:${ev.title.replace(/\n/g, ' ')}`)
+    if (ev.allDay || !ev.startTime) {
+      lines.push(`DTSTART;VALUE=DATE:${cleanDate}`)
+      lines.push(`DTEND;VALUE=DATE:${addDaysISO(ev.date, 1).replace(/-/g, '')}`)
+    } else {
+      const start = `${cleanDate}T${ev.startTime.replace(':', '')}00`
+      const end = `${cleanDate}T${(ev.endTime || ev.startTime).replace(':', '')}00`
+      lines.push(`DTSTART:${start}`)
+      lines.push(`DTEND:${end}`)
+    }
+    if (ev.notes) lines.push(`DESCRIPTION:${ev.notes.replace(/\n/g, ' ')}`)
+    lines.push('END:VEVENT')
+  }
+  lines.push('END:VCALENDAR')
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}

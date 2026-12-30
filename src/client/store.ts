@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { BannerId, Category, Prefs, Resolution, Step, Theme } from '../shared/types'
+import type { BannerId, Category, LifePillar, Prefs, Resolution, Step, Theme, WorkspaceData } from '../shared/types'
 
 export type AppData = {
   categories: Category[]
   resolutions: Resolution[]
   steps: Step[]
   prefs: Prefs
+  workspace: WorkspaceData
 }
 
 export type StepDraft = { title: string; unit: string; target: number | null }
@@ -18,6 +19,8 @@ export type ResolutionDraft = {
   endDate: string
   reminderTime: string | null
   steps?: StepDraft[]
+  linkedHabitId?: string | null
+  pillar?: LifePillar
 }
 
 export type CategoryDraft = { name: string; theme: Theme; banner: BannerId }
@@ -43,6 +46,7 @@ export type Actions = {
   saveCategory(draft: CategoryDraft, id?: string): Promise<void>
   deleteCategory(id: string): Promise<void>
   savePrefs(prefs: Prefs): Promise<void>
+  saveWorkspace(workspace: WorkspaceData): Promise<void>
   testAlarm(sample?: AlarmSample): void
   deleteAccount(): Promise<void>
 }

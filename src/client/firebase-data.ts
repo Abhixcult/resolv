@@ -20,8 +20,10 @@ import type {
   Resolution,
   Step,
   User,
+  WorkspaceData,
 } from '../shared/types'
 import { DEFAULT_PREFS } from '../shared/types'
+import { EMPTY_WORKSPACE, createStarterWorkspace } from './workspace'
 
 const uid = (user: User) => user.sub
 
@@ -33,6 +35,7 @@ export type CachedData = {
   resolutions: Resolution[]
   steps: Step[]
   prefs: Prefs
+  workspace: WorkspaceData
 }
 
 export function readDataCache(user: User): CachedData | null {
@@ -46,6 +49,7 @@ export function readDataCache(user: User): CachedData | null {
       resolutions: Array.isArray(parsed.resolutions) ? parsed.resolutions : [],
       steps: Array.isArray(parsed.steps) ? parsed.steps : [],
       prefs: { ...DEFAULT_PREFS, ...(parsed.prefs ?? {}) },
+      workspace: { ...EMPTY_WORKSPACE, ...(parsed.workspace ?? {}) },
     }
   } catch {
     return null
@@ -396,6 +400,24 @@ export async function logStep(
   return { step: updatedStep, resolution, completedNow }
 }
 
+// --- Workspace ---
+export async function getWorkspace(user: User): Promise<WorkspaceData> {
+  const ref = doc(db, 'users', uid(user), 'workspace', 'main')
+  const snap = await getDoc(ref)
+  if (snap.exists()) {
+    return { ...EMPTY_WORKSPACE, ...(snap.data() as Partial<WorkspaceData>) }
+  }
+  const starter = createStarterWorkspace()
+  await setDoc(ref, starter)
+  return starter
+}
+
+export async function saveWorkspace(user: User, workspace: WorkspaceData): Promise<WorkspaceData> {
+  const ref = doc(db, 'users', uid(user), 'workspace', 'main')
+  await setDoc(ref, workspace)
+  return workspace
+}
+
 // --- Delete Account ---
 export async function deleteAccount(user: User): Promise<void> {
   const batch = writeBatch(db)
@@ -404,8 +426,8 @@ export async function deleteAccount(user: User): Promise<void> {
     const snap = await getDocs(collection(db, 'users', uid(user), col))
     for (const d of snap.docs) batch.delete(d.ref)
   }
-  const prefsRef = doc(db, 'users', uid(user), 'prefs', 'main')
-  batch.delete(prefsRef)
+  batch.delete(doc(db, 'users', uid(user), 'prefs', 'main'))
+  batch.delete(doc(db, 'users', uid(user), 'workspace', 'main'))
   await batch.commit()
 }
 
@@ -415,18 +437,21 @@ export async function loadAllData(user: User): Promise<{
   resolutions: Resolution[]
   steps: Step[]
   prefs: Prefs
+  workspace: WorkspaceData
 }> {
-  const [categories, resolutions, steps, prefs] = await Promise.all([
+  const [categories, resolutions, steps, prefs, workspace] = await Promise.all([
     getCategories(user),
     getResolutions(user),
     getSteps(user),
     getPrefs(user),
+    getWorkspace(user),
   ])
   const loaded = {
     categories: categories.length > 0 ? categories : await createDefaultCategories(user),
     resolutions,
     steps,
     prefs,
+    workspace,
   }
   writeDataCache(user, loaded)
   return loaded

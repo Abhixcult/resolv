@@ -548,7 +548,15 @@ function HotBalloon({ spot, dur }: { spot: { x: number; y: number }; dur: number
   )
 }
 
-export function HeroScene({ phase }: { phase: Phase }) {
+export function HeroScene({
+  phase,
+  bloomCount = 0,
+  bloomTotal = 0,
+}: {
+  phase: Phase
+  bloomCount?: number
+  bloomTotal?: number
+}) {
   const night = phase === 'night'
   const dusk = phase === 'dusk' || phase === 'dawn'
   const dawn = phase === 'dawn'
@@ -882,6 +890,37 @@ export function HeroScene({ phase }: { phase: Phase }) {
 
         {/* butterfly only visits flower beds during daytime hours */}
         {!night && <Butterfly color="#f2a0b8" dur={36} />}
+
+        {/* Living meadow blooms: each daily habit starts as a sprout and blooms when completed */}
+        {bloomTotal > 0 && (
+          <g className="hs-meadow-blooms">
+            {Array.from({ length: Math.min(bloomTotal, 14) }).map((_, i) => {
+              const x = 195 + i * 42
+              const y = 396 + ((i % 3) - 1) * 3
+              const colors = ['#f58aa4', '#9e85d8', '#ffd45e', '#e86f58', '#6fb768', '#e58ac4']
+              const bloomed = i < bloomCount
+              if (!bloomed) {
+                return (
+                  <g key={`sprout-${i}`} transform={`translate(${x} ${y})`}>
+                    <path d="M0 0 C -1 -5 1 -9 0 -13" fill="none" stroke="#4d8a45" strokeWidth="2.1" strokeLinecap="round" />
+                    <ellipse cx="-4" cy="-6" rx="4.2" ry="2" fill="#69ad5c" transform="rotate(-30 -4 -6)" />
+                    <ellipse cx="4" cy="-9" rx="3.8" ry="1.8" fill="#7bbc69" transform="rotate(28 4 -9)" />
+                  </g>
+                )
+              }
+              return (
+                <Flower
+                  key={`bloom-${i}`}
+                  x={x}
+                  y={y}
+                  color={colors[i % colors.length]!}
+                  s={0.95 + (i % 2) * 0.12}
+                  delay={-i * 0.35}
+                />
+              )
+            })}
+          </g>
+        )}
 
         {/* fireflies after dark */}
         {night && (

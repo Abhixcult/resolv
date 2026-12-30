@@ -9,6 +9,7 @@ import {
   type Step,
   type Theme,
   type User,
+  type WorkspaceData,
 } from '../shared/types'
 import {
   loadAllData,
@@ -26,6 +27,7 @@ import {
   updateCategory,
   deleteCategory,
   savePrefs,
+  saveWorkspace,
   deleteAccount,
   readDataCache,
   writeDataCache,
@@ -45,6 +47,10 @@ import {
   type Template,
 } from './game'
 import { Home } from './Home'
+import { CalendarPage } from './CalendarPage'
+import { GoalsPage } from './GoalsPage'
+import { FinancePage, HistoryPage, JournalPage, LibraryPage } from './ModulesPages'
+import { EMPTY_WORKSPACE, totalWorkspaceXP } from './workspace'
 import { Tour } from './Tour'
 import { InvitePage } from './Invite'
 import { saveProfile } from './social'
@@ -90,12 +96,13 @@ const EMPTY_DATA: AppData = {
   resolutions: [],
   steps: [],
   prefs: { ...DEFAULT_PREFS },
+  workspace: EMPTY_WORKSPACE,
 }
 
 function statsOf(source: AppData): Stats {
   const resolutions = source.resolutions
   const steps = source.steps
-  const xp = xpFrom(resolutions, steps)
+  const xp = xpFrom(resolutions, steps) + totalWorkspaceXP(source.workspace)
   const level = levelInfo(xp)
   const streak = streaks(steps)
   const stepsDone = steps.filter((step) => step.done).length
@@ -193,6 +200,7 @@ export function Shell({
   } | null>(null)
   const [catModal, setCatModal] = useState<Category | 'new' | null>(null)
   const [goalModal, setGoalModal] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [showTop, setShowTop] = useState(false)
   const year = new Date().getFullYear()
 
@@ -229,6 +237,13 @@ export function Shell({
     if (!data) return
     let title = 'Resolv — Plan your year around what truly matters'
     if (route === '/') title = 'Today · Resolv'
+    else if (route === '/calendar') title = 'Calendar · Resolv'
+    else if (route === '/goals') title = 'Goals · Resolv'
+    else if (route === '/library') title = 'Library · Resolv'
+    else if (route === '/journal') title = 'Journal · Resolv'
+    else if (route === '/finance') title = 'Finance · Resolv'
+    else if (route === '/vision') title = 'Vision Board · Resolv'
+    else if (route === '/history') title = 'History · Resolv'
     else if (route === '/awards') title = 'Achievements · Resolv'
     else if (route === '/settings') title = 'Settings · Resolv'
     else if (route.startsWith('/invite/')) title = 'Invite · Resolv'
@@ -454,7 +469,9 @@ export function Shell({
           startDate: draft.startDate,
           endDate: draft.endDate,
           reminderTime: draft.reminderTime,
-        })
+          ...(draft.linkedHabitId !== undefined ? { linkedHabitId: draft.linkedHabitId } : {}),
+          ...(draft.pillar !== undefined ? { pillar: draft.pillar } : {}),
+        } as Partial<Resolution>)
         setData((previous) =>
           previous
             ? {
@@ -630,6 +647,10 @@ export function Shell({
       setData((previous) => (previous ? { ...previous, prefs: result } : previous))
       setToast('Settings saved.')
     },
+    async saveWorkspace(workspace: WorkspaceData) {
+      setData((previous) => (previous ? { ...previous, workspace } : previous))
+      await saveWorkspace(user, workspace)
+    },
     testAlarm(sample?: AlarmSample) {
       const next = sample ?? { theme: 'app' as const }
       fireAlarm(
@@ -723,8 +744,10 @@ export function Shell({
   const completeId = route.startsWith('/complete/') ? route.slice(10) : null
   const inviteCode = route.startsWith('/invite/') ? route.slice(8) : null
 
+  const railCollapsed = data.prefs.railCollapsed ?? true
+
   return (
-    <div className="layout" data-app-theme={data.prefs.appTheme}>
+    <div className={`layout ${railCollapsed ? 'rail-collapsed' : 'rail-expanded'}`} data-app-theme={data.prefs.appTheme}>
       <a
         className="skip-link"
         href="#main-content"
@@ -742,94 +765,150 @@ export function Shell({
         <span />
         <span />
       </div>
-      <aside className="sidebar">
-        <a className="side-brand" href="#/">
-          <span className="brand-seal resolv-brand-seal" aria-hidden="true">
-            <ResolvLogo size={40} variant="icon" />
-          </span>
-          <span className="side-brand-text">
-            <strong>Resolv</strong>
-            <small>Year Planner {year}</small>
-          </span>
-        </a>
-        <nav className="side-nav" aria-label="Main">
-          <a href="#/" className={`side-link ${route === '/' ? 'active' : ''}`}>
-            <span className="side-ico" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 11.5 12 4l8 7.5" />
-                <path d="M6 10v9h12v-9" />
-                <path d="M10 19v-5h4v5" />
-              </svg>
-            </span>
-            Today
-          </a>
-          <div className="side-label">
-            <span>Your {new Date().getFullYear()} Resolutions</span>
-            <button
-              className="side-add"
-              onClick={() => setGoalModal(true)}
-              aria-label="Add a resolution or area"
-              title="Add a resolution or area"
-            >
-              Add
-            </button>
-          </div>
-          {data.categories
-            .filter(
-              (category) =>
-                category.id === activeCategoryId ||
-                data.resolutions.some((resolution) => resolution.categoryId === category.id),
-            )
-            .map((category) => (
-            <a
-              key={category.id}
-              href={`#/c/${category.id}`}
-              className={`side-link ${activeCategoryId === category.id ? 'active' : ''}`}
-              data-theme={category.theme}
-            >
-              <span className="side-ico">
-                <ThemeMark theme={category.theme} size={19} />
+      <aside className={`sidebar ${railCollapsed ? 'is-rail' : ''}`}>
+        <div className="rail-top">
+          {!railCollapsed && (
+            <a className="side-brand" href="#/">
+              <span className="brand-seal resolv-brand-seal" aria-hidden="true">
+                <ResolvLogo size={36} variant="icon" />
               </span>
-              {category.name}
+              <span className="side-brand-text">
+                <strong>Resolv</strong>
+                <small>Year Planner {year}</small>
+              </span>
+            </a>
+          )}
+          <button
+            type="button"
+            className="rail-toggle"
+            onClick={() => void actions.savePrefs({ ...data.prefs, railCollapsed: !railCollapsed })}
+            title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {railCollapsed ? '»' : '«'}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="rail-add-btn"
+          onClick={() => setGoalModal(true)}
+          aria-label="Add a resolution or area"
+          title="Quick add"
+        >
+          <span>+</span>
+          {!railCollapsed && <em>Quick add</em>}
+        </button>
+
+        <nav className="side-nav" aria-label="Main">
+          {[
+            { href: '#/', r: '/', label: 'Today', icon: 'M4 11.5 12 4l8 7.5M6 10v9h12v-9M10 19v-5h4v5' },
+            { href: '#/calendar', r: '/calendar', label: 'Calendar', icon: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16' },
+            { href: '#/goals', r: '/goals', label: 'Goals', icon: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z' },
+            { href: '#/journal', r: '/journal', label: 'Journal', icon: 'M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M18.5 3.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4 9.5-9.5Z' },
+            { href: '#/library', r: '/library', label: 'Library', icon: 'M4 5.5h6.5A2.5 2.5 0 0 1 13 8v11a2 2 0 0 0-2-2H4V5.5ZM20 5.5h-6.5A2.5 2.5 0 0 0 11 8v11a2 2 0 0 1 2-2H20V5.5Z' },
+            { href: '#/finance', r: '/finance', label: 'Finance', icon: 'M4 7h16v11H4zM15 12.5h5' },
+            { href: '#/vision', r: '/vision', label: 'Vision Board', icon: 'M4 5h16v14H4zM8 14l3-3 3 3 4-4' },
+            { href: '#/history', r: '/history', label: 'History', icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2' },
+            { href: '#/awards', r: '/awards', label: 'Achievements', icon: 'M12 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5' },
+          ].map((item) => (
+            <a
+              key={item.r}
+              href={item.href}
+              className={`side-link ${route === item.r ? 'active' : ''}`}
+              title={item.label}
+            >
+              <span className="side-ico" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={item.icon} />
+                </svg>
+              </span>
+              {!railCollapsed && <span>{item.label}</span>}
             </a>
           ))}
-          <div className="side-label"><span>More</span></div>
-          <a href="#/awards" className={`side-link ${route === '/awards' ? 'active' : ''}`}>
-            <span className="side-ico" aria-hidden="true">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="9" r="5.5" />
-                <path d="M8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5" />
-              </svg>
-            </span>
-            Achievements
-          </a>
-          <a href="#/settings" className={`side-link ${route === '/settings' ? 'active' : ''}`} data-tour="settings">
-            <span className="side-ico" aria-hidden="true">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 15V10a6 6 0 0 0-12 0v5l-1.5 2.5h15Z" />
-                <path d="M10 20a2 2 0 0 0 4 0" />
-              </svg>
-            </span>
-            Settings
-          </a>
+
+          {!railCollapsed && (
+            <>
+              <div className="side-label">
+                <span>Your {year} Areas</span>
+              </div>
+              {data.categories
+                .filter(
+                  (category) =>
+                    category.id === activeCategoryId ||
+                    data.resolutions.some((resolution) => resolution.categoryId === category.id),
+                )
+                .map((category) => (
+                  <a
+                    key={category.id}
+                    href={`#/c/${category.id}`}
+                    className={`side-link ${activeCategoryId === category.id ? 'active' : ''}`}
+                    data-theme={category.theme}
+                  >
+                    <span className="side-ico">
+                      <ThemeMark theme={category.theme} size={18} />
+                    </span>
+                    <span>{category.name}</span>
+                  </a>
+                ))}
+            </>
+          )}
         </nav>
-        <div className="side-mode-wrap">
-          <ColorModeToggle />
-        </div>
-        <div className="side-user">
-          <ProfileAvatar
-            picture={user.picture}
-            avatar={data.prefs.avatar}
-            name={base}
-            size={36}
-          />
-          <div className="side-user-text">
-            <strong>{firstName}</strong>
-            <small>Signed in</small>
-          </div>
-          <button className="side-signout" onClick={() => void signOut()} title="Sign out">
-            ↩
-          </button>
+
+        <div className="rail-bottom">
+          {!railCollapsed && (
+            <div className="side-mode-wrap">
+              <ColorModeToggle />
+            </div>
+          )}
+          <a
+            href="#/settings"
+            className={`side-link ${route === '/settings' ? 'active' : ''}`}
+            data-tour="settings"
+            title="Settings"
+          >
+            <span className="side-ico" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+              </svg>
+            </span>
+            {!railCollapsed && <span>Settings</span>}
+          </a>
+
+          <a href="#/awards" className="rail-level-ring" title={`Level ${stats.level.level} · ${stats.level.percent}%`}>
+            <svg width="34" height="34" viewBox="0 0 34 34">
+              <circle cx="17" cy="17" r="14" fill="none" stroke="rgba(43,38,34,0.12)" strokeWidth="3" />
+              <circle
+                cx="17"
+                cy="17"
+                r="14"
+                fill="none"
+                stroke="var(--accent, #b4532a)"
+                strokeWidth="3"
+                strokeDasharray={`${(stats.level.percent / 100) * 87.9} 87.9`}
+                transform="rotate(-90 17 17)"
+                strokeLinecap="round"
+              />
+              <text x="17" y="21" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--ink)">
+                {stats.level.level}
+              </text>
+            </svg>
+            {!railCollapsed && <span>Level {stats.level.level}</span>}
+          </a>
+
+          {!railCollapsed && (
+            <div className="side-user">
+              <ProfileAvatar picture={user.picture} avatar={data.prefs.avatar} name={base} size={34} />
+              <div className="side-user-text">
+                <strong>{firstName}</strong>
+                <small>Signed in</small>
+              </div>
+              <button className="side-signout" onClick={() => void signOut()} title="Sign out">
+                ↩
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 
@@ -915,9 +994,56 @@ export function Shell({
           />
         )}
 
+        {route === '/calendar' && (
+          <CalendarPage
+            workspace={data.workspace}
+            prefs={data.prefs}
+            onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
+            onSavePrefs={(p) => void actions.savePrefs(p)}
+          />
+        )}
+
+        {(route === '/goals' || route === '/vision') && (
+          <GoalsPage
+            key={route}
+            data={data}
+            actions={actions}
+            initialTab={route === '/vision' ? 'board' : 'goals'}
+            onNewResolution={() => setGoalModal(true)}
+            onEditResolution={(resolution) => setResModal({ resolution })}
+          />
+        )}
+
+        {route === '/library' && (
+          <LibraryPage
+            workspace={data.workspace}
+            prefs={data.prefs}
+            onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
+            onSavePrefs={(p) => void actions.savePrefs(p)}
+          />
+        )}
+
+        {route === '/journal' && (
+          <JournalPage
+            workspace={data.workspace}
+            onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
+          />
+        )}
+
+        {route === '/finance' && (
+          <FinancePage
+            workspace={data.workspace}
+            prefs={data.prefs}
+            onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
+            onSavePrefs={(p) => void actions.savePrefs(p)}
+          />
+        )}
+
+        {route === '/history' && <HistoryPage workspace={data.workspace} />}
+
         {inviteCode && <InvitePage code={inviteCode} user={profile} />}
 
-        {!['/', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
+        {!['/', '/calendar', '/goals', '/vision', '/library', '/journal', '/finance', '/history', '/awards', '/settings'].includes(route) && !activeCategoryId && !completeId && !inviteCode && (
           <NotFound />
         )}
 
@@ -938,7 +1064,7 @@ export function Shell({
 
       {/* Floating bottom navigation dock for mobile & Android app */}
       <nav className="mobile-dock" aria-label="Mobile navigation">
-        <a href="#/" className={`mobile-dock-item ${route === '/' ? 'active' : ''}`}>
+        <a href="#/" className={`mobile-dock-item ${route === '/' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 11.5 12 4l8 7.5" />
             <path d="M6 10v9h12v-9" />
@@ -946,10 +1072,20 @@ export function Shell({
           </svg>
           <span>Today</span>
         </a>
+        <a href="#/calendar" className={`mobile-dock-item ${route === '/calendar' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="4" y="6" width="16" height="14" rx="2" />
+            <path d="M8 3v4M16 3v4M4 10h16" />
+          </svg>
+          <span>Calendar</span>
+        </a>
         <button
           type="button"
           className="mobile-dock-item mobile-dock-add"
-          onClick={() => setGoalModal(true)}
+          onClick={() => {
+            setMoreOpen(false)
+            setGoalModal(true)
+          }}
           aria-label="Add a resolution for this year"
         >
           <span className="mobile-dock-add-circle" aria-hidden="true">
@@ -959,21 +1095,54 @@ export function Shell({
           </span>
           <span>Add</span>
         </button>
-        <a href="#/awards" className={`mobile-dock-item ${route === '/awards' ? 'active' : ''}`}>
+        <a href="#/goals" className={`mobile-dock-item ${route === '/goals' ? 'active' : ''}`} onClick={() => setMoreOpen(false)}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="9" r="5.5" />
-            <path d="M8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5" />
-          </svg>
-          <span>Achievements</span>
-        </a>
-        <a href="#/settings" className={`mobile-dock-item ${route === '/settings' ? 'active' : ''}`} data-tour="settings">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
             <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
           </svg>
-          <span>Settings</span>
+          <span>Goals</span>
         </a>
+        <button
+          type="button"
+          className={`mobile-dock-item ${moreOpen ? 'active' : ''}`}
+          onClick={() => setMoreOpen((v) => !v)}
+          data-tour="settings"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.5" />
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="19" cy="12" r="1.5" />
+          </svg>
+          <span>More</span>
+        </button>
       </nav>
+
+      {moreOpen && (
+        <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}>
+          <div className="mobile-more-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="mobile-more-head">
+              <strong>Explore Resolv</strong>
+              <button type="button" className="ghost small" onClick={() => setMoreOpen(false)}>×</button>
+            </div>
+            <div className="mobile-more-grid">
+              {[
+                { href: '#/library', label: 'Library', emoji: '📚' },
+                { href: '#/journal', label: 'Journal', emoji: '📝' },
+                { href: '#/finance', label: 'Finance', emoji: '💰' },
+                { href: '#/vision', label: 'Vision Board', emoji: '🖼️' },
+                { href: '#/history', label: 'History', emoji: '📅' },
+                { href: '#/awards', label: 'Achievements', emoji: '🏆' },
+                { href: '#/settings', label: 'Settings', emoji: '⚙️' },
+              ].map((m) => (
+                <a key={m.href} href={m.href} className="mobile-more-tile" onClick={() => setMoreOpen(false)}>
+                  <span>{m.emoji}</span>
+                  <strong>{m.label}</strong>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {showTop && (
         <button
