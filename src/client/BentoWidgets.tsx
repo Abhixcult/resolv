@@ -3,9 +3,7 @@ import { createPortal } from 'react-dom'
 import type {
   AlarmTone,
   Book,
-  CalendarEvent,
   Category,
-  DailyTask,
   Habit,
   HabitColor,
   HabitIcon,
@@ -26,14 +24,12 @@ import { navigate } from './store'
 import {
   addDaysISO,
   bookCoverTheme,
-  buildGoogleCalendarLink,
   consistencyGrid,
   dateISO,
   habitScheduleText,
   habitStreak,
   habitValueOn,
   isHabitDoneOn,
-  isHabitScheduledOn,
   lifeBalanceStats,
   pillarForTheme,
   nextOrchardStageName,
@@ -274,6 +270,7 @@ export function HabitsCard({
   const [newPillar, setNewPillar] = useState<LifePillar>('body')
   const [newCategoryId, setNewCategoryId] = useState('')
   const [newCadence, setNewCadence] = useState<'once' | 'daily' | 'weekly'>('once')
+  const [newOnceDate, setNewOnceDate] = useState(today)
   const [newColor, setNewColor] = useState<HabitColor>('sage')
   const [newDays, setNewDays] = useState<number[]>([])
   const [newTime, setNewTime] = useState('')
@@ -483,6 +480,7 @@ export function HabitsCard({
     setNewPillar(firstCat ? pillarForTheme(firstCat.theme) : 'body')
     setNewCategoryId(firstCat?.id ?? '')
     setNewCadence('once')
+    setNewOnceDate(today)
     setNewColor('sage')
     setNewDays([])
     setNewTime('')
@@ -501,6 +499,7 @@ export function HabitsCard({
     setNewCategoryId(cat?.id ?? '')
     setNewPillar(cat ? pillarForTheme(cat.theme) : h.pillar)
     setNewCadence(h.cadence)
+    setNewOnceDate(h.onceDate ?? today)
     setNewColor(h.color)
     setNewDays(h.cadence === 'daily' ? ALL_DAYS : (h.daysOfWeek ?? []))
     setNewTime(h.reminderTime ?? '')
@@ -533,7 +532,7 @@ export function HabitsCard({
       cadence: newCadence,
       color: newColor,
       daysOfWeek: finalDays,
-      onceDate: newCadence === 'once' ? today : null,
+      onceDate: newCadence === 'once' ? newOnceDate || today : null,
       reminderTime: newTime || null,
       alarmTone: newTone,
       linkedResolutionId: newResId || null,
@@ -765,7 +764,10 @@ export function HabitsCard({
                     setNewCadence(next)
                     if (next === 'daily') setNewDays(ALL_DAYS)
                     else if (next === 'weekly') setNewDays((prev) => (prev.length > 0 ? prev : ALL_DAYS))
-                    else setNewDays([])
+                    else {
+                      setNewDays([])
+                      if (!newOnceDate) setNewOnceDate(today)
+                    }
                   }}
                 >
                   <option value="once">One time</option>
@@ -773,6 +775,16 @@ export function HabitsCard({
                   <option value="weekly">Weekly</option>
                 </select>
               </label>
+              {newCadence === 'once' && (
+                <label className="modal-field">
+                  <span>Date (default today)</span>
+                  <input
+                    type="date"
+                    value={newOnceDate || today}
+                    onChange={(e) => setNewOnceDate(e.target.value || today)}
+                  />
+                </label>
+              )}
               <label className="modal-field">
                 <span>Reminder time (optional)</span>
                 <input
@@ -809,7 +821,7 @@ export function HabitsCard({
               </label>
               {newCadence === 'weekly' && (
                 <div className="modal-field full">
-                  <span>Repeat on days</span>
+                  <span>Repeat on days (all days selected by default)</span>
                   <div className="hab-days-picker" aria-label="Repeat on days">
                     {DAY_LABELS.map((lbl, idx) => {
                       const active = newDays.includes(idx)
@@ -1431,206 +1443,6 @@ export function HydrationCard({
         <button type="button" className="water-pour-btn" onClick={pour} disabled={pouring}>
           {pouring ? 'Pouring…' : '+ Pour a glass'}
         </button>
-      </div>
-    </section>
-  )
-}
-
-export function TasksTimelineCard({
-  tasks,
-  events,
-  habits = [],
-  today,
-  onUpdateTasks,
-}: {
-  tasks: DailyTask[]
-  events: CalendarEvent[]
-  habits?: Habit[]
-  today: string
-  onUpdateTasks: (next: DailyTask[]) => void
-}) {
-  const [draft, setDraft] = useState('')
-  const [taskTime, setTaskTime] = useState('')
-  const todayTasks = tasks
-    .filter((t) => t.date === today)
-    .slice()
-    .sort((a, b) => Number(a.done) - Number(b.done))
-  const openOtherTasks = tasks
-    .filter((t) => t.date !== today && !t.done)
-    .slice()
-    .sort((a, b) => b.date.localeCompare(a.date))
-  const timedHabits = habits
-    .filter((h) => h.reminderTime && isHabitScheduledOn(h, today))
-    .map((h) => ({
-      id: `hab-${h.id}`,
-      title: h.title,
-      startTime: h.reminderTime!,
-    }))
-  const todayEvents = [
-    ...events
-      .filter((e) => e.date === today && !e.allDay && e.startTime)
-      .map((e) => ({ id: e.id, title: e.title, startTime: e.startTime })),
-    ...timedHabits,
-  ].sort((a, b) => a.startTime.localeCompare(b.startTime))
-
-  const now = new Date()
-  const nowMinutes = now.getHours() * 60 + now.getMinutes()
-  const startMin = 8 * 60
-  const endMin = 22 * 60
-  const nowPct = Math.max(0, Math.min(100, ((nowMinutes - startMin) / (endMin - startMin)) * 100))
-
-  function addTask(e: React.FormEvent) {
-    e.preventDefault()
-    if (!draft.trim()) return
-    const nextTask: DailyTask = {
-      id: `task-${Date.now()}`,
-      title: draft.trim(),
-      date: today,
-      done: false,
-      timeSlot: taskTime || null,
-      // The app-level auto-sync pushes this task to Google Calendar.
-      googleSynced: false,
-    }
-    onUpdateTasks([...tasks, nextTask])
-    setDraft('')
-    setTaskTime('')
-  }
-
-  function toggleTask(task: DailyTask) {
-    onUpdateTasks(
-      tasks.map((t) =>
-        t.id === task.id ? { ...t, done: !t.done, googleSynced: false } : t,
-      ),
-    )
-  }
-
-  return (
-    <section className="bento-row-two">
-      <div className="bento-card bento-tasks">
-        <div className="bento-head">
-          <div>
-            <h2>Today&apos;s tasks</h2>
-            <span className="bento-sub">
-              {todayTasks.filter((t) => t.done).length} of {todayTasks.length} complete
-              {openOtherTasks.length > 0 ? ` · ${openOtherTasks.length} open from other days` : ''}
-            </span>
-          </div>
-          <button type="button" className="ghost small" onClick={() => navigate('/history')}>
-            Tracker
-          </button>
-        </div>
-        <ul className="task-quick-list">
-          {todayTasks.map((task) => (
-            <li key={task.id} className={task.done ? 'done' : ''}>
-              <button
-                type="button"
-                className="task-check"
-                onClick={() => toggleTask(task)}
-                aria-label={task.done ? 'Mark task as not done' : 'Mark task as done'}
-                aria-pressed={task.done}
-              >
-                {task.done ? '✓' : ''}
-              </button>
-              <span className="task-title">
-                {task.title}
-                {task.timeSlot && <small className="muted"> · {task.timeSlot}</small>}
-                {task.googleSynced && <small className="task-synced"> · synced</small>}
-              </span>
-              <button
-                type="button"
-                className="icon-close-sm task-delete"
-                onClick={() => onUpdateTasks(tasks.filter((t) => t.id !== task.id))}
-                aria-label={`Delete task: ${task.title}`}
-                title="Delete task"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
-            </li>
-          ))}
-          {todayTasks.length === 0 && (
-            <li className="task-empty-row">No tasks for today yet. Add one below.</li>
-          )}
-        </ul>
-        {openOtherTasks.length > 0 && (
-          <div className="task-other-block">
-            <span className="task-other-label">Open from earlier days</span>
-            <ul className="task-quick-list">
-              {openOtherTasks.slice(0, 5).map((task) => (
-                <li key={task.id}>
-                  <button
-                    type="button"
-                    className="task-check"
-                    onClick={() => toggleTask(task)}
-                    aria-label="Mark task as done"
-                  >
-                    {''}
-                  </button>
-                  <span className="task-title">
-                    {task.title}
-                    <small className="muted"> · {task.date}{task.timeSlot ? ` · ${task.timeSlot}` : ''}</small>
-                  </span>
-                  <button
-                    type="button"
-                    className="ghost small"
-                    onClick={() =>
-                      onUpdateTasks(
-                        tasks.map((t) => (t.id === task.id ? { ...t, date: today, googleSynced: false } : t)),
-                      )
-                    }
-                  >
-                    Today
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <form className="task-quick-add" onSubmit={addTask}>
-          <input
-            type="text"
-            placeholder="Add a quick task for today..."
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <input
-            type="time"
-            value={taskTime}
-            onChange={(e) => setTaskTime(e.target.value)}
-            title="Optional time"
-          />
-          <button type="submit" className="primary small">+ Add</button>
-        </form>
-      </div>
-
-      <div className="bento-card bento-timeline" onClick={() => navigate('/calendar')} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && navigate('/calendar')}>
-        <div className="timeline-sky">
-          <div className="timeline-hills" aria-hidden="true" />
-          <div className="timeline-now" style={{ left: `${nowPct}%` }} />
-          {todayEvents.length === 0 ? (
-            <span className="timeline-empty">No timed events today · Click to open Calendar</span>
-          ) : (
-            todayEvents.slice(0, 4).map((ev) => {
-              const [h, m] = ev.startTime.split(':').map(Number)
-              const mins = (h ?? 9) * 60 + (m ?? 0)
-              const left = Math.max(4, Math.min(82, ((mins - startMin) / (endMin - startMin)) * 100))
-              return (
-                <div key={ev.id} className="timeline-pill" style={{ left: `${left}%` }}>
-                  <strong>{ev.title}</strong>
-                  <small>{ev.startTime}</small>
-                </div>
-              )
-            })
-          )}
-          <div className="timeline-axis">
-            <span>9 am</span>
-            <span>Noon</span>
-            <span>3 pm</span>
-            <span>6 pm</span>
-            <span>9 pm</span>
-          </div>
-        </div>
       </div>
     </section>
   )

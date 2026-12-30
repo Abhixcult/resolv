@@ -947,7 +947,7 @@ export function Shell({
           {!railCollapsed && (
             <a className="side-brand" href="#/">
               <span className="brand-seal resolv-brand-seal" aria-hidden="true">
-                <ResolvLogo size={36} variant="icon" />
+                <ResolvLogo size={36} variant="icon" animated />
               </span>
               <span className="side-brand-text">
                 <strong>Resolv</strong>
@@ -1094,6 +1094,10 @@ export function Shell({
 
       <main className="main" id="main-content" tabIndex={-1}>
         <div className="global-mode-bar">
+          <span className="global-year-pill" title="Current year">
+            <i aria-hidden="true" />
+            {year}
+          </span>
           <ColorModeToggle />
         </div>
 
@@ -1127,6 +1131,7 @@ export function Shell({
           return (
             <CategoryPage
               category={category}
+              workspace={data.workspace}
               resolutions={data.resolutions.filter((item) => item.categoryId === category.id)}
               steps={data.steps}
               actions={actions}
@@ -1200,6 +1205,7 @@ export function Shell({
           <LibraryPage
             workspace={data.workspace}
             prefs={data.prefs}
+            categories={data.categories}
             onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
             onSavePrefs={(p) => void actions.savePrefs(p)}
           />
@@ -1208,6 +1214,7 @@ export function Shell({
         {route === '/journal' && (
           <JournalPage
             workspace={data.workspace}
+            categories={data.categories}
             onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
           />
         )}
@@ -1216,6 +1223,7 @@ export function Shell({
           <FinancePage
             workspace={data.workspace}
             prefs={data.prefs}
+            categories={data.categories}
             onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
             onSavePrefs={(p) => void actions.savePrefs(p)}
           />

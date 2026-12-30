@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { CalendarEvent, DailyTask, Habit, Prefs, WorkspaceData } from '../shared/types'
+import type { CalendarEvent, Habit, Prefs, WorkspaceData } from '../shared/types'
 import { clearGcalToken, connectGoogleCalendar, getGcalToken } from './gcal'
 import {
   addDaysISO,
@@ -271,15 +271,6 @@ export function CalendarPage({
     setModalOpen(false)
   }
 
-  function toggleTaskDone(taskId: string) {
-    onSaveWorkspace({
-      ...workspace,
-      tasks: workspace.tasks.map((t) =>
-        t.id === taskId ? { ...t, done: !t.done, googleSynced: false } : t,
-      ),
-    })
-  }
-
   function shift(dir: -1 | 1) {
     if (view === 'day') setCursor(addDaysISO(cursor, dir))
     else if (view === 'month') setCursor(addDaysISO(cursor, dir * 28))
@@ -342,7 +333,7 @@ export function CalendarPage({
                   const ok = await connectGoogleCalendar()
                   setSyncNote(
                     ok
-                      ? 'Google Calendar reconnected. Your timed events and tasks will sync now.'
+                      ? 'Google Calendar reconnected. Your timed events and habits will sync now.'
                       : 'Could not connect Google Calendar. Allow the permission in the popup and try again.',
                   )
                   return
@@ -357,10 +348,10 @@ export function CalendarPage({
                 setSyncNote('Could not connect Google Calendar. Allow the permission in the popup and try again.')
                 return
               }
-              setSyncNote('Google Calendar connected. All timed events and tasks will sync automatically.')
+              setSyncNote('Google Calendar connected. All timed events and habits will sync automatically.')
               onSavePrefs({ ...prefs, googleCalendarSync: true })
             }}
-            title="One-click universal sync: timed tasks and events automatically sync to Google Calendar"
+            title="One-click universal sync: timed habits and events automatically sync to Google Calendar"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 0 1-15.3 6.4L3 16M3 12a9 9 0 0 1 15.3-6.4L21 8" />
@@ -470,7 +461,6 @@ export function CalendarPage({
             </div>
             {weekDays.map((d) => {
               const dayEvents = workspace.events.filter((e) => e.date === d && !e.allDay && e.startTime)
-              const dayTasks: DailyTask[] = workspace.tasks.filter((t) => t.date === d && !t.done)
               const timedHabits = workspace.habits.filter((h) => h.reminderTime && isHabitScheduledOn(h, d))
               return (
                 <div key={d} className="cal-day-col">
@@ -550,27 +540,6 @@ export function CalendarPage({
                       </button>
                     )
                   })}
-                  {dayTasks.slice(0, 3).map((t, i) => (
-                    <a
-                      key={t.id}
-                      href={buildGoogleCalendarLink({
-                        id: t.id,
-                        title: t.title,
-                        date: t.date,
-                        startTime: t.timeSlot || '09:00',
-                        endTime: t.timeSlot || '09:30',
-                        allDay: !t.timeSlot,
-                        color: 'slate',
-                      })}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="cal-task-chip"
-                      style={{ bottom: `${8 + i * 32}px` }}
-                      title="Click to add task to Google Calendar"
-                    >
-                      {t.timeSlot ? `${t.timeSlot} ` : ''}{t.title} ↗
-                    </a>
-                  ))}
                 </div>
               )
             })}
@@ -586,7 +555,6 @@ export function CalendarPage({
           {monthDays.map((d) => {
             const dt = new Date(`${d}T12:00:00`)
             const evs = workspace.events.filter((e) => e.date === d)
-            const tks = workspace.tasks.filter((t) => t.date === d && t.timeSlot)
             const hbs = workspace.habits.filter((h) => h.reminderTime && isHabitScheduledOn(h, d))
             const outside = d.slice(0, 7) !== cursor.slice(0, 7)
             return (
@@ -640,26 +608,6 @@ export function CalendarPage({
                     {hb.reminderTime} {hb.title}
                   </button>
                 ))}
-                {tks.slice(0, 2).map((t) => (
-                  <a
-                    key={t.id}
-                    href={buildGoogleCalendarLink({
-                      id: t.id,
-                      title: t.title,
-                      date: t.date,
-                      startTime: t.timeSlot || '09:00',
-                      endTime: t.timeSlot || '09:30',
-                      allDay: false,
-                      color: 'slate',
-                    })}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="cal-ev-pill c-slate"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {t.timeSlot} {t.title} ↗
-                  </a>
-                ))}
               </div>
             )
           })}
@@ -672,8 +620,7 @@ export function CalendarPage({
             <h2>Schedule for {cursor}</h2>
             <button type="button" className="primary small" onClick={() => openNew(cursor, 9)}>+ Add event</button>
           </div>
-          {workspace.events.filter((e) => e.date === cursor).length === 0 &&
-          workspace.tasks.filter((t) => t.date === cursor).length === 0 ? (
+          {workspace.events.filter((e) => e.date === cursor).length === 0 ? (
             <p className="muted">No events scheduled for this day.</p>
           ) : (
             <div className="cal-agenda-list">
@@ -695,41 +642,6 @@ export function CalendarPage({
                     >
                       Add to Google Calendar ↗
                     </a>
-                  </div>
-                ))}
-              {workspace.tasks
-                .filter((t) => t.date === cursor)
-                .map((t) => (
-                  <div key={t.id} className={`cal-agenda-row c-slate ${t.done ? 'is-done' : ''}`}>
-                    <div>
-                      <strong>Task: {t.title}</strong>
-                      <small>{t.timeSlot || 'Any time'}{t.done ? ' · done' : ''}</small>
-                    </div>
-                    <div className="cal-task-actions">
-                      <button
-                        type="button"
-                        className={`ghost small ${t.done ? 'is-done-btn' : ''}`}
-                        onClick={() => toggleTaskDone(t.id)}
-                      >
-                        {t.done ? '✓ Done' : 'Mark done'}
-                      </button>
-                      <a
-                        href={buildGoogleCalendarLink({
-                          id: t.id,
-                          title: t.title,
-                          date: t.date,
-                          startTime: t.timeSlot || '09:00',
-                          endTime: t.timeSlot || '09:30',
-                          allDay: false,
-                          color: 'slate',
-                        })}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="ghost small"
-                      >
-                        Google Calendar ↗
-                      </a>
-                    </div>
                   </div>
                 ))}
             </div>
@@ -761,42 +673,6 @@ export function CalendarPage({
                   </a>
                 </div>
               ))}
-              {workspace.tasks
-                .slice()
-                .sort((a, b) => `${a.date}${a.timeSlot ?? ''}`.localeCompare(`${b.date}${b.timeSlot ?? ''}`))
-                .map((t) => (
-                  <div key={t.id} className={`cal-agenda-row c-slate ${t.done ? 'is-done' : ''}`}>
-                    <div>
-                      <strong>Task: {t.title}</strong>
-                      <small>{t.date} · {t.timeSlot || 'Any time'}{t.done ? ' · done' : ''}</small>
-                    </div>
-                    <div className="cal-task-actions">
-                      <button
-                        type="button"
-                        className={`ghost small ${t.done ? 'is-done-btn' : ''}`}
-                        onClick={() => toggleTaskDone(t.id)}
-                      >
-                        {t.done ? '✓ Done' : 'Mark done'}
-                      </button>
-                      <a
-                        href={buildGoogleCalendarLink({
-                          id: t.id,
-                          title: t.title,
-                          date: t.date,
-                          startTime: t.timeSlot || '09:00',
-                          endTime: t.timeSlot || '09:30',
-                          allDay: false,
-                          color: 'slate',
-                        })}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="ghost small"
-                      >
-                        Google Calendar ↗
-                      </a>
-                    </div>
-                  </div>
-                ))}
           </div>
         </div>
       )}

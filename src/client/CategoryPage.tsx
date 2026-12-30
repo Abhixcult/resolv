@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
-import type { Category, Resolution, Step } from '../shared/types'
+import type { Category, Resolution, Step, WorkspaceData } from '../shared/types'
 import {
   CATEGORY_TEMPLATES,
   THEME_META,
@@ -12,6 +12,7 @@ import {
 import { ThemeMark, ThemeScene } from './illustrations'
 import { Ring } from './Ring'
 import { navigate, useSwipeBack, type Actions } from './store'
+import { dateISO, habitScheduleText, isHabitDoneOn } from './workspace'
 
 function ResolutionCard({
   resolution,
@@ -294,8 +295,141 @@ function ResolutionCard({
   )
 }
 
+function AreaConnections({
+  category,
+  workspace,
+  resolutions,
+}: {
+  category: Category
+  workspace: WorkspaceData
+  resolutions: Resolution[]
+}) {
+  const today = dateISO()
+  const areaResIds = new Set(resolutions.map((r) => r.id))
+  const habits = workspace.habits.filter(
+    (h) =>
+      h.categoryId === category.id ||
+      (h.linkedResolutionId ? areaResIds.has(h.linkedResolutionId) : false),
+  )
+  const books = workspace.books.filter((b) => b.categoryId === category.id)
+  const journal = workspace.journal.filter((j) => j.categoryId === category.id)
+  const finance = workspace.finance.filter((f) => f.categoryId === category.id)
+
+  return (
+    <section className="area-links">
+      <div className="section-head">
+        <div>
+          <h2>Connected to {category.name}</h2>
+          <p>Habits, books, journal and money linked to this area stay in one place.</p>
+        </div>
+      </div>
+      <div className="area-link-grid">
+        <div className="area-link-card">
+          <div className="area-link-head">
+            <h3>Habits <span>{habits.length}</span></h3>
+            <a href="#/history">History →</a>
+          </div>
+          {habits.length === 0 ? (
+            <p className="muted small">No habits yet. <a href="#/">Add one on Today</a>.</p>
+          ) : (
+            <ul className="area-link-list">
+              {habits.map((h) => {
+                const done = isHabitDoneOn(h, today)
+                return (
+                  <li key={h.id}>
+                    <a href="#/history" className={`area-link-row ${done ? 'is-done' : ''}`}>
+                      <span className="area-dot" aria-hidden="true">{done ? '✓' : ''}</span>
+                      <span className="area-row-text">
+                        <strong>{h.title}</strong>
+                        <small>{habitScheduleText(h)}</small>
+                      </span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className="area-link-card">
+          <div className="area-link-head">
+            <h3>Library <span>{books.length}</span></h3>
+            <a href="#/library">Library →</a>
+          </div>
+          {books.length === 0 ? (
+            <p className="muted small">No books linked. <a href="#/library">Add a book</a> and pick {category.name}.</p>
+          ) : (
+            <ul className="area-link-list">
+              {books.slice(0, 5).map((b) => (
+                <li key={b.id}>
+                  <a href="#/library" className={`area-link-row ${b.status === 'finished' ? 'is-done' : ''}`}>
+                    <span className="area-dot" aria-hidden="true">{b.status === 'finished' ? '✓' : ''}</span>
+                    <span className="area-row-text">
+                      <strong>{b.title}</strong>
+                      <small>{b.status === 'finished' ? 'Finished' : `Page ${b.currentPage} of ${b.totalPages}`}</small>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="area-link-card">
+          <div className="area-link-head">
+            <h3>Journal <span>{journal.length}</span></h3>
+            <a href="#/journal">Journal →</a>
+          </div>
+          {journal.length === 0 ? (
+            <p className="muted small">No entries linked. <a href="#/journal">Write an entry</a> for {category.name}.</p>
+          ) : (
+            <ul className="area-link-list">
+              {journal.slice(0, 5).map((j) => (
+                <li key={j.id}>
+                  <a href="#/journal" className="area-link-row">
+                    <span className="area-dot" aria-hidden="true">{j.mood === 'great' ? '★' : ''}</span>
+                    <span className="area-row-text">
+                      <strong>{j.title}</strong>
+                      <small>{j.date} · {j.mood}</small>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="area-link-card">
+          <div className="area-link-head">
+            <h3>Money <span>{finance.length}</span></h3>
+            <a href="#/finance">Finance →</a>
+          </div>
+          {finance.length === 0 ? (
+            <p className="muted small">No money entries linked. <a href="#/finance">Log one</a> for {category.name}.</p>
+          ) : (
+            <ul className="area-link-list">
+              {finance.slice(0, 5).map((f) => (
+                <li key={f.id}>
+                  <a href="#/finance" className="area-link-row">
+                    <span className="area-dot" aria-hidden="true">{f.kind === 'saving' ? '+' : ''}</span>
+                    <span className="area-row-text">
+                      <strong>{f.title}</strong>
+                      <small>{f.kind === 'expense' ? '−' : '+'}${f.amount.toFixed(2)} · {f.date}</small>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function CategoryPage({
   category,
+  workspace,
   resolutions,
   steps,
   actions,
@@ -304,6 +438,7 @@ export function CategoryPage({
   onEditCategory,
 }: {
   category: Category
+  workspace: WorkspaceData
   resolutions: Resolution[]
   steps: Step[]
   actions: Actions
@@ -380,6 +515,8 @@ export function CategoryPage({
           {error}
         </p>
       )}
+
+      <AreaConnections category={category} workspace={workspace} resolutions={resolutions} />
 
       {resolutions.length === 0 && (
         <section className="starter-section">

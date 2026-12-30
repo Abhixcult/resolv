@@ -203,10 +203,8 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
     },
   ]
 
-  const tasks: DailyTask[] = [
-    { id: 'task-1', title: 'Review top priority for today', date: today, done: false, timeSlot: '09:30' },
-    { id: 'task-2', title: 'Take a short walk outside', date: today, done: false, timeSlot: '13:00' },
-  ]
+  // One-time habits are the tasks for today. The old task list stays empty.
+  const tasks: DailyTask[] = []
 
   const events: CalendarEvent[] = [
     {

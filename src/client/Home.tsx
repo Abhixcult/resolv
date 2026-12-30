@@ -23,7 +23,6 @@ import {
   LifeBalanceCard,
   OrchardCard,
   SleepCard,
-  TasksTimelineCard,
 } from './BentoWidgets'
 import { BadgeArt, ThemeMark, ThemeScene } from './illustrations'
 import { Ring } from './Ring'
@@ -631,8 +630,8 @@ export function Home({
       <div className="bento-dashboard" data-tour="bento">
         <div className="section-head" style={{ marginBottom: -4 }}>
           <div>
-            <h2>Daily rhythm &amp; linked habits</h2>
-            <p>Daily habits and tools that power your {year} resolutions.</p>
+            <h2>Habits &amp; daily rhythm</h2>
+            <p>One-time tasks and habits that power your {year} resolutions.</p>
           </div>
         </div>
         <div className="bento-row-habits">
@@ -655,14 +654,6 @@ export function Home({
             onSavePrefs={(prefs) => void actions.savePrefs(prefs)}
           />
         </div>
-
-        <TasksTimelineCard
-          tasks={workspace.tasks}
-          events={workspace.events}
-          habits={workspace.habits}
-          today={today}
-          onUpdateTasks={(tasks) => void actions.saveWorkspace({ ...workspace, tasks })}
-        />
 
         <div className="bento-row-lib-sleep">
           <LibraryCard

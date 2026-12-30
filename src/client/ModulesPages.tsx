@@ -1,16 +1,33 @@
 import { useState } from 'react'
 import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
+import { THEME_META } from './game'
 import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, pillarForTheme } from './workspace'
+
+const THEME_DOT = Object.fromEntries(
+  Object.entries(THEME_META).map(([key, value]) => [key, value.accent]),
+) as Record<string, string>
+
+const HABIT_ACCENTS: Record<string, string> = {
+  sage: '#6f9a7a',
+  coral: '#c06a45',
+  sky: '#5b8fb5',
+  lavender: '#8a76b8',
+  sand: '#c79a3b',
+  peach: '#d98b6a',
+}
+
 
 export function LibraryPage({
   workspace,
   prefs,
+  categories,
   onSaveWorkspace,
   onSavePrefs,
 }: {
   workspace: WorkspaceData
   prefs: Prefs
+  categories: Category[]
   onSaveWorkspace: (next: WorkspaceData) => void
   onSavePrefs: (next: Prefs) => void
 }) {
@@ -18,6 +35,8 @@ export function LibraryPage({
   const [author, setAuthor] = useState('')
   const [totalPages, setTotalPages] = useState('250')
   const [status, setStatus] = useState<Book['status']>('reading')
+  const [areaId, setAreaId] = useState('')
+  const [areaFilter, setAreaFilter] = useState('')
   const [tab, setTab] = useState<'all' | Book['status']>('all')
   const today = dateISO()
 
@@ -34,6 +53,7 @@ export function LibraryPage({
       currentPage: status === 'finished' ? total : 0,
       totalPages: total,
       color: theme.bg,
+      categoryId: areaId || null,
       finishedAt: status === 'finished' ? today : null,
       createdAt: Date.now(),
     }
@@ -71,7 +91,9 @@ export function LibraryPage({
 
   const finishedCount = workspace.books.filter((b) => b.status === 'finished').length
   const goal = prefs.readingGoalYear ?? 24
-  const filtered = tab === 'all' ? workspace.books : workspace.books.filter((b) => b.status === tab)
+  const filtered = workspace.books
+    .filter((b) => tab === 'all' || b.status === tab)
+    .filter((b) => !areaFilter || (areaFilter === 'none' ? !b.categoryId : b.categoryId === areaFilter))
 
   return (
     <div className="page module-page">
@@ -104,15 +126,32 @@ export function LibraryPage({
           <option value="finished">Finished</option>
           <option value="want">Want to read</option>
         </select>
+        <select value={areaId} onChange={(e) => setAreaId(e.target.value)} title="Link to an area">
+          <option value="">No area</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
         <button type="submit" className="primary small">+ Add book</button>
       </form>
 
-      <div className="cal-seg" style={{ width: 'fit-content' }}>
-        {(['all', 'reading', 'finished', 'want'] as const).map((t) => (
-          <button key={t} type="button" className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
-            {t[0]!.toUpperCase() + t.slice(1)}
-          </button>
-        ))}
+      <div className="mod-filter-row">
+        <div className="cal-seg" style={{ width: 'fit-content' }}>
+          {(['all', 'reading', 'finished', 'want'] as const).map((t) => (
+            <button key={t} type="button" className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
+              {t[0]!.toUpperCase() + t.slice(1)}
+            </button>
+          ))}
+        </div>
+        {categories.length > 0 && (
+          <select className="area-filter-select" value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} aria-label="Filter by area">
+            <option value="">All areas</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+            <option value="none">No area</option>
+          </select>
+        )}
       </div>
 
       <div className="book-list-grid">
@@ -158,7 +197,15 @@ export function LibraryPage({
                     </button>
                   </div>
                   <small className="muted">{b.author}</small>
-                  <span className={`book-status-chip ${b.status}`}>{b.status === 'want' ? 'Want to read' : b.status === 'finished' ? 'Finished' : 'Reading'}</span>
+                  <div className="mod-chip-row">
+                    <span className={`book-status-chip ${b.status}`}>{b.status === 'want' ? 'Want to read' : b.status === 'finished' ? 'Finished' : 'Reading'}</span>
+                    {b.categoryId && (
+                      <span className="area-link-chip">
+                        <i style={{ background: THEME_DOT[categories.find((c) => c.id === b.categoryId)?.theme ?? 'mind'] }} />
+                        {categories.find((c) => c.id === b.categoryId)?.name ?? 'Area'}
+                      </span>
+                    )}
+                  </div>
                   <div className="bar" style={{ marginTop: 8 }}>
                     <i style={{ width: `${pct}%`, background: theme.accent }} />
                   </div>
@@ -190,14 +237,17 @@ export function LibraryPage({
 
 export function JournalPage({
   workspace,
+  categories,
   onSaveWorkspace,
 }: {
   workspace: WorkspaceData
+  categories: Category[]
   onSaveWorkspace: (next: WorkspaceData) => void
 }) {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [mood, setMood] = useState<JournalEntry['mood']>('good')
+  const [areaId, setAreaId] = useState('')
   const [search, setSearch] = useState('')
   const today = dateISO()
 
@@ -211,11 +261,13 @@ export function JournalPage({
       body: body.trim(),
       mood,
       tags: [],
+      categoryId: areaId || null,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     }
     const habits = workspace.habits.map((h) =>
-      h.icon === 'journal' || h.id === 'hab-journal'
+      (h.icon === 'journal' || h.id === 'hab-journal') &&
+      (!areaId || !h.categoryId || h.categoryId === areaId)
         ? { ...h, logs: { ...h.logs, [today]: Math.max(h.logs[today] ?? 0, h.target) } }
         : h,
     )
@@ -261,6 +313,12 @@ export function JournalPage({
             <option value="tired">😴 Tired</option>
             <option value="low">😔 Low</option>
           </select>
+          <select value={areaId} onChange={(e) => setAreaId(e.target.value)} title="Link to an area">
+            <option value="">No area</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
         </div>
         <textarea
           rows={4}
@@ -282,6 +340,12 @@ export function JournalPage({
                 <div>
                   <h3>{entry.title}</h3>
                   <small className="muted">{entry.date} · Mood: {entry.mood}</small>
+                  {entry.categoryId && (
+                    <span className="area-link-chip">
+                      <i style={{ background: THEME_DOT[categories.find((c) => c.id === entry.categoryId)?.theme ?? 'mind'] }} />
+                      {categories.find((c) => c.id === entry.categoryId)?.name ?? 'Area'}
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -303,11 +367,13 @@ export function JournalPage({
 export function FinancePage({
   workspace,
   prefs,
+  categories,
   onSaveWorkspace,
   onSavePrefs,
 }: {
   workspace: WorkspaceData
   prefs: Prefs
+  categories: Category[]
   onSaveWorkspace: (next: WorkspaceData) => void
   onSavePrefs: (next: Prefs) => void
 }) {
@@ -315,6 +381,7 @@ export function FinancePage({
   const [amount, setAmount] = useState('')
   const [kind, setKind] = useState<FinanceEntry['kind']>('expense')
   const [category, setCategory] = useState('General')
+  const [areaId, setAreaId] = useState('')
   const today = dateISO()
 
   function addEntry(e: React.FormEvent) {
@@ -328,12 +395,14 @@ export function FinancePage({
       amount: num,
       kind,
       category: category.trim() || 'General',
+      categoryId: areaId || null,
       createdAt: Date.now(),
     }
     const habits =
       kind === 'expense'
         ? workspace.habits.map((h) =>
-            h.icon === 'finance' || h.id === 'hab-nospend'
+            (h.icon === 'finance' || h.id === 'hab-nospend') &&
+            (!areaId || !h.categoryId || h.categoryId === areaId)
               ? { ...h, logs: { ...h.logs, [today]: 0 } }
               : h,
           )
@@ -390,6 +459,12 @@ export function FinancePage({
           <option value="income">Income</option>
         </select>
         <input type="text" placeholder="Category" value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: 120 }} />
+        <select value={areaId} onChange={(e) => setAreaId(e.target.value)} title="Link to an area">
+          <option value="">No area</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
         <button type="submit" className="primary small">+ Log</button>
       </form>
 
@@ -403,6 +478,12 @@ export function FinancePage({
                 <div>
                   <strong>{item.title}</strong>
                   <small className="muted">{item.date} · {item.category} · {item.kind}</small>
+                  {item.categoryId && (
+                    <span className="area-link-chip">
+                      <i style={{ background: THEME_DOT[categories.find((c) => c.id === item.categoryId)?.theme ?? 'mind'] }} />
+                      {categories.find((c) => c.id === item.categoryId)?.name ?? 'Area'}
+                    </span>
+                  )}
                 </div>
                 <div className="fin-right">
                   <strong>{item.kind === 'expense' ? '−' : '+'}${item.amount.toFixed(2)}</strong>
@@ -463,6 +544,7 @@ function HistoryHabitModal({
           : ALL_DAYS
         : [],
   )
+  const [onceDate, setOnceDate] = useState(habit.onceDate ?? today)
   const [time, setTime] = useState(habit.reminderTime ?? '')
   const [tone, setTone] = useState<AlarmTone>(habit.alarmTone ?? 'chime')
   const [resId, setResId] = useState(habit.linkedResolutionId ?? '')
@@ -489,7 +571,7 @@ function HistoryHabitModal({
       categoryId: categoryId || null,
       cadence: occurrence,
       daysOfWeek: finalDays,
-      onceDate: occurrence === 'once' ? (habit.onceDate ?? today) : null,
+      onceDate: occurrence === 'once' ? (onceDate || today) : null,
       reminderTime: time || null,
       alarmTone: tone,
       linkedResolutionId: resId || null,
@@ -546,6 +628,12 @@ function HistoryHabitModal({
               <option value="weekly">Weekly</option>
             </select>
           </label>
+          {occurrence === 'once' && (
+            <label className="modal-field">
+              <span>Date (default today)</span>
+              <input type="date" value={onceDate || today} onChange={(e) => setOnceDate(e.target.value || today)} />
+            </label>
+          )}
           <label className="modal-field">
             <span>Reminder time (optional)</span>
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
@@ -622,8 +710,24 @@ export function HistoryPage({
   onSaveWorkspace: (next: WorkspaceData) => void
 }) {
   const today = dateISO()
-  const doneToday = workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
   const [editing, setEditing] = useState<Habit | null>(null)
+  const [filter, setFilter] = useState<'all' | 'done' | 'open'>('all')
+  const [areaFilter, setAreaFilter] = useState('')
+
+  const doneToday = workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
+  const streaks = workspace.habits.map((h) => habitStreak(h, today))
+  const bestStreak = streaks.length > 0 ? Math.max(...streaks) : 0
+  const areaCount = new Set(
+    workspace.habits.map((h) => h.categoryId).filter(Boolean),
+  ).size
+  const linkedResolutions = new Set(
+    workspace.habits
+      .map(
+        (h) =>
+          resolutions.find((r) => r.id === h.linkedResolutionId || r.linkedHabitId === h.id)?.id,
+      )
+      .filter(Boolean),
+  ).size
 
   function toggleDoneToday(habitId: string) {
     onSaveWorkspace({
@@ -636,144 +740,172 @@ export function HistoryPage({
     })
   }
 
-  function toggleTask(taskId: string) {
+  function deleteHabit(habitId: string) {
     onSaveWorkspace({
       ...workspace,
-      tasks: workspace.tasks.map((t) =>
-        t.id === taskId ? { ...t, done: !t.done, googleSynced: false } : t,
-      ),
+      habits: workspace.habits.filter((x) => x.id !== habitId),
     })
   }
 
-  function deleteTask(taskId: string) {
-    onSaveWorkspace({
-      ...workspace,
-      tasks: workspace.tasks.filter((t) => t.id !== taskId),
+  const visibleHabits = workspace.habits
+    .filter((h) => {
+      const done = isHabitDoneOn(h, today)
+      if (filter === 'done' && !done) return false
+      if (filter === 'open' && done) return false
+      if (areaFilter && (areaFilter === 'none' ? Boolean(h.categoryId) : h.categoryId !== areaFilter))
+        return false
+      return true
     })
-  }
-
-  const trackedTasks = workspace.tasks
-    .slice()
-    .sort((a, b) => {
-      if (a.done !== b.done) return a.done ? 1 : -1
-      return `${b.date}${b.timeSlot ?? ''}`.localeCompare(`${a.date}${a.timeSlot ?? ''}`)
-    })
-  const doneTaskCount = workspace.tasks.filter((t) => t.done).length
 
   return (
-    <div className="page module-page">
-      <div className="goals-top">
-        <div>
+    <div className="page module-page history-page">
+      <div className="history-head">
+        <div className="history-head-text">
           <span className="eyebrow">History &amp; Schedule</span>
-          <h1>Consistency &amp; habit schedule</h1>
-          <p className="muted">{doneToday} of {workspace.habits.length} habits complete today</p>
+          <h1>Your habit story</h1>
+          <p className="muted">
+            One-time tasks, daily and weekly habits — linked to your areas and resolutions.
+          </p>
         </div>
-      </div>
-
-      <ConsistencyCard workspace={workspace} today={today} />
-
-      <div className="bento-card">
-        <div className="hist-head">
-          <div>
-            <h2>Habits, frequency &amp; streaks</h2>
-            <p className="muted">Each row shows when the habit runs. Use Edit to change name, occurrence, days, time and alarm.</p>
+        <div className="history-stats">
+          <div className="history-stat">
+            <span>Done today</span>
+            <strong>{doneToday}<small>/{workspace.habits.length}</small></strong>
+          </div>
+          <div className="history-stat">
+            <span>Best streak</span>
+            <strong>{bestStreak}<small> days</small></strong>
+          </div>
+          <div className="history-stat">
+            <span>Active areas</span>
+            <strong>{areaCount}</strong>
+          </div>
+          <div className="history-stat">
+            <span>Resolutions linked</span>
+            <strong>{linkedResolutions}</strong>
           </div>
         </div>
-        <div className="hist-list">
-          {workspace.habits.map((h) => {
-            const st = habitStreak(h, today)
-            const totalDays = Object.values(h.logs).filter((v) => v >= h.target).length
-            const done = isHabitDoneOn(h, today)
-            const area = categories.find((c) => c.id === h.categoryId)
-            const linked = resolutions.find((r) => r.id === h.linkedResolutionId || r.linkedHabitId === h.id)
-            return (
-              <div key={h.id} className="hist-row hist-row-rich">
-                <div className="hist-main">
-                  <strong>{h.title}</strong>
-                  <small className="muted">
-                    🔥 {st}{h.cadence === 'weekly' ? 'w' : 'd'} streak · {totalDays} completions
-                    {area ? ` · ${area.name}` : ''}
-                  </small>
-                  <div className="hist-sched-row">
-                    <span className="hist-chip">🔁 {habitScheduleText(h)}</span>
-                    <span className="hist-chip">{h.reminderTime ? `⏰ ${h.reminderTime}` : 'No reminder'}</span>
-                    {linked && <span className="hist-chip target">🎯 {linked.title}</span>}
-                  </div>
-                </div>
-                <div className="hist-actions">
-                  <button type="button" className={`ghost small ${done ? 'is-done-btn' : ''}`} onClick={() => toggleDoneToday(h.id)}>
-                    {done ? '✓ Done' : 'Mark done'}
-                  </button>
-                  <button type="button" className="ghost small" onClick={() => setEditing(h)}>
-                    ✎ Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="ghost small danger-text"
-                    onClick={() =>
-                      onSaveWorkspace({
-                        ...workspace,
-                        habits: workspace.habits.filter((x) => x.id !== h.id),
-                      })
-                    }
-                  >
-                    🗑 Delete
-                  </button>
-                </div>
-              </div>
-            )
-          })}
-          {workspace.habits.length === 0 && (
-            <p className="muted">No habits yet. Create one on the Today page.</p>
-          )}
-        </div>
       </div>
 
-      <div className="bento-card task-tracker-card">
-        <div className="hist-head">
+      <section className="history-heat">
+        <ConsistencyCard workspace={workspace} today={today} />
+      </section>
+
+      <section className="history-section">
+        <div className="history-sec-head">
           <div>
-            <h2>Tasks tracker</h2>
+            <h2>Habits &amp; schedules</h2>
+            <p className="muted">Edit a habit to change its date, occurrence, days, time or alarm.</p>
+          </div>
+          <div className="history-filters">
+            <div className="cal-seg">
+              {(['all', 'done', 'open'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={filter === f ? 'active' : ''}
+                  onClick={() => setFilter(f)}
+                >
+                  {f === 'all' ? 'All' : f === 'done' ? 'Done today' : 'Open today'}
+                </button>
+              ))}
+            </div>
+            {categories.length > 0 && (
+              <select
+                className="area-filter-select"
+                value={areaFilter}
+                onChange={(e) => setAreaFilter(e.target.value)}
+                aria-label="Filter habits by area"
+              >
+                <option value="">All areas</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+                <option value="none">No area</option>
+              </select>
+            )}
+          </div>
+        </div>
+
+        {visibleHabits.length === 0 ? (
+          <div className="history-empty">
+            <strong>No habits to show</strong>
             <p className="muted">
-              {doneTaskCount} of {workspace.tasks.length} tasks complete. Mark any task done or delete it here.
+              {workspace.habits.length === 0
+                ? 'Add a one-time task or habit on the Today page.'
+                : 'Try another filter or area.'}
             </p>
           </div>
-        </div>
-        <div className="hist-list">
-          {trackedTasks.map((task) => (
-            <div key={task.id} className={`hist-row hist-row-rich task-track-row ${task.done ? 'is-done' : ''}`}>
-              <div className="hist-main">
-                <strong>{task.title}</strong>
-                <div className="hist-sched-row">
-                  <span className="hist-chip">📅 {task.date === today ? 'Today' : task.date}</span>
-                  <span className="hist-chip">{task.timeSlot ? `⏰ ${task.timeSlot}` : 'Any time'}</span>
-                  <span className={`hist-chip ${task.done ? 'target' : ''}`}>
-                    {task.done ? '✓ Done' : 'Open'}
-                  </span>
-                </div>
-              </div>
-              <div className="hist-actions">
-                <button
-                  type="button"
-                  className={`ghost small ${task.done ? 'is-done-btn' : ''}`}
-                  onClick={() => toggleTask(task.id)}
+        ) : (
+          <div className="history-grid">
+            {visibleHabits.map((h) => {
+              const st = habitStreak(h, today)
+              const todayValue = h.logs[today] ?? 0
+              const totalDays = Object.values(h.logs).filter((v) => v >= h.target).length
+              const done = isHabitDoneOn(h, today)
+              const area = categories.find((c) => c.id === h.categoryId)
+              const linked = resolutions.find(
+                (r) => r.id === h.linkedResolutionId || r.linkedHabitId === h.id,
+              )
+              const pct = Math.min(100, Math.round((todayValue / Math.max(1, h.target)) * 100))
+              const accent = HABIT_ACCENTS[h.color] ?? '#b4532a'
+              return (
+                <article
+                  key={h.id}
+                  className={`history-card ${done ? 'is-done' : ''}`}
+                  style={{ ['--hc' as string]: accent }}
                 >
-                  {task.done ? '↺ Reopen' : '✓ Mark done'}
-                </button>
-                <button
-                  type="button"
-                  className="ghost small danger-text"
-                  onClick={() => deleteTask(task.id)}
-                >
-                  🗑 Delete
-                </button>
-              </div>
-            </div>
-          ))}
-          {workspace.tasks.length === 0 && (
-            <p className="muted">No tasks yet. Add tasks in Today&apos;s tasks or in Calendar.</p>
-          )}
-        </div>
-      </div>
+                  <div className="history-card-top">
+                    {area ? (
+                      <span className="history-area" data-theme={area.theme}>{area.name}</span>
+                    ) : (
+                      <span className="history-area is-none">No area</span>
+                    )}
+                    <span className="history-streak" title="Current streak">
+                      🔥 {st}{h.cadence === 'weekly' ? 'w' : 'd'}
+                    </span>
+                  </div>
+                  <h3>{h.title}</h3>
+                  <div className="history-pills">
+                    <span className="hist-chip">🔁 {habitScheduleText(h)}</span>
+                    <span className="hist-chip">{h.reminderTime ? `⏰ ${h.reminderTime}` : 'No reminder'}</span>
+                    {h.cadence === 'once' && <span className="hist-chip once">One-time task</span>}
+                    {linked && <span className="hist-chip target">🎯 {linked.title}</span>}
+                  </div>
+                  <div className="history-progress">
+                    <div className="bar">
+                      <i style={{ width: `${pct}%`, background: accent }} />
+                    </div>
+                    <small>
+                      {Math.min(todayValue, h.target)}/{h.target} {h.unit || 'today'} · {totalDays} done
+                    </small>
+                  </div>
+                  <div className="history-card-actions">
+                    <button
+                      type="button"
+                      className={`small ${done ? 'ghost is-done-btn' : 'primary'}`}
+                      onClick={() => toggleDoneToday(h.id)}
+                    >
+                      {done ? '✓ Done' : 'Mark done'}
+                    </button>
+                    <button type="button" className="ghost small" onClick={() => setEditing(h)}>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost small danger-text"
+                      aria-label={`Delete ${h.title}`}
+                      onClick={() => deleteHabit(h.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       {editing && (
         <HistoryHabitModal
@@ -784,10 +916,7 @@ export function HistoryPage({
           today={today}
           onClose={() => setEditing(null)}
           onDelete={() => {
-            onSaveWorkspace({
-              ...workspace,
-              habits: workspace.habits.filter((x) => x.id !== editing.id),
-            })
+            deleteHabit(editing.id)
             setEditing(null)
           }}
           onSave={(next) => {

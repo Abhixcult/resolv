@@ -155,6 +155,8 @@ export type Book = {
   currentPage: number
   totalPages: number
   color: string
+  /** Area (category) this book belongs to, when linked. */
+  categoryId?: string | null
   finishedAt?: string | null
   createdAt: number
 }
@@ -166,6 +168,8 @@ export type JournalEntry = {
   body: string
   mood: 'great' | 'good' | 'calm' | 'tired' | 'low'
   tags: string[]
+  /** Area (category) this entry belongs to, when linked. */
+  categoryId?: string | null
   createdAt: number
   updatedAt: number
 }
@@ -177,6 +181,8 @@ export type FinanceEntry = {
   amount: number
   kind: 'expense' | 'income' | 'saving'
   category: string
+  /** Area (category) this money entry belongs to, when linked. */
+  categoryId?: string | null
   createdAt: number
 }
 
