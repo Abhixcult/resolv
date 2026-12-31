@@ -51,7 +51,13 @@ import { CalendarPage } from './CalendarPage'
 import { GoalsPage } from './GoalsPage'
 import { VisionPage } from './VisionPage'
 import { FinancePage, HistoryPage, JournalPage, LibraryPage } from './ModulesPages'
-import { EMPTY_WORKSPACE, isHabitScheduledOn, totalWorkspaceXP } from './workspace'
+import {
+  EMPTY_WORKSPACE,
+  HABIT_XP,
+  isHabitScheduledOn,
+  resolvedHabitTheme,
+  totalWorkspaceXP,
+} from './workspace'
 import { Tour } from './Tour'
 import { InvitePage } from './Invite'
 import { saveProfile } from './social'
@@ -1107,9 +1113,9 @@ export function Shell({
                 kind: 'progress',
                 eyebrow: 'Habit complete',
                 title: habit.title,
-                subtitle: `Well done · +${habit.xp} XP`,
-                xp: `+${habit.xp} XP`,
-                theme: data.categories[0]?.theme ?? 'other',
+                subtitle: `Well done · +${HABIT_XP} XP`,
+                xp: `+${HABIT_XP} XP`,
+                theme: resolvedHabitTheme(habit, data.categories),
                 badges: [],
               })
             }

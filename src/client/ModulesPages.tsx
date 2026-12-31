@@ -3,7 +3,7 @@ import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Pref
 import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
 import { THEME_META } from './game'
-import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme } from './workspace'
+import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme, resolvedHabitColor } from './workspace'
 
 const THEME_DOT = Object.fromEntries(
   Object.entries(THEME_META).map(([key, value]) => [key, value.accent]),
@@ -16,6 +16,10 @@ const HABIT_ACCENTS: Record<string, string> = {
   lavender: '#8a76b8',
   sand: '#c79a3b',
   peach: '#d98b6a',
+  plum: '#b9428b',
+  mint: '#238d7c',
+  rose: '#c9425c',
+  butter: '#b98a12',
 }
 
 
@@ -886,7 +890,7 @@ export function HistoryPage({
                 (r) => r.id === h.linkedResolutionId || r.linkedHabitId === h.id,
               )
               const pct = Math.min(100, Math.round((todayValue / Math.max(1, h.target)) * 100))
-              const accent = HABIT_ACCENTS[h.color] ?? '#b4532a'
+              const accent = HABIT_ACCENTS[resolvedHabitColor(h, categories)] ?? '#b4532a'
               return (
                 <article
                   key={h.id}

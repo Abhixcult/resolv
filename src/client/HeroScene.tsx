@@ -13,7 +13,7 @@ function Cloud({ x, y, s = 1, o = 0.92, tint = '#ffffff' }: { x: number; y: numb
   )
 }
 
-function Tree({ x, y, s = 1, delay = 0, fruit = '#f2a24e' }: { x: number; y: number; s?: number; delay?: number; fruit?: string }) {
+function Tree({ x, y, s = 1, delay = 0, fruit = '#f2a24e', snow = false }: { x: number; y: number; s?: number; delay?: number; fruit?: string; snow?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <g className="hs-tree" style={{ animationDelay: `${delay}s` }}>
@@ -23,9 +23,22 @@ function Tree({ x, y, s = 1, delay = 0, fruit = '#f2a24e' }: { x: number; y: num
         <circle cx="17" cy="-46" r="19" fill="#4f9550" />
         <circle cx="0" cy="-60" r="24" fill="#6fb768" />
         <circle cx="-8" cy="-68" r="12" fill="#8fd183" opacity="0.6" />
-        <circle className="hs-fruit" cx="-16" cy="-38" r="3.2" fill={fruit} />
-        <circle className="hs-fruit" cx="12" cy="-54" r="3.2" fill={fruit} style={{ animationDelay: '-0.9s' }} />
-        <circle className="hs-fruit" cx="4" cy="-42" r="2.8" fill={fruit} style={{ animationDelay: '-1.6s' }} />
+        {snow && (
+          <g fill="#ffffff" opacity="0.92">
+            <ellipse cx="-17" cy="-56" rx="14" ry="6" />
+            <ellipse cx="17" cy="-60" rx="15" ry="6.5" />
+            <ellipse cx="0" cy="-79" rx="16" ry="7" />
+            <ellipse cx="-19" cy="-32" rx="7" ry="3" />
+            <ellipse cx="19" cy="-33" rx="7" ry="3" />
+          </g>
+        )}
+        {!snow && (
+          <>
+            <circle className="hs-fruit" cx="-16" cy="-38" r="3.2" fill={fruit} />
+            <circle className="hs-fruit" cx="12" cy="-54" r="3.2" fill={fruit} style={{ animationDelay: '-0.9s' }} />
+            <circle className="hs-fruit" cx="4" cy="-42" r="2.8" fill={fruit} style={{ animationDelay: '-1.6s' }} />
+          </>
+        )}
       </g>
     </g>
   )
@@ -125,6 +138,10 @@ function Person({
   pose = 'listen',
   delay = 0,
   flip = false,
+  coat = false,
+  beanie,
+  scarf,
+  umbrella,
 }: {
   x: number
   y: number
@@ -136,6 +153,10 @@ function Person({
   pose?: Pose
   delay?: number
   flip?: boolean
+  coat?: boolean
+  beanie?: string
+  scarf?: string
+  umbrella?: string
 }) {
   const begin = `${delay}s`
   const armRest =
@@ -186,8 +207,13 @@ function Person({
         </g>
 
         {/* torso */}
-        <path d="M-9.4 -43 C -9.4 -46.6 -5 -48 0 -48 C 5 -48 9.4 -46.6 9.4 -43 L 7.6 -19 L -7.6 -19 Z" fill={shirt} />
+        {coat ? (
+          <path d="M-9.8 -43 C -9.8 -46.8 -5 -48.4 0 -48.4 C 5 -48.4 9.8 -46.8 9.8 -43 L 10.6 -13 C 5 -10 2 -14 0 -11 C -2 -14 -5 -10 -10.6 -13 Z" fill={shirt} />
+        ) : (
+          <path d="M-9.4 -43 C -9.4 -46.6 -5 -48 0 -48 C 5 -48 9.4 -46.6 9.4 -43 L 7.6 -19 L -7.6 -19 Z" fill={shirt} />
+        )}
         <path d="M-3 -46 q 3 2.4 6 0" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.4" strokeLinecap="round" />
+        {coat && <path d="M0 -44 V -13" stroke="#000" strokeOpacity="0.14" strokeWidth="1.2" />}
 
         {/* near arm */}
         <g transform="translate(8.4 -41)">
@@ -222,9 +248,23 @@ function Person({
               calcMode="spline"
               keySplines={splines(6)}
             />
+            {coat && <circle cx="0" cy="-8.4" r="10.4" fill={shirt} opacity="0.95" />}
             <rect x="-2.4" y="-3" width="4.8" height="6" rx="2" fill={skin} />
             <circle cx="0" cy="-8.4" r="7.2" fill={skin} />
             <path d="M-7.2 -9.6 a 7.2 7.2 0 0 1 14.4 0 c -2.4 -4 -4.8 -4.8 -7.2 -4.8 c -2.4 0 -4.8 0.8 -7.2 4.8 Z" fill={hair} />
+            {beanie && (
+              <g>
+                <path d="M-7.8 -10.6 a 7.8 7.8 0 0 1 15.6 0 Z" fill={beanie} />
+                <rect x="-8.4" y="-11.4" width="16.8" height="3.4" rx="1.7" fill={beanie} />
+                <circle cx="0" cy="-19" r="2.6" fill="#fff8ec" />
+              </g>
+            )}
+            {scarf && (
+              <g>
+                <rect x="-8" y="-5.2" width="16" height="4.4" rx="2.2" fill={scarf} />
+                <path d="M5 -2 L 8 7 L 4.4 7.6 L 1.6 -1.4 Z" fill={scarf} />
+              </g>
+            )}
             {pose === 'wave' && <path d="M4 -11.4 q 4 1 5 4.4 q -2 -1.8 -5 -2 Z" fill={hair} />}
             <g transform="translate(0 -8.4)">
               <g>
@@ -236,6 +276,13 @@ function Person({
             <path d="M-2.2 -5.4 q 2.2 2 4.4 0" fill="none" stroke="#8a4a3a" strokeWidth="1.1" strokeLinecap="round" />
           </g>
         </g>
+        {umbrella && (
+          <g>
+            <line x1="4" y1="-22" x2="2" y2="-66" stroke="#4a3a2e" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M-24 -64 C -22 -80 -10 -86 2 -86 C 14 -86 26 -80 28 -64 C 20 -69 14 -69 8 -64 C 2 -69 -4 -69 -10 -64 C -16 -69 -19 -69 -24 -64 Z" fill={umbrella} stroke="#ffffff" strokeOpacity="0.4" strokeWidth="1.2" />
+            <circle cx="2" cy="-87" r="1.8" fill="#4a3a2e" />
+          </g>
+        )}
       </g>
     </g>
   )
@@ -514,6 +561,161 @@ function KickKid({
   )
 }
 
+/** A snowman with a carrot nose, scarf and stick arms. */
+function Snowman({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="1" rx="26" ry="5" fill="#243021" opacity="0.14" />
+      <circle cx="0" cy="-18" r="19" fill="#ffffff" stroke="#c8dcec" strokeWidth="1.4" />
+      <circle cx="0" cy="-48" r="14.5" fill="#ffffff" stroke="#c8dcec" strokeWidth="1.4" />
+      <circle cx="0" cy="-70" r="10.5" fill="#ffffff" stroke="#c8dcec" strokeWidth="1.4" />
+      <circle cx="-3.6" cy="-72" r="1.5" fill="#2b2622" />
+      <circle cx="3.6" cy="-72" r="1.5" fill="#2b2622" />
+      <path d="M0 -69 L 9 -66.6 L 0 -64 Z" fill="#ef8a35" />
+      <path d="M-8 -62 Q 0 -59.6 8 -62" fill="none" stroke="#2b2622" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M-12 -60 Q 0 -55 12 -60" fill="none" stroke="#d8573f" strokeWidth="4" strokeLinecap="round" />
+      <path d="M7 -58 L 12 -46 L 8 -45 L 4 -56 Z" fill="#3f7d5a" />
+      <path d="M-16 -48 L -30 -58 M-24 -54 L -27 -62" stroke="#8a5a3a" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M16 -48 L 30 -58 M24 -54 L 27 -62" stroke="#8a5a3a" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="0" cy="-52" r="2" fill="#3a3028" />
+      <circle cx="0" cy="-42" r="2" fill="#3a3028" />
+      <circle cx="0" cy="-32" r="2" fill="#3a3028" />
+    </g>
+  )
+}
+
+/** Decorated Christmas tree with a glowing star and twinkling baubles. */
+function XmasTree({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  const baubles: Array<[number, number, string]> = [
+    [-12, -34, '#ee7458'], [13, -40, '#ffd45e'], [-4, -48, '#6fa8dc'], [10, -56, '#ee7458'], [-13, -58, '#f58aa4'], [0, -66, '#ffd45e'], [-8, -24, '#ffd45e'], [8, -26, '#f58aa4'],
+  ]
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="1" rx="24" ry="5" fill="#243021" opacity="0.14" />
+      <rect x="-3.6" y="-10" width="7.2" height="12" rx="2" fill="#7a4a2c" />
+      <path d="M0 -78 L -24 -44 L 24 -44 Z" fill="#2f7d4f" />
+      <path d="M0 -64 L -30 -28 L 30 -28 Z" fill="#358a57" />
+      <path d="M0 -48 L -34 -12 L 34 -12 Z" fill="#2f7d4f" />
+      <path d="M-22 -44 L 22 -44 M-27 -28 L 27 -28" stroke="#ffd45e" strokeWidth="1.6" strokeDasharray="2 4" opacity="0.85" />
+      {baubles.map(([bx, by, color], i) => (
+        <circle key={i} className="hs-xmas-bauble" style={{ animationDelay: `${-i * 0.45}s` }} cx={bx} cy={by} r="3" fill={color} />
+      ))}
+      <path className="hs-xmas-star" d="M0 -88 L 3.4 -81.4 L 10.4 -80.4 L 5.2 -75.4 L 6.4 -68.4 L 0 -71.8 L -6.4 -68.4 L -5.2 -75.4 L -10.4 -80.4 L -3.4 -81.4 Z" fill="#ffd45e" stroke="#f0a72a" strokeWidth="1.2" strokeLinejoin="round" />
+    </g>
+  )
+}
+
+/** A small ground diya with a live flame and warm glow. */
+function Diya({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="-8" rx="18" ry="10" fill="#ffb347" opacity="0.2" />
+      <ellipse cx="0" cy="-8" rx="10" ry="6" fill="#ffd45e" opacity="0.24" />
+      <path d="M-10 0 C -8 5 8 5 10 0 C 8 3 -8 3 -10 0 Z" fill="#a34c26" />
+      <path d="M-10 0 C -6 -3.4 6 -3.4 10 0 C 6 2.4 -6 2.4 -10 0 Z" fill="#e08a3f" />
+      <g className="hs-diya-flame">
+        <path d="M0 -4 C 3 -8 4 -12 0 -18 C -4 -12 -3 -8 0 -4 Z" fill="#ffcf4a" />
+        <path d="M0 -6 C 1.4 -8.4 1.8 -10.6 0 -13.6 C -1.8 -10.6 -1.4 -8.4 0 -6 Z" fill="#fff6cc" />
+      </g>
+    </g>
+  )
+}
+
+/** Marigold garland that hangs in a soft curve. */
+function Garland({ x1, x2, y, sag = 12, count = 11 }: { x1: number; x2: number; y: number; sag?: number; count?: number }) {
+  const colors = ['#f5a623', '#ffd45e', '#e8822a', '#ffc94a']
+  return (
+    <g>
+      <path d={`M${x1} ${y} Q ${(x1 + x2) / 2} ${y + sag * 2} ${x2} ${y}`} fill="none" stroke="#3f7d5a" strokeWidth="1.4" opacity="0.7" />
+      {Array.from({ length: count }).map((_, i) => {
+        const t = (i + 0.5) / count
+        const cx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * ((x1 + x2) / 2) + t * t * x2
+        const cy = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * (y + sag * 2) + t * t * y
+        return <circle key={i} cx={cx} cy={cy} r="2.7" fill={colors[i % colors.length]} stroke="#d97706" strokeWidth="0.4" />
+      })}
+    </g>
+  )
+}
+
+/** String of glowing festival bulbs. */
+function StringLights({ x1, x2, y, sag = 10, count = 10 }: { x1: number; x2: number; y: number; sag?: number; count?: number }) {
+  const colors = ['#ffd45e', '#ff8fb8', '#7fd6ff', '#a8f08a', '#ffb347']
+  return (
+    <g>
+      <path d={`M${x1} ${y} Q ${(x1 + x2) / 2} ${y + sag * 2} ${x2} ${y}`} fill="none" stroke="#3a3028" strokeWidth="1" opacity="0.6" />
+      {Array.from({ length: count }).map((_, i) => {
+        const t = (i + 0.5) / count
+        const cx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * ((x1 + x2) / 2) + t * t * x2
+        const cy = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * (y + sag * 2) + t * t * y
+        const c = colors[i % colors.length]!
+        return (
+          <g key={i}>
+            <circle cx={cx} cy={cy + 3} r="5" fill={c} opacity="0.22" />
+            <circle className="hs-bulb" style={{ animationDelay: `${-i * 0.35}s` }} cx={cx} cy={cy + 3} r="2.2" fill={c} />
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+/** Decorative rangoli on the ground. */
+function Rangoli({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  const colors = ['#ee7458', '#ffd45e', '#f58aa4', '#6fa8dc', '#8fc97b']
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="0" rx="30" ry="9" fill="#fff3e0" opacity="0.8" />
+      {colors.map((color, i) => (
+        <ellipse key={i} cx="0" cy="0" rx={26 - i * 5} ry={7.8 - i * 1.5} fill="none" stroke={color} strokeWidth="2" opacity="0.9" />
+      ))}
+      {Array.from({ length: 10 }).map((_, i) => {
+        const angle = (i * Math.PI * 2) / 10
+        return <ellipse key={i} cx={Math.cos(angle) * 22} cy={Math.sin(angle) * 6} rx="3.4" ry="2" fill={colors[i % colors.length]} />
+      })}
+      <ellipse cx="0" cy="0" rx="5" ry="2" fill="#ffd45e" />
+    </g>
+  )
+}
+
+/** A home ray of a bursting firecracker on the ground. */
+function Cracker({ x, y, delay = 0 }: { x: number; y: number; delay?: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <g className="hs-cracker" style={{ animationDelay: `${delay}s` }}>
+        <rect x="-2.4" y="-12" width="4.8" height="12" rx="2" fill="#d8573f" />
+        <rect x="-2.4" y="-12" width="4.8" height="3.4" rx="1.6" fill="#ffd45e" />
+        <path d="M0 -12 Q 2 -18 0 -22" fill="none" stroke="#8a5a3a" strokeWidth="1.2" />
+        <g className="hs-cracker-burst">
+          {Array.from({ length: 9 }).map((_, i) => {
+            const angle = (i * Math.PI * 2) / 9
+            const colors = ['#ffd45e', '#ff8fb8', '#7fd6ff', '#fff3b0']
+            return (
+              <g key={i}>
+                <line x1={Math.cos(angle) * 8} y1={-22 + Math.sin(angle) * 8} x2={Math.cos(angle) * 20} y2={-22 + Math.sin(angle) * 20} stroke={colors[i % colors.length]} strokeWidth="2" strokeLinecap="round" />
+                <circle cx={Math.cos(angle) * 23} cy={-22 + Math.sin(angle) * 23} r="2.4" fill={colors[i % colors.length]} />
+              </g>
+            )
+          })}
+        </g>
+      </g>
+    </g>
+  )
+}
+
+function Pumpkin({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="1" rx="14" ry="3" fill="#243021" opacity="0.14" />
+      <path d="M0 -20 Q 2 -26 6 -28" fill="none" stroke="#4f7a3a" strokeWidth="2.2" strokeLinecap="round" />
+      <ellipse cx="0" cy="-10" rx="13" ry="10" fill="#ef8a2e" />
+      <ellipse cx="-7" cy="-10" rx="6" ry="9.4" fill="#f59a3c" />
+      <ellipse cx="7" cy="-10" rx="6" ry="9.4" fill="#e07a24" />
+      <path d="M-7 -12 L -3 -9 L -7 -7 Z M7 -12 L 3 -9 L 7 -7 Z" fill="#3a2414" />
+      <path d="M-6 -4 Q 0 1 6 -4" fill="none" stroke="#3a2414" strokeWidth="1.8" strokeLinecap="round" />
+    </g>
+  )
+}
+
 function HotBalloon() {
   return (
     <g className="hs-balloon">
@@ -540,11 +742,20 @@ export function HeroScene({
   phase,
   bloomCount = 0,
   bloomTotal = 0,
+  theme = 'auto',
 }: {
   phase: Phase
   bloomCount?: number
   bloomTotal?: number
+  theme?: HeroTheme
 }) {
+  const diwali = theme === 'diwali'
+  const dussehra = theme === 'dussehra'
+  const xmas = theme === 'christmas'
+  const wintery = theme === 'winter' || xmas
+  const rainy = theme === 'rain'
+  const spooky = theme === 'halloween'
+  const festive = diwali || dussehra
   const night = phase === 'night'
   const dusk = phase === 'dusk' || phase === 'dawn'
   const dawn = phase === 'dawn'
@@ -747,11 +958,56 @@ export function HeroScene({
           {/* little path lamps beside the door */}
           <rect x="30" y="36" width="3.4" height="16" rx="1.6" fill="#7a5a44" />
           <circle cx="31.7" cy="34" r="4" fill={lightsOn ? '#ffd66b' : '#fff1c4'} stroke="#8a5a3a" strokeWidth="1.4" />
+
+          {/* snow on the roof and around the house in winter */}
+          {wintery && (
+            <g fill="#ffffff">
+              <path d="M-14 5 L 45 -48 L 104 5 L 104 11 L 45 -39 L -14 11 Z" opacity="0.95" />
+              <path d="M-10 6 Q 10 -2 26 -8 Q 40 -2 46 -42 Q 52 -2 66 -8 Q 82 -2 100 6" fill="none" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
+              <ellipse cx="20" cy="64" rx="28" ry="8" />
+              <ellipse cx="74" cy="65" rx="26" ry="7" />
+            </g>
+          )}
+
+          {/* Diwali and Dussehra home decorations: garlands, lights, rangoli and diyas */}
+          {festive && (
+            <g>
+              <Garland x1={-10} x2={100} y={4} sag={9} count={15} />
+              <StringLights x1={-8} x2={98} y={-2} sag={6} count={12} />
+              <Garland x1={14} x2={76} y={46} sag={5} count={8} />
+              <StringLights x1={14} x2={76} y={-10} sag={5} count={8} />
+              <Rangoli x={45} y={72} s={0.9} />
+              <Diya x={16} y={70} s={1} />
+              <Diya x={74} y={70} s={1} />
+              <Diya x={-8} y={68} s={0.9} />
+              <Diya x={106} y={68} s={0.9} />
+            </g>
+          )}
+
+          {/* Christmas wreath, bulbs and cosy glow */}
+          {xmas && (
+            <g>
+              <StringLights x1={-8} x2={98} y={-4} sag={7} count={12} />
+              <g transform="translate(45 38)">
+                <circle r="10" fill="#2f7d4f" />
+                <circle r="5" fill="#8a4b2e" />
+                <circle cx="7" cy="-7" r="2.4" fill="#ee7458" />
+                <circle cx="-7" cy="6" r="2.4" fill="#ffd45e" />
+                <path d="M-9 5 L -12 12 L -8 11 Z M7 -8 L 12 -12 L 11 -7 Z" fill="#d8573f" />
+              </g>
+            </g>
+          )}
         </g>
 
+        {xmas && <XmasTree x={696} y={386} s={1.25} />}
+        {wintery && !xmas && <Snowman x={694} y={386} s={1.05} />}
+        {xmas && <Snowman x={762} y={386} s={0.9} />}
+        {diwali && <StringLights x1={70} x2={352} y={322} sag={12} count={18} />}
+        {diwali && <Garland x1={70} x2={352} y={318} sag={13} count={20} />}
+
         {/* trees */}
-        <Tree x={330} y={336} s={1} delay={-0.4} fruit="#f2a24e" />
-        <Tree x={372} y={344} s={0.72} delay={-2.5} fruit="#e8654f" />
+        <Tree x={330} y={336} s={1} delay={-0.4} fruit="#f2a24e" snow={wintery} />
+        <Tree x={372} y={344} s={0.72} delay={-2.5} fruit="#e8654f" snow={wintery} />
 
         {/* bushes */}
         {[[110, 356, 1], [214, 350, 0.8], [452, 356, 0.8]].map(([bx, by, bs], index) => (
@@ -796,6 +1052,45 @@ export function HeroScene({
         <Stall x={70} y={372} a="#ee7458" b="#fff3d6" open={morning || afternoon || phase === 'dusk'} dusk={phase === 'dusk'} />
         <Stall x={300} y={374} a="#3f7d5a" b="#fff3d6" open={morning || afternoon || phase === 'dusk'} dusk={phase === 'dusk'} />
 
+        {/* decorated shops and market lights for festivals and winter */}
+        {festive && (
+          <g>
+            <Garland x1={62} x2={140} y={328} sag={5} count={9} />
+            <StringLights x1={62} x2={140} y={334} sag={4} count={8} />
+            <Garland x1={292} x2={370} y={330} sag={5} count={9} />
+            <StringLights x1={292} x2={370} y={336} sag={4} count={8} />
+          </g>
+        )}
+        {wintery && (
+          <g fill="#ffffff" opacity="0.92">
+            <ellipse cx="104" cy="326" rx="36" ry="4" />
+            <ellipse cx="334" cy="328" rx="36" ry="4" />
+            <ellipse cx="92" cy="372" rx="26" ry="5" />
+            <ellipse cx="322" cy="374" rx="28" ry="5" />
+          </g>
+        )}
+        {xmas && (
+          <g>
+            <StringLights x1={62} x2={140} y={330} sag={6} count={10} />
+            <StringLights x1={292} x2={370} y={332} sag={6} count={10} />
+          </g>
+        )}
+        {rainy && (
+          <g fill="#bfe3f5" opacity="0.55">
+            <ellipse cx="540" cy="388" rx="30" ry="4.4" />
+            <ellipse cx="622" cy="394" rx="42" ry="5.4" />
+            <ellipse cx="740" cy="390" rx="26" ry="4" />
+            <ellipse cx="860" cy="392" rx="34" ry="4.6" />
+          </g>
+        )}
+        {spooky && (
+          <g>
+            <Pumpkin x={506} y={388} s={1.1} />
+            <Pumpkin x={668} y={390} s={0.9} />
+            <Pumpkin x={868} y={388} s={1.05} />
+          </g>
+        )}
+
         {/* flower beds, kept away from the kids' play area and the scene edges */}
         <Flower x={52} y={388} color="#f58aa4" s={1.05} delay={-0.2} />
         <Flower x={152} y={389} color="#ffd45e" s={0.95} delay={-1.6} />
@@ -808,55 +1103,85 @@ export function HeroScene({
         <Flower x={870} y={385} color="#b79cf2" s={1.05} delay={-1.9} />
         <Flower x={892} y={389} color="#f58aa4" s={0.9} delay={-0.8} />
 
-        {/* kids only play outside during morning, afternoon and dusk; kicks are synced to the 4.4s ball pass */}
+        {/* people play outside during morning, afternoon and dusk, dressed and busy for the theme */}
         {(morning || afternoon || phase === 'dusk') && (
-          <>
-            <KickKid
-              x={560}
-              y={392}
-              shirt="#ffd45e"
-              pants="#5a6b8c"
-              skin="#e8b58c"
-              hair="#5a3b2a"
-              side="left"
-            />
-            <KickKid
-              x={648}
-              y={392}
-              shirt="#6fa8dc"
-              pants="#7a5b48"
-              skin="#f6d0ad"
-              hair="#3d2b24"
-              side="right"
-            />
-            <g transform="translate(604 385)">
-              <g>
-                <animateTransform
-                  attributeName="transform"
-                  type="translate"
-                  values="-30 0;0 -8;30 0;0 -8;-30 0"
-                  keyTimes="0;0.25;0.5;0.75;1"
-                  dur="4.4s"
-                  calcMode="spline"
-                  keySplines="0.33 0.66 0.66 1;0.33 0 0.66 0.33;0.33 0.66 0.66 1;0.33 0 0.66 0.33"
-                  repeatCount="indefinite"
-                />
-                <ellipse cx="0" cy="8" rx="7.5" ry="2" fill="#243021" opacity="0.14" />
+          rainy ? (
+            <>
+              <Person x={566} y={392} s={1.22} shirt="#f2c94c" pants="#3d5a78" skin="#e8b58c" hair="#5a3b2a" pose="hop" coat umbrella="#f2c94c" delay={-0.4} />
+              <Person x={660} y={392} s={1.16} shirt="#3fa8b0" pants="#33465e" skin="#f6d0ad" hair="#3d2b24" pose="wave" coat umbrella="#3fa8b0" delay={-1.2} flip />
+            </>
+          ) : xmas ? (
+            <>
+              <Person x={646} y={392} s={1.24} shirt="#3f7d5a" pants="#3a4a68" skin="#e8b58c" hair="#5a3b2a" pose="chat" coat beanie="#d8573f" scarf="#fff8ec" delay={-0.3} />
+              <Person x={748} y={392} s={1.18} shirt="#d8573f" pants="#3a4a68" skin="#f6d0ad" hair="#3d2b24" pose="wave" coat beanie="#3f7d5a" scarf="#ffd45e" delay={-1.1} flip />
+            </>
+          ) : wintery ? (
+            <>
+              <Person x={642} y={392} s={1.24} shirt="#4f6fa8" pants="#2f3f5a" skin="#e8b58c" hair="#5a3b2a" pose="chat" coat beanie="#c9425c" scarf="#ffe08a" delay={-0.4} />
+              <Person x={752} y={392} s={1.18} shirt="#8a5a9a" pants="#2f3f5a" skin="#f6d0ad" hair="#3d2b24" pose="hop" coat beanie="#3f7d5a" scarf="#fff8ec" delay={-1.3} flip />
+              <circle cx="596" cy="366" r="5" fill="#ffffff" stroke="#c8dcec" strokeWidth="1.2" />
+            </>
+          ) : diwali ? (
+            <>
+              <Person x={548} y={392} s={1.22} shirt="#e8822a" pants="#3d3a5a" skin="#e8b58c" hair="#3d2b24" pose="wave" delay={-0.3} />
+              <Person x={700} y={392} s={1.18} shirt="#b9428b" pants="#3d3a5a" skin="#f6d0ad" hair="#3d2b24" pose="hop" delay={-1.1} flip />
+              <Cracker x={602} y={392} delay={-0.4} />
+              <Cracker x={648} y={390} delay={-2.1} />
+            </>
+          ) : spooky ? (
+            <>
+              <Person x={556} y={392} s={1.22} shirt="#6a3f9a" pants="#2b2438" skin="#e8b58c" hair="#2f2a26" pose="hop" coat beanie="#ef8a2e" delay={-0.3} />
+              <Person x={668} y={392} s={1.16} shirt="#2f2f3f" pants="#2b2438" skin="#f6d0ad" hair="#2f2a26" pose="wave" coat beanie="#6a3f9a" delay={-1.2} flip />
+            </>
+          ) : (
+            <>
+              <KickKid
+                x={560}
+                y={392}
+                shirt="#ffd45e"
+                pants="#5a6b8c"
+                skin="#e8b58c"
+                hair="#5a3b2a"
+                side="left"
+              />
+              <KickKid
+                x={648}
+                y={392}
+                shirt="#6fa8dc"
+                pants="#7a5b48"
+                skin="#f6d0ad"
+                hair="#3d2b24"
+                side="right"
+              />
+              <g transform="translate(604 385)">
                 <g>
                   <animateTransform
                     attributeName="transform"
-                    type="rotate"
-                    values="0;360;0"
-                    keyTimes="0;0.5;1"
+                    type="translate"
+                    values="-30 0;0 -8;30 0;0 -8;-30 0"
+                    keyTimes="0;0.25;0.5;0.75;1"
                     dur="4.4s"
+                    calcMode="spline"
+                    keySplines="0.33 0.66 0.66 1;0.33 0 0.66 0.33;0.33 0.66 0.66 1;0.33 0 0.66 0.33"
                     repeatCount="indefinite"
                   />
-                  <circle r="7.5" fill="#fffdf8" stroke="#3a3028" strokeWidth="2.2" />
-                  <path d="M-2.4 -2.4 L 2.4 2.4 M2.4 -2.4 L -2.4 2.4" stroke="#ee7458" strokeWidth="2" strokeLinecap="round" />
+                  <ellipse cx="0" cy="8" rx="7.5" ry="2" fill="#243021" opacity="0.14" />
+                  <g>
+                    <animateTransform
+                      attributeName="transform"
+                      type="rotate"
+                      values="0;360;0"
+                      keyTimes="0;0.5;1"
+                      dur="4.4s"
+                      repeatCount="indefinite"
+                    />
+                    <circle r="7.5" fill="#fffdf8" stroke="#3a3028" strokeWidth="2.2" />
+                    <path d="M-2.4 -2.4 L 2.4 2.4 M2.4 -2.4 L -2.4 2.4" stroke="#ee7458" strokeWidth="2" strokeLinecap="round" />
+                  </g>
                 </g>
               </g>
-            </g>
-          </>
+            </>
+          )
         )}
 
         {/* butterfly only visits flower beds during daytime hours */}
@@ -944,8 +1269,25 @@ const petalArt = (color: string) => (
 
 const leafArt = (color: string) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M3 18C3 9 9 4 21 3c0 11-5 17-14 17-1.4 0-2.7-.7-4-2Z" fill={color} />
-    <path d="M5 18C9 13 13 9 19 5" fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1.4" strokeLinecap="round" />
+    {/* Maple-like leaf with lobes, a stem and a clear vein so it reads as a falling leaf. */}
+    <path d="M12 2.4 L 14.6 7.6 L 19.6 5.4 L 17.4 10.4 L 22.2 12 L 17.2 14.6 L 18.4 19 L 13.6 16.4 L 12 21.6 L 10.4 16.4 L 5.6 19 L 6.8 14.6 L 1.8 12 L 6.6 10.4 L 4.4 5.4 L 9.4 7.6 Z" fill={color} />
+    <path d="M12 6 V 21 M12 10 L 8 8 M12 13 L 16 11" fill="none" stroke="rgba(255,250,235,.6)" strokeWidth="1.1" strokeLinecap="round" />
+  </svg>
+)
+
+const fireworkArt = (
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    {Array.from({ length: 16 }).map((_, i) => {
+      const angle = (i * Math.PI * 2) / 16
+      const inner = i % 2 === 0 ? 14 : 20
+      return (
+        <g key={i}>
+          <line x1={50 + Math.cos(angle) * inner} y1={50 + Math.sin(angle) * inner} x2={50 + Math.cos(angle) * 44} y2={50 + Math.sin(angle) * 44} stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx={50 + Math.cos(angle) * 46} cy={50 + Math.sin(angle) * 46} r="2.6" fill="currentColor" />
+        </g>
+      )
+    })}
+    <circle cx="50" cy="50" r="4" fill="#fffbe6" />
   </svg>
 )
 
@@ -1000,21 +1342,21 @@ export function HeroThemeFX({
   const count = (base: number) => (preview ? Math.max(6, Math.round(base * 0.55)) : base)
 
   if (theme === 'winter' || theme === 'christmas') {
-    for (let i = 0; i < count(26); i += 1) {
-      const size = 7 + fxRand(i, 1) * 12
+    for (let i = 0; i < count(30); i += 1) {
+      const size = 8 + fxRand(i, 1) * 14
       push(
         `snow-${i}`,
-        'fx-snow',
+        `fx-snow w${i % 3}`,
         {
-          left: `${3 + fxRand(i, 2) * 94}%`,
+          left: `${-2 + fxRand(i, 2) * 104}%`,
           width: `${size}px`,
           height: `${size}px`,
           '--o': 0.55 + fxRand(i, 7) * 0.4,
-          '--fall': `${preview ? 200 : 430}px`,
-          '--drift': `${(fxRand(i, 3) - 0.5) * 80}px`,
-          '--spin': `${(fxRand(i, 4) - 0.5) * 260}deg`,
-          animationDuration: `${8 + fxRand(i, 5) * 7}s`,
-          animationDelay: `${-fxRand(i, 6) * 14}s`,
+          '--fall': `${preview ? 260 : 520}px`,
+          '--drift': `${(fxRand(i, 3) - 0.5) * 240}px`,
+          '--spin': `${(fxRand(i, 4) - 0.5) * 220}deg`,
+          animationDuration: `${18 + fxRand(i, 5) * 16}s`,
+          animationDelay: `${-fxRand(i, 6) * 34}s`,
         } as CSSProperties,
         SNOW_FLAKE,
       )
@@ -1022,21 +1364,21 @@ export function HeroThemeFX({
   }
 
   if (theme === 'rain') {
-    for (let i = 0; i < count(36); i += 1) {
+    for (let i = 0; i < count(34); i += 1) {
       const len = 14 + fxRand(i, 1) * 20
       const thick = i % 4 === 0 ? 2.2 : 1.4
       push(
         `drop-${i}`,
-        'fx-drop',
+        `fx-drop w${i % 2}`,
         {
           left: `${-4 + fxRand(i, 2) * 108}%`,
           width: `${thick}px`,
           height: `${len}px`,
           '--o': 0.3 + fxRand(i, 6) * 0.45,
-          '--fall': `${preview ? 230 : 450}px`,
-          '--slant': `${(fxRand(i, 5) - 0.35) * 60}px`,
-          animationDuration: `${0.7 + fxRand(i, 3) * 0.7}s`,
-          animationDelay: `${-fxRand(i, 4) * 1.6}s`,
+          '--fall': `${preview ? 240 : 470}px`,
+          '--slant': `${-8 - fxRand(i, 5) * 30}px`,
+          animationDuration: `${1.3 + fxRand(i, 3) * 1.1}s`,
+          animationDelay: `${-fxRand(i, 4) * 2.4}s`,
         } as CSSProperties,
       )
     }
@@ -1048,16 +1390,16 @@ export function HeroThemeFX({
       const size = 9 + fxRand(i, 1) * 11
       push(
         `petal-${i}`,
-        'fx-leaf',
+        `fx-leaf w${i % 3}`,
         {
           left: `${-2 + fxRand(i, 2) * 104}%`,
           width: `${size}px`,
           height: `${size}px`,
-          '--fall': `${preview ? 230 : 450}px`,
-          '--drift': `${(fxRand(i, 3) - 0.5) * 170}px`,
-          '--spin': `${300 + fxRand(i, 4) * 420}deg`,
-          animationDuration: `${10 + fxRand(i, 5) * 8}s`,
-          animationDelay: `${-fxRand(i, 6) * 18}s`,
+          '--fall': `${preview ? 260 : 500}px`,
+          '--drift': `${(fxRand(i, 3) - 0.5) * 220}px`,
+          '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
+          animationDuration: `${16 + fxRand(i, 5) * 13}s`,
+          animationDelay: `${-fxRand(i, 6) * 32}s`,
         } as CSSProperties,
         petalArt(colors[i % colors.length]!),
       )
@@ -1066,20 +1408,20 @@ export function HeroThemeFX({
 
   if (theme === 'autumn') {
     const colors = ['#c9602b', '#e08a3c', '#b5432a', '#d9a441', '#9c4a22']
-    for (let i = 0; i < count(20); i += 1) {
-      const size = 13 + fxRand(i, 1) * 12
+    for (let i = 0; i < count(22); i += 1) {
+      const size = 14 + fxRand(i, 1) * 13
       push(
         `leaf-${i}`,
-        'fx-leaf',
+        `fx-leaf w${i % 3}`,
         {
           left: `${-2 + fxRand(i, 2) * 104}%`,
           width: `${size}px`,
           height: `${size}px`,
-          '--fall': `${preview ? 230 : 460}px`,
-          '--drift': `${(fxRand(i, 3) - 0.5) * 190}px`,
-          '--spin': `${260 + fxRand(i, 4) * 420}deg`,
-          animationDuration: `${8 + fxRand(i, 5) * 7}s`,
-          animationDelay: `${-fxRand(i, 6) * 16}s`,
+          '--fall': `${preview ? 260 : 520}px`,
+          '--drift': `${(fxRand(i, 3) - 0.5) * 240}px`,
+          '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
+          animationDuration: `${14 + fxRand(i, 5) * 13}s`,
+          animationDelay: `${-fxRand(i, 6) * 32}s`,
         } as CSSProperties,
         leafArt(colors[i % colors.length]!),
       )
@@ -1111,16 +1453,16 @@ export function HeroThemeFX({
       const size = 12 + fxRand(i, 1) * 10
       push(
         `marigold-${i}`,
-        'fx-leaf',
+        `fx-leaf w${i % 3}`,
         {
           left: `${-2 + fxRand(i, 2) * 104}%`,
           width: `${size}px`,
           height: `${size}px`,
-          '--fall': `${preview ? 230 : 450}px`,
-          '--drift': `${(fxRand(i, 3) - 0.5) * 160}px`,
-          '--spin': `${300 + fxRand(i, 4) * 420}deg`,
-          animationDuration: `${9 + fxRand(i, 5) * 8}s`,
-          animationDelay: `${-fxRand(i, 6) * 16}s`,
+          '--fall': `${preview ? 260 : 500}px`,
+          '--drift': `${(fxRand(i, 3) - 0.5) * 220}px`,
+          '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
+          animationDuration: `${14 + fxRand(i, 5) * 11}s`,
+          animationDelay: `${-fxRand(i, 6) * 30}s`,
         } as CSSProperties,
         marigoldArt(colors[i % colors.length]!),
       )
@@ -1139,35 +1481,32 @@ export function HeroThemeFX({
   }
 
   if (theme === 'diwali') {
-    const lampSpots: Array<[number, number, number]> = [
-      [7, 6, 40], [26, 3, 32], [49, 5, 36], [70, 4, 34], [89, 7, 42],
-    ]
-    lampSpots.slice(0, preview ? 3 : 5).forEach(([left, bottom, size], i) => {
-      push(
-        `diya-${i}`,
-        'fx-diya',
-        {
-          left: `${left}%`,
-          bottom: `${bottom}%`,
-          width: `${size}px`,
-          height: `${size}px`,
-          animationDelay: `${-i * 0.7}s`,
-        } as CSSProperties,
-        diyaArt,
-      )
-    })
+    // Fireworks burst in the sky while diyas glow on the ground in the scene.
+    const fwColors = ['#ffd45e', '#ff8fb8', '#7fd6ff', '#ffb347', '#c8a2ff']
+    for (let i = 0; i < count(5); i += 1) {
+      const size = 42 + fxRand(i, 51) * 34
+      push(`firework-${i}`, `fx-firework f${i % 3}`, {
+        left: `${6 + fxRand(i, 52) * 80}%`,
+        top: `${4 + fxRand(i, 53) * 32}%`,
+        width: `${size}px`,
+        height: `${size}px`,
+        color: fwColors[i % fwColors.length],
+        animationDuration: `${3.4 + fxRand(i, 54) * 2.6}s`,
+        animationDelay: `${-fxRand(i, 55) * 5}s`,
+      } as CSSProperties, fireworkArt)
+    }
     const sparkColors = ['#ffd45e', '#ffb347', '#ff8fb8', '#ffe9a8', '#ff9a3c']
-    for (let i = 0; i < count(20); i += 1) {
+    for (let i = 0; i < count(16); i += 1) {
       const size = 4 + fxRand(i, 1) * 5
       push(`diwali-spark-${i}`, 'fx-spark', {
         left: `${4 + fxRand(i, 2) * 92}%`,
-        bottom: `${8 + fxRand(i, 3) * 60}%`,
+        bottom: `${8 + fxRand(i, 3) * 40}%`,
         width: `${size}px`,
         height: `${size}px`,
         background: sparkColors[i % sparkColors.length],
-        '--drift': `${(fxRand(i, 4) - 0.5) * 60}px`,
-        animationDuration: `${4.5 + fxRand(i, 5) * 5}s`,
-        animationDelay: `${-fxRand(i, 6) * 8}s`,
+        '--drift': `${(fxRand(i, 4) - 0.5) * 70}px`,
+        animationDuration: `${6 + fxRand(i, 5) * 6}s`,
+        animationDelay: `${-fxRand(i, 6) * 10}s`,
       } as CSSProperties)
     }
   }

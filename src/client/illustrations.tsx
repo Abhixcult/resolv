@@ -2298,9 +2298,9 @@ export function Medal() {
 
 /* Flame colour grows with the streak: ember, orange, red, violet, blue, radiant gold. */
 const STREAK_FLAME_TIERS = [
-  { min: 60, from: '#fff3b0', mid: '#ffb300', to: '#e0701a', glow: '#ffd45e' },
-  { min: 30, from: '#a5f3fc', mid: '#38bdf8', to: '#1d4ed8', glow: '#67e8f9' },
-  { min: 14, from: '#e9d5ff', mid: '#a855f7', to: '#5b21b6', glow: '#c084fc' },
+  { min: 60, from: '#fff7b8', mid: '#ffd24a', to: '#d97706', glow: '#ffd45e' },
+  { min: 30, from: '#bae6fd', mid: '#38bdf8', to: '#1d4ed8', glow: '#67e8f9' },
+  { min: 15, from: '#e9d5ff', mid: '#a855f7', to: '#5b21b6', glow: '#c084fc' },
   { min: 7, from: '#ffb4b4', mid: '#ef4444', to: '#991b1b', glow: '#ff7a7a' },
   { min: 3, from: '#ffd08a', mid: '#ff7a2f', to: '#c2410c', glow: '#ffa25c' },
   { min: 1, from: '#ffe08a', mid: '#ffb347', to: '#d97706', glow: '#ffd45e' },
@@ -2345,14 +2345,19 @@ export function StreakFlame({
           <stop offset="100%" stopColor={tier.from} />
         </linearGradient>
       </defs>
-      <path
-        d="M12 2.2c1.1 3.5 6.2 5.8 6.2 11.4a6.2 6.2 0 0 1-12.4 0c0-2.4 1.1-4 2.4-5.6.4 1.7 1.4 2.6 2.4 3C10.4 8 10.6 5 12 2.2Z"
-        fill={`url(#${id}-outer)`}
-      />
-      <path
-        d="M12 11.6c.9 1.7 2.8 2.8 2.8 5a2.8 2.8 0 0 1-5.6 0c0-1.1.5-2 1.3-2.8.3.8.9 1.2 1.5 1.4-.2-1.3 0-2.6 0-3.6Z"
-        fill={`url(#${id}-inner)`}
-      />
+      <circle className="sf-halo" cx="12" cy="14" r="8" fill={tier.glow} opacity="0.35" />
+      <g className="sf-flame">
+        <path
+          className="sf-outer"
+          d="M12 2.2c1.1 3.5 6.2 5.8 6.2 11.4a6.2 6.2 0 0 1-12.4 0c0-2.4 1.1-4 2.4-5.6.4 1.7 1.4 2.6 2.4 3C10.4 8 10.6 5 12 2.2Z"
+          fill={`url(#${id}-outer)`}
+        />
+        <path
+          className="sf-inner"
+          d="M12 11.6c.9 1.7 2.8 2.8 2.8 5a2.8 2.8 0 0 1-5.6 0c0-1.1.5-2 1.3-2.8.3.8.9 1.2 1.5 1.4-.2-1.3 0-2.6 0-3.6Z"
+          fill={`url(#${id}-inner)`}
+        />
+      </g>
     </svg>
   )
 }

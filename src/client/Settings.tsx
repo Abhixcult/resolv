@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, Prefs, Theme, User } from '../shared/types'
+import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, HeroTheme, Prefs, Theme, User } from '../shared/types'
 import { APP_THEME_META, BANNER_TEMPLATES, HERO_THEME_META, THEME_META, phaseFor } from './game'
 import { HeroScene, HeroThemeFX } from './HeroScene'
 import { dateISO, isHabitDoneOn } from './workspace'
@@ -92,6 +92,7 @@ export function Settings({
   onReplayTour: () => void
 }) {
   const [tab, setTab] = useState<Tab>('profile')
+  const [heroPreview, setHeroPreview] = useState<HeroTheme | null>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [profileName, setProfileName] = useState(data.prefs.displayName)
@@ -187,6 +188,20 @@ export function Settings({
 
   const activeHero =
     HERO_THEME_META.find((item) => item.id === (prefs.heroTheme ?? 'auto')) ?? HERO_THEME_META[0]!
+
+  function seasonTheme(id: HeroTheme): HeroTheme {
+    if (id !== 'auto') return id
+    const month = new Date().getMonth()
+    if (month === 11 || month <= 1) return 'winter'
+    if (month <= 4) return 'spring'
+    if (month <= 7) return 'rain'
+    return 'autumn'
+  }
+
+  const previewHero =
+    heroPreview !== null
+      ? HERO_THEME_META.find((item) => item.id === heroPreview) ?? HERO_THEME_META[0]!
+      : null
 
   const withReminders = data.resolutions
     .filter((resolution) => resolution.reminderTime)
@@ -423,7 +438,7 @@ export function Settings({
                       aria-checked={active}
                       className={`hero-theme-opt ${active ? 'active' : ''}`}
                       disabled={saving}
-                      onClick={() => void save({ heroTheme: item.id })}
+                      onClick={() => setHeroPreview(item.id)}
                     >
                       <span className="hero-theme-swatch" aria-hidden="true">
                         {item.swatch.map((color) => (
@@ -446,20 +461,7 @@ export function Settings({
                   background: `linear-gradient(135deg, ${activeHero.swatch[0]}, ${activeHero.swatch[1]} 55%, ${activeHero.swatch[2]})`,
                 }}
               >
-                <HeroThemeFX
-                  theme={
-                    activeHero.id !== 'auto'
-                      ? activeHero.id
-                      : (() => {
-                          const month = new Date().getMonth()
-                          if (month === 11 || month <= 1) return 'winter'
-                          if (month <= 4) return 'spring'
-                          if (month <= 7) return 'rain'
-                          return 'autumn'
-                        })()
-                  }
-                  preview
-                />
+                <HeroThemeFX theme={seasonTheme(activeHero.id)} preview />
                 <span className="hero-live-tag">● Live on Today</span>
                 <strong>{activeHero.icon} {activeHero.label}</strong>
                 <small>
@@ -475,11 +477,72 @@ export function Settings({
                     phase={phaseFor(new Date().getHours())}
                     bloomCount={sceneBloomCount}
                     bloomTotal={sceneBloomTotal}
+                    theme={seasonTheme(activeHero.id)}
                   />
                 </div>
               </div>
             </div>
           </section>
+
+          {previewHero && (
+            <div
+              className="hero-preview-pop"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Preview ${previewHero.label} hero banner`}
+              onClick={() => setHeroPreview(null)}
+            >
+              <div className="hero-preview-card" onClick={(event) => event.stopPropagation()}>
+                <div className="hero-preview-head">
+                  <div>
+                    <strong>{previewHero.icon} {previewHero.label}</strong>
+                    <small>Live preview on your Today hero banner</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="hero-preview-close"
+                    aria-label="Close preview"
+                    onClick={() => setHeroPreview(null)}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div
+                  className="hero-preview-stage"
+                  data-hero-theme={previewHero.id}
+                  style={{
+                    background: `linear-gradient(135deg, ${previewHero.swatch[0]}, ${previewHero.swatch[1]} 55%, ${previewHero.swatch[2]})`,
+                  }}
+                >
+                  <HeroThemeFX theme={seasonTheme(previewHero.id)} />
+                  <div className="hero-preview-scene">
+                    <HeroScene
+                      phase={phaseFor(new Date().getHours())}
+                      bloomCount={sceneBloomCount}
+                      bloomTotal={sceneBloomTotal}
+                      theme={seasonTheme(previewHero.id)}
+                    />
+                  </div>
+                </div>
+                <p className="hero-preview-hint">{previewHero.hint}</p>
+                <div className="hero-preview-actions">
+                  <button type="button" className="ghost" onClick={() => setHeroPreview(null)}>
+                    Skip · try another
+                  </button>
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={saving}
+                    onClick={() => {
+                      void save({ heroTheme: previewHero.id }).then(() => setHeroPreview(null))
+                    }}
+                  >
+                    Use this theme
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <section className="card settings-card theme-preview-card">
             <div className="setting-row column">

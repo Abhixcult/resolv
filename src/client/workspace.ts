@@ -1,12 +1,61 @@
 import type {
   Book,
   CalendarEvent,
+  Category,
   DailyTask,
   Habit,
+  HabitColor,
   LifePillar,
   Theme,
   WorkspaceData,
 } from '../shared/types'
+
+/** Every habit gives the same XP, so scoring stays uniform. */
+export const HABIT_XP = 10
+
+/** Default habit card colour for each life area theme. */
+export const THEME_HABIT_COLOR: Record<Theme, HabitColor> = {
+  education: 'sand',
+  health: 'rose',
+  fitness: 'coral',
+  finance: 'butter',
+  career: 'sky',
+  mind: 'lavender',
+  creative: 'plum',
+  social: 'mint',
+  other: 'sage',
+}
+
+/** Closest area theme for a habit colour, used when a habit has no area. */
+export const HABIT_COLOR_THEME: Record<HabitColor, Theme> = {
+  sky: 'career',
+  coral: 'fitness',
+  lavender: 'mind',
+  sage: 'other',
+  sand: 'education',
+  peach: 'health',
+  plum: 'creative',
+  mint: 'social',
+  rose: 'health',
+  butter: 'finance',
+}
+
+export function habitColorForTheme(theme: Theme): HabitColor {
+  return THEME_HABIT_COLOR[theme] ?? 'sage'
+}
+
+/** A habit linked to an area takes that area's theme colour. Unlinked habits use their own colour. */
+export function resolvedHabitColor(habit: Habit, categories: Category[]): HabitColor {
+  const area = habit.categoryId ? categories.find((c) => c.id === habit.categoryId) : null
+  return area ? habitColorForTheme(area.theme) : habit.color
+}
+
+/** Celebration theme for a habit: its area theme, or the theme that matches its own colour. */
+export function resolvedHabitTheme(habit: Habit, categories: Category[]): Theme {
+  const area = habit.categoryId ? categories.find((c) => c.id === habit.categoryId) : null
+  if (area) return area.theme
+  return HABIT_COLOR_THEME[habit.color] ?? 'other'
+}
 
 export function dateISO(d = new Date()): string {
   const y = d.getFullYear()
@@ -42,7 +91,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 8,
       unit: 'glasses',
       color: 'sky',
-      xp: 15,
+      xp: HABIT_XP,
       flower: 'daisy',
       logs: {},
       createdAt: now,
@@ -56,7 +105,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 45,
       unit: 'm',
       color: 'coral',
-      xp: 20,
+      xp: HABIT_XP,
       flower: 'cosmos',
       logs: {},
       createdAt: now + 1,
@@ -70,7 +119,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 8,
       unit: 'hours',
       color: 'lavender',
-      xp: 15,
+      xp: HABIT_XP,
       flower: 'lavender',
       logs: {},
       createdAt: now + 2,
@@ -84,7 +133,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 10,
       unit: 'm',
       color: 'sage',
-      xp: 15,
+      xp: HABIT_XP,
       flower: 'tulip',
       logs: {},
       createdAt: now + 3,
@@ -98,7 +147,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 20,
       unit: 'pages',
       color: 'sand',
-      xp: 15,
+      xp: HABIT_XP,
       flower: 'poppy',
       logs: {},
       createdAt: now + 4,
@@ -112,7 +161,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 120,
       unit: 'm',
       color: 'sky',
-      xp: 25,
+      xp: HABIT_XP,
       flower: 'sunflower',
       logs: {},
       createdAt: now + 5,
@@ -126,7 +175,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 1,
       unit: '',
       color: 'peach',
-      xp: 10,
+      xp: HABIT_XP,
       flower: 'tulip',
       logs: {},
       createdAt: now + 6,
@@ -140,7 +189,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 1,
       unit: '',
       color: 'plum',
-      xp: 10,
+      xp: HABIT_XP,
       flower: 'cosmos',
       logs: {},
       createdAt: now + 7,
@@ -154,7 +203,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 1,
       unit: '',
       color: 'mint',
-      xp: 15,
+      xp: HABIT_XP,
       flower: 'daisy',
       logs: {},
       createdAt: now + 8,
@@ -168,7 +217,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 1,
       unit: '',
       color: 'rose',
-      xp: 20,
+      xp: HABIT_XP,
       flower: 'poppy',
       logs: {},
       createdAt: now + 9,
@@ -182,7 +231,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 8000,
       unit: 'steps',
       color: 'butter',
-      xp: 20,
+      xp: HABIT_XP,
       flower: 'sunflower',
       logs: {},
       createdAt: now + 10,
@@ -196,7 +245,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
       target: 1,
       unit: '',
       color: 'sand',
-      xp: 15,
+      xp: HABIT_XP,
       flower: 'lavender',
       logs: {},
       createdAt: now + 11,
@@ -410,9 +459,9 @@ export function xpEarnedOnDay(workspace: WorkspaceData, day = dateISO()): number
   let xp = workspace.xpBonusLogs[day] ?? 0
   for (const h of workspace.habits) {
     if ((h.logs[day] ?? 0) >= h.target) {
-      xp += h.xp
+      xp += HABIT_XP
     } else if ((h.logs[day] ?? 0) > 0) {
-      xp += Math.round((h.xp * (h.logs[day] ?? 0)) / Math.max(1, h.target) * 0.5)
+      xp += Math.round((HABIT_XP * (h.logs[day] ?? 0)) / Math.max(1, h.target) * 0.5)
     }
   }
   return xp

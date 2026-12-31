@@ -28,6 +28,8 @@ import {
   bookCoverTheme,
   consistencyGrid,
   dateISO,
+  HABIT_XP,
+  habitColorForTheme,
   habitScheduleText,
   habitStreak,
   habitValueOn,
@@ -36,6 +38,7 @@ import {
   pillarForTheme,
   nextOrchardStageName,
   orchardStageName,
+  resolvedHabitColor,
   xpEarnedOnDay,
 } from './workspace'
 
@@ -383,7 +386,7 @@ export function HabitsCard({
     )
     onUpdateHabits(nextHabits)
     if (!wasDone && nextVal >= habit.target) {
-      triggerPop(habit.id, habit.xp)
+      triggerPop(habit.id, HABIT_XP)
       if (isLinkedHabit(habit)) syncLinkedResolution(habit, 1)
       else onHabitComplete?.(habit)
     }
@@ -402,7 +405,7 @@ export function HabitsCard({
     habitsRef.current = nextHabits
     onUpdateHabits(nextHabits)
     if (!wasDone && nextVal >= targetHabit.target) {
-      triggerPop(targetHabit.id, targetHabit.xp)
+      triggerPop(targetHabit.id, HABIT_XP)
       if (isLinkedHabit(targetHabit)) syncLinkedResolution(targetHabit, 1)
       else onHabitComplete?.(targetHabit)
     }
@@ -437,7 +440,7 @@ export function HabitsCard({
       habits.map((h) => (h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h)),
     )
     if (!wasDone) {
-      triggerPop(habit.id, habit.xp)
+      triggerPop(habit.id, HABIT_XP)
       if (isLinkedHabit(habit)) syncLinkedResolution(habit, 1)
       else onHabitComplete?.(habit)
     }
@@ -464,7 +467,7 @@ export function HabitsCard({
         ),
       )
       if (!wasDone && nextVal >= habit.target) {
-        triggerPop(habit.id, habit.xp)
+        triggerPop(habit.id, HABIT_XP)
         syncLinkedResolution(habit, 1)
       }
       setTimerId(null)
@@ -488,7 +491,7 @@ export function HabitsCard({
     setNewCategoryId(firstCat?.id ?? '')
     setNewCadence('once')
     setNewOnceDate(today)
-    setNewColor('sage')
+    setNewColor(firstCat ? habitColorForTheme(firstCat.theme) : 'sage')
     setNewDays([])
     setNewTime('')
     setNewTone('chime')
@@ -507,7 +510,7 @@ export function HabitsCard({
     setNewPillar(cat ? pillarForTheme(cat.theme) : h.pillar)
     setNewCadence(h.cadence)
     setNewOnceDate(h.onceDate ?? today)
-    setNewColor(h.color)
+    setNewColor(resolvedHabitColor(h, categories))
     setNewDays(h.cadence === 'daily' ? ALL_DAYS : (h.daysOfWeek ?? []))
     setNewTime(h.reminderTime ?? '')
     setNewTone(h.alarmTone ?? 'chime')
@@ -537,7 +540,7 @@ export function HabitsCard({
       pillar,
       categoryId: newCategoryId || null,
       cadence: newCadence,
-      color: newColor,
+      color: area ? habitColorForTheme(area.theme) : newColor,
       daysOfWeek: finalDays,
       onceDate: newCadence === 'once' ? newOnceDate || today : null,
       reminderTime: newTime || null,
@@ -560,7 +563,7 @@ export function HabitsCard({
         target: common.target,
         unit: common.unit,
         color: common.color,
-        xp: 15,
+        xp: HABIT_XP,
         flower: flowers[habits.length % flowers.length]!,
         logs: {},
         daysOfWeek: common.daysOfWeek,
@@ -589,8 +592,8 @@ export function HabitsCard({
       cadence: 'daily',
       target: preset.target,
       unit: preset.unit,
-      color: preset.color,
-      xp: 15,
+      color: area ? habitColorForTheme(area.theme) : preset.color,
+      xp: HABIT_XP,
       flower: preset.flower,
       logs: {},
       daysOfWeek: ALL_DAYS,
@@ -801,11 +804,15 @@ export function HabitsCard({
                   onChange={(e) => {
                     setNewCategoryId(e.target.value)
                     const cat = categories.find((c) => c.id === e.target.value)
-                    if (cat) setNewPillar(pillarForTheme(cat.theme))
+                    if (cat) {
+                      setNewPillar(pillarForTheme(cat.theme))
+                      setNewColor(habitColorForTheme(cat.theme))
+                    }
                   }}
                   disabled={categories.length === 0}
                 >
                   {categories.length === 0 && <option value="">Add an area in Settings first</option>}
+                  <option value="">No area (pick my own colour)</option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>{cat.name}</option>
                   ))}
@@ -860,11 +867,20 @@ export function HabitsCard({
               </label>
               <label className="modal-field">
                 <span>Card color</span>
-                <select value={newColor} onChange={(e) => setNewColor(e.target.value as HabitColor)}>
+                <select
+                  value={newColor}
+                  onChange={(e) => setNewColor(e.target.value as HabitColor)}
+                  disabled={Boolean(newCategoryId)}
+                >
                   {COLOR_OPTIONS.map((c) => (
                     <option key={c.id} value={c.id}>{c.label}</option>
                   ))}
                 </select>
+                <small className="field-hint">
+                  {newCategoryId
+                    ? 'The card uses the colour of the linked area.'
+                    : 'No area linked. Pick any colour for this habit.'}
+                </small>
               </label>
               <label className="modal-field">
                 <span>Supports resolution</span>
@@ -953,7 +969,7 @@ export function HabitsCard({
           return (
             <div
               key={habit.id}
-              className={`hab-card tone-${habit.color} ${done ? 'is-done' : ''} ${menuId === habit.id ? 'menu-open' : ''}`}
+              className={`hab-card tone-${resolvedHabitColor(habit, categories)} ${done ? 'is-done' : ''} ${menuId === habit.id ? 'menu-open' : ''}`}
               onClick={() => {
                 if (menuId) {
                   setMenuId(null)
@@ -1289,80 +1305,23 @@ export function HydrationCard({
         </div>
       </div>
 
-      <div className="water-stage">
-        <svg className="water-glass-svg" viewBox="0 0 200 220" aria-hidden="true">
-          <defs>
-            <clipPath id="glass-clip-real">
-              <path d="M36 28 L164 28 L146 192 Q144 202 132 202 L68 202 Q56 202 54 192 Z" />
-            </clipPath>
-            <linearGradient id="glassBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.75" />
-              <stop offset="22%" stopColor="#e8f3fc" stopOpacity="0.28" />
-              <stop offset="78%" stopColor="#d9ebf9" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.62" />
-            </linearGradient>
-            <linearGradient id="waterFillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#7bb8ea" stopOpacity="0.92" />
-              <stop offset="55%" stopColor="#4f90cc" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="#3572ad" stopOpacity="0.98" />
-            </linearGradient>
-            <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#b5dbf7" stopOpacity="0.5" />
-            </linearGradient>
-          </defs>
-
-          <path d="M36 28 L164 28 L146 192 Q144 202 132 202 L68 202 Q56 202 54 192 Z" fill="url(#glassBodyGrad)" />
-
-          <g clipPath="url(#glass-clip-real)">
-            <g
-              className="water-level"
-              style={{
-                transform: `translateY(${178 - pct * 1.56}px)`,
-                opacity: pct <= 0.01 ? 0 : 1,
-              }}
-            >
-              <rect x="-140" y="0" width="500" height="240" fill="url(#waterFillGrad)" />
-              <ellipse cx="100" cy="0" rx="52" ry="4" fill="#e4f4ff" opacity="0.75" />
-
-              {pct > 8 && (
-                <g className="water-ice-group">
-                  <g transform="translate(56 7) rotate(-11)">
-                    <rect width="24" height="22" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.72" strokeWidth="1.1" />
-                    <path d="M4 5 L18 5" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1.6" strokeLinecap="round" />
-                  </g>
-                  <g transform="translate(88 4) rotate(8)">
-                    <rect width="25" height="23" rx="5.5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.78" strokeWidth="1.1" />
-                    <path d="M4 5 L19 5" stroke="#ffffff" strokeOpacity="0.88" strokeWidth="1.6" strokeLinecap="round" />
-                  </g>
-                  <g transform="translate(120 9) rotate(-6)">
-                    <rect width="22" height="20" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.68" strokeWidth="1.1" />
-                    <path d="M4 4.5 L16 4.5" stroke="#ffffff" strokeOpacity="0.78" strokeWidth="1.4" strokeLinecap="round" />
-                  </g>
-                </g>
-              )}
-            </g>
-          </g>
-
-          <path d="M46 38 L60 188" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
-          <path d="M54 46 L63 144" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" />
-          <path d="M154 38 L140 188" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
-          <ellipse cx="100" cy="28" rx="64" ry="8" fill="none" stroke="#9eb5c9" strokeWidth="2.2" />
-          <path d="M36 28 L54 192 Q56 202 68 202 L132 202 Q144 202 146 192 L164 28" fill="none" stroke="#9eb5c9" strokeWidth="2.4" />
-          <path d="M58 194 Q100 200 142 194" fill="none" stroke="#ffffff" strokeWidth="2.2" opacity="0.7" />
-          {[58, 84, 110, 136, 162].map((y, i) => (
-            <line key={y} x1={i % 2 === 0 ? 126 : 132} y1={y} x2="142" y2={y} stroke="#88a2b8" strokeWidth="1.6" strokeLinecap="round" />
-          ))}
-        </svg>
-
-        <button
-          type="button"
-          className="water-size-pill"
-          onClick={cycleGlassSize}
-          title={`Glass size: ${glassMl} ml (click to change)`}
-        >
-          ↕ {glassMl}ml
-        </button>
+      <div className="water-simple">
+        <div className="water-bar-row">
+          <div className="water-bar" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={current} aria-label="Water goal progress">
+            <span className="water-bar-fill" style={{ width: `${pct}%` }} />
+          </div>
+          <button
+            type="button"
+            className="water-size-pill"
+            onClick={cycleGlassSize}
+            title={`Glass size: ${glassMl} ml (click to change)`}
+          >
+            {glassMl} ml
+          </button>
+        </div>
+        <span className="water-bar-note">
+          {current >= goal ? 'Daily goal reached' : `${goal - current} more to reach your goal`}
+        </span>
       </div>
 
       <div className="water-controls">
