@@ -399,7 +399,6 @@ export function Home({
 
   async function completeStep(stepId: string) {
     if (busyId) return
-    tapFeedback()
     setBusyId(stepId)
     setError('')
     try {
@@ -413,7 +412,6 @@ export function Home({
 
   async function addOne(stepId: string) {
     if (busyId) return
-    tapFeedback()
     setBusyId(stepId)
     setError('')
     try {

@@ -889,15 +889,19 @@ export function HeroScene({
         {/* Rainy thunderstorm clouds & magnified live lightning */}
         {rainy && (
           <g className="hs-storm-clouds">
-            <g transform="translate(80 42)"><Cloud x={0} y={0} s={1.15} o={0.78} tint="#475a70" /></g>
-            <g transform="translate(270 30)"><Cloud x={0} y={0} s={1.28} o={0.84} tint="#3e5166" /></g>
-            <g transform="translate(490 36)"><Cloud x={0} y={0} s={1.22} o={0.82} tint="#45586e" /></g>
-            <g transform="translate(710 28)"><Cloud x={0} y={0} s={1.25} o={0.85} tint="#3c4f64" /></g>
-            <g transform="translate(880 44)"><Cloud x={0} y={0} s={1.1} o={0.78} tint="#485b72" /></g>
-            <g transform="translate(170 68)"><Cloud x={0} y={0} s={0.96} o={0.9} tint="#586d84" /></g>
-            <g transform="translate(410 64)"><Cloud x={0} y={0} s={1.04} o={0.92} tint="#50657c" /></g>
-            <g transform="translate(650 68)"><Cloud x={0} y={0} s={0.98} o={0.9} tint="#556a81" /></g>
-            <g transform="translate(830 70)"><Cloud x={0} y={0} s={0.92} o={0.88} tint="#4d6278" /></g>
+            <g transform="translate(40 -6)"><Cloud x={0} y={0} s={1.35} o={0.92} tint="#354659" /></g>
+            <g transform="translate(230 -10)"><Cloud x={0} y={0} s={1.45} o={0.94} tint="#2f4052" /></g>
+            <g transform="translate(460 -8)"><Cloud x={0} y={0} s={1.4} o={0.92} tint="#344558" /></g>
+            <g transform="translate(690 -10)"><Cloud x={0} y={0} s={1.42} o={0.94} tint="#2e3f50" /></g>
+            <g transform="translate(890 -4)"><Cloud x={0} y={0} s={1.3} o={0.9} tint="#37485b" /></g>
+            <g transform="translate(110 42)"><Cloud x={0} y={0} s={1.15} o={0.86} tint="#475a70" /></g>
+            <g transform="translate(310 34)"><Cloud x={0} y={0} s={1.25} o={0.88} tint="#3e5166" /></g>
+            <g transform="translate(540 38)"><Cloud x={0} y={0} s={1.2} o={0.88} tint="#45586e" /></g>
+            <g transform="translate(760 34)"><Cloud x={0} y={0} s={1.22} o={0.88} tint="#3c4f64" /></g>
+            <g transform="translate(180 74)"><Cloud x={0} y={0} s={0.98} o={0.92} tint="#586d84" /></g>
+            <g transform="translate(420 70)"><Cloud x={0} y={0} s={1.06} o={0.94} tint="#50657c" /></g>
+            <g transform="translate(660 72)"><Cloud x={0} y={0} s={1.0} o={0.92} tint="#556a81" /></g>
+            <g transform="translate(850 74)"><Cloud x={0} y={0} s={0.94} o={0.9} tint="#4d6278" /></g>
             <rect className="hs-thunder-glow" x="0" y="0" width="960" height="260" fill="#dff0ff" opacity="0" />
             <g className="hs-lightning">
               <path
@@ -1512,11 +1516,11 @@ export function HeroThemeFX({
         `fx-drop w${i % 2}`,
         {
           left: `${lane(i, total, 2)}%`,
-          top: `${29 + fxRand(i, 9) * 8}%`,
+          top: `${42 + fxRand(i, 9) * 5}%`,
           width: `${w}px`,
           height: `${h}px`,
           '--o': 0.42 + fxRand(i, 6) * 0.35,
-          '--fall': `${preview ? 180 : 320}px`,
+          '--fall': `${preview ? 140 : 250}px`,
           '--slant': `${-10 - fxRand(i, 5) * 18}px`,
           '--sway': `${8 + fxRand(i, 8) * 10}px`,
           animationDuration: `${8 + fxRand(i, 3) * 5}s`,

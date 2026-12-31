@@ -1089,7 +1089,7 @@ export function Shell({
         <button
           type="button"
           className="rail-add-btn"
-          onClick={() => setGoalModal(true)}
+          onClick={() => setResModal({ resolution: null })}
           aria-label="Add a resolution or area"
           title="Quick add"
         >
@@ -1229,7 +1229,7 @@ export function Shell({
               setResModal({ resolution: null, preset: { categoryId, template } })
             }
             onNewCategory={() => setCatModal('new')}
-            onPickResolution={() => setGoalModal(true)}
+            onPickResolution={() => setResModal({ resolution: null })}
             onCelebrateHabit={(habit) =>
               openCelebration({
                 kind: 'progress',
@@ -1317,13 +1317,13 @@ export function Shell({
           <GoalsPage
             data={data}
             actions={actions}
-            onNewResolution={() => setGoalModal(true)}
+            onNewResolution={() => setResModal({ resolution: null })}
             onEditResolution={(resolution) => setResModal({ resolution })}
           />
         )}
 
         {route === '/vision' && (
-          <VisionPage data={data} onNewResolution={() => setGoalModal(true)} />
+          <VisionPage data={data} onNewResolution={() => setResModal({ resolution: null })} />
         )}
 
         {route === '/library' && (

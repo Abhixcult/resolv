@@ -182,19 +182,6 @@ export function ResolutionModal({
             />
           </label>
         </div>
-        <div className="why-ideas">
-          <small className="hint">Need a line? Tap one to use it.</small>
-          {whyIdeas(theme, title).map((line) => (
-            <button
-              key={line}
-              type="button"
-              className={`chip-btn ${why === line ? 'active' : ''}`}
-              onClick={() => setWhy(line)}
-            >
-              {line}
-            </button>
-          ))}
-        </div>
 
         <div className="field">
           <span>Time period</span>

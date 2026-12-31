@@ -10222,3 +10222,20 @@ html[data-color-mode='dark'] .res-habit-chip.active {
   border-color: #d4845c;
   color: #ffd8c2;
 }
+
+
+/* Raindrops strictly start at cloud level (never translate upward above clouds) */
+@keyframes fx-rain-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(8deg); opacity: 0; }
+  10% { opacity: var(--o, 0.6); }
+  85% { opacity: var(--o, 0.6); }
+  100% { transform: translate3d(var(--slant, 20px), var(--fall, 260px), 0) rotate(8deg); opacity: 0; }
+}
+@keyframes fx-rain-fall-b {
+  0% { transform: translate3d(0, 0, 0) rotate(8deg); opacity: 0; }
+  9% { opacity: var(--o, 0.6); }
+  40% { transform: translate3d(calc(var(--slant, 20px) * 0.42), calc(var(--fall, 260px) * 0.4), 0) rotate(8deg); }
+  72% { transform: translate3d(calc(var(--slant, 20px) * 0.78), calc(var(--fall, 260px) * 0.72), 0) rotate(8deg); }
+  88% { opacity: var(--o, 0.6); }
+  100% { transform: translate3d(var(--slant, 20px), var(--fall, 260px), 0) rotate(8deg); opacity: 0; }
+}
