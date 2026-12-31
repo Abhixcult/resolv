@@ -8608,3 +8608,19 @@ html[data-color-mode='dark'] .bento-card.bento-breathe {
 .hs-cracker-burst {
   animation-duration: 5.5s;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 14: Disable hover speed-ups and keep all hero motion calm   */
+/* ------------------------------------------------------------------ */
+.hero:hover .hs-balloon { animation-duration: 16s; }
+.hero:hover .hs-cloud { animation-duration: 65s; }
+.hero:hover .hs-rays { animation-duration: 90s; }
+.hero:hover .hs-tree { animation-duration: 12s; }
+.hero:hover .hs-flower { animation-duration: 9s; }
+.hs-balloon { animation-duration: 16s; }
+.hs-cloud { animation-duration: 65s; }
+.hs-rays { animation-duration: 90s; }
+.fx-bat-wings { animation-duration: 3.2s; }
+.hs-cracker-burst { animation-duration: 6.5s; }
+.hs-diya-flame,
+.fx-diya-flame { animation-duration: 2.6s; }

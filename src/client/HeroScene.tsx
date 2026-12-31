@@ -1416,8 +1416,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 520}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (110 + fxRand(i, 3) * 90)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 220}deg`,
-          animationDuration: `${85 + fxRand(i, 5) * 45}s`,
-          animationDelay: `${-fxRand(i, 6) * 130}s`,
+          animationDuration: `${95 + fxRand(i, 5) * 50}s`,
+          animationDelay: `${-fxRand(i, 6) * 145}s`,
         } as CSSProperties,
         SNOW_FLAKE,
       )
@@ -1440,8 +1440,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 240 : 470}px`,
           '--slant': `${-6 - fxRand(i, 5) * 22}px`,
           '--sway': `${14 + fxRand(i, 8) * 18}px`,
-          animationDuration: `${16 + fxRand(i, 3) * 8}s`,
-          animationDelay: `${-fxRand(i, 4) * 24}s`,
+          animationDuration: `${18 + fxRand(i, 3) * 8}s`,
+          animationDelay: `${-fxRand(i, 4) * 26}s`,
         } as CSSProperties,
       )
     }
@@ -1462,8 +1462,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 500}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (90 + fxRand(i, 3) * 80)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${80 + fxRand(i, 5) * 40}s`,
-          animationDelay: `${-fxRand(i, 6) * 120}s`,
+          animationDuration: `${90 + fxRand(i, 5) * 42}s`,
+          animationDelay: `${-fxRand(i, 6) * 132}s`,
         } as CSSProperties,
         petalArt(colors[i % colors.length]!),
       )
@@ -1485,8 +1485,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 520}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (100 + fxRand(i, 3) * 90)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${78 + fxRand(i, 5) * 38}s`,
-          animationDelay: `${-fxRand(i, 6) * 116}s`,
+          animationDuration: `${88 + fxRand(i, 5) * 40}s`,
+          animationDelay: `${-fxRand(i, 6) * 128}s`,
         } as CSSProperties,
         leafArt(colors[i % colors.length]!),
       )
@@ -1510,8 +1510,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 500}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (100 + fxRand(i, 3) * 80)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${75 + fxRand(i, 5) * 35}s`,
-          animationDelay: `${-fxRand(i, 6) * 110}s`,
+          animationDuration: `${85 + fxRand(i, 5) * 38}s`,
+          animationDelay: `${-fxRand(i, 6) * 123}s`,
         } as CSSProperties,
         marigoldArt(colors[i % colors.length]!),
       )
@@ -1595,7 +1595,7 @@ export function HeroThemeFX({
           top: `${batTops[i % batTops.length]}%`,
           width: `${size}px`,
           height: `${size * 0.5}px`,
-          animationDuration: `${84 + fxRand(i, 33) * 32}s`,
+          animationDuration: `${90 + fxRand(i, 33) * 35}s`,
           animationDelay: `${-batTimes[i % batTimes.length]}s`,
         } as CSSProperties,
         batArt,
@@ -1612,8 +1612,8 @@ export function HeroThemeFX({
         '--fall': `${preview ? 260 : 500}px`,
         '--drift': `${(i % 2 === 0 ? 1 : -1) * (90 + fxRand(i, 43) * 80)}px`,
         '--spin': `${(fxRand(i, 44) - 0.5) * 380}deg`,
-        animationDuration: `${54 + fxRand(i, 45) * 26}s`,
-        animationDelay: `${-fxRand(i, 46) * 80}s`,
+        animationDuration: `${70 + fxRand(i, 45) * 30}s`,
+        animationDelay: `${-fxRand(i, 46) * 100}s`,
       } as CSSProperties, leafArt(leafColors[i % leafColors.length]!))
     }
   }
