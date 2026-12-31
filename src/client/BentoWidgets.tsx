@@ -778,7 +778,9 @@ export function HabitsCard({
   function saveHabitForm(e: React.FormEvent) {
     e.preventDefault()
     if (!newTitle.trim()) return
-    const target = Math.max(1, Number(newTarget) || 1)
+    const isSleep = /\bsleep\b/i.test(newTitle)
+    const rawTarget = Math.max(1, Number(newTarget) || (isSleep ? 8 : 1))
+    const target = isSleep ? Math.min(8, rawTarget) : rawTarget
     const area = uniqueCategories.find((c) => c.id === newCategoryId)
     const pillar = area ? pillarForTheme(area.theme) : newPillar
     const finalDays =
@@ -792,7 +794,7 @@ export function HabitsCard({
     const common = {
       title: newTitle.trim(),
       target,
-      unit: newUnit.trim(),
+      unit: isSleep ? (newUnit.trim() || 'hours') : newUnit.trim(),
       pillar,
       categoryId: newCategoryId || null,
       cadence: newCadence,
@@ -801,6 +803,7 @@ export function HabitsCard({
       onceDate: newCadence === 'once' ? newOnceDate || today : null,
       reminderTime: newTime || null,
       linkedResolutionId: newResId || null,
+      ...(isSleep ? { icon: 'sleep' as const } : {}),
     }
     if (editHabit) {
       onUpdateHabits(
@@ -809,9 +812,9 @@ export function HabitsCard({
     } else {
       const flowers: Habit['flower'][] = ['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower']
       const next: Habit = {
-        id: `hab-${Date.now()}`,
+        id: isSleep ? 'hab-sleep' : `hab-${Date.now()}`,
         title: common.title,
-        icon: pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness',
+        icon: isSleep ? 'sleep' : pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness',
         pillar,
         categoryId: common.categoryId,
         cadence: common.cadence,
@@ -1908,9 +1911,9 @@ export function SleepCard({
 }) {
   const arcRef = useRef<SVGSVGElement>(null)
   const dragging = useRef(false)
-  const hours = todayHours ?? sleepLogs[today] ?? 8
-  const clamped = Math.max(0, Math.min(12, hours))
-  const angle = Math.PI - (clamped / 12) * Math.PI // PI (left) to 0 (right)
+  const hours = todayHours ?? sleepLogs[today] ?? 0
+  const clamped = Math.max(0, Math.min(8, hours))
+  const angle = Math.PI - (clamped / 8) * Math.PI // PI (left, 0h) to 0 (right, 8h max)
   const cx = 120
   const cy = 112
   const r = 82
@@ -1925,7 +1928,7 @@ export function SleepCard({
     const y = ((clientY - rect.top) / rect.height) * 140
     const rad = Math.atan2(cy - y, x - cx)
     const bounded = Math.max(0, Math.min(Math.PI, rad < 0 ? (x < cx ? Math.PI : 0) : rad))
-    const nextHours = Math.round(((Math.PI - bounded) / Math.PI) * 12 * 2) / 2
+    const nextHours = Math.round(((Math.PI - bounded) / Math.PI) * 8 * 2) / 2
     onSetSleep(nextHours)
   }
 
@@ -2000,7 +2003,7 @@ export function SleepCard({
         {days.map((item) => (
           <div key={item.d} className={`sleep-day ${item.isToday ? 'today' : ''}`}>
             <div className="sleep-pill">
-              <i style={{ height: `${Math.min(100, (item.h / 10) * 100)}%` }} />
+              <i style={{ height: `${Math.min(100, (item.h / 8) * 100)}%` }} />
             </div>
             <small>{item.label}</small>
           </div>

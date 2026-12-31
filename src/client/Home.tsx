@@ -263,8 +263,12 @@ export function Home({
   const heroThemeMeta = HERO_THEME_META.find((item) => item.id === heroTheme)
   const today = dateISO(now)
   const workspace = data.workspace
-  const sleepHabit = workspace.habits.find((h) => h.icon === 'sleep' || h.id === 'hab-sleep')
-  const sleepTodayHours = sleepHabit ? (sleepHabit.logs[today] ?? sleepHabit.target) : (workspace.sleepLogs[today] ?? 8)
+  const sleepHabit = workspace.habits.find(
+    (h) => h.icon === 'sleep' || h.id === 'hab-sleep' || /\bsleep\b/i.test(h.title),
+  )
+  const sleepTodayHours = sleepHabit
+    ? Math.min(8, sleepHabit.logs[today] ?? 0)
+    : Math.min(8, workspace.sleepLogs[today] ?? 0)
   const bloomTotal = workspace.habits.length
   const bloomCount = workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
   const todayXp = xpEarnedOnDay(workspace, today)
@@ -711,7 +715,15 @@ export function Home({
             steps={data.steps}
             today={today}
             appTheme={data.prefs.appTheme}
-            onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
+            onUpdateHabits={(habits) => {
+              const sHabit = habits.find(
+                (h) => h.icon === 'sleep' || h.id === 'hab-sleep' || /\bsleep\b/i.test(h.title),
+              )
+              const nextSleepLogs = sHabit
+                ? { ...workspace.sleepLogs, [today]: Math.min(8, sHabit.logs[today] ?? 0) }
+                : workspace.sleepLogs
+              void actions.saveWorkspace({ ...workspace, habits, sleepLogs: nextSleepLogs })
+            }}
             onSyncResolutionStep={(stepId, delta) => void actions.logStep(stepId, delta)}
             onHabitComplete={(habit) => onCelebrateHabit?.(habit)}
           />
@@ -728,15 +740,43 @@ export function Home({
             today={today}
             todayHours={sleepTodayHours}
             onSetSleep={(hours) => {
-              const habits = workspace.habits.map((h) =>
-                h.icon === 'sleep' || h.id === 'hab-sleep'
-                  ? { ...h, logs: { ...h.logs, [today]: hours } }
-                  : h,
+              const clamped = Math.max(0, Math.min(8, hours))
+              const hasSleep = workspace.habits.some(
+                (h) => h.icon === 'sleep' || h.id === 'hab-sleep' || /\bsleep\b/i.test(h.title),
               )
+              const habits = hasSleep
+                ? workspace.habits.map((h) =>
+                    h.icon === 'sleep' || h.id === 'hab-sleep' || /\bsleep\b/i.test(h.title)
+                      ? {
+                          ...h,
+                          icon: 'sleep' as const,
+                          target: Math.min(8, Math.max(1, h.target)),
+                          logs: { ...h.logs, [today]: clamped },
+                        }
+                      : h,
+                  )
+                : [
+                    ...workspace.habits,
+                    {
+                      id: 'hab-sleep',
+                      title: 'Sleep peacefully',
+                      icon: 'sleep' as const,
+                      pillar: 'body' as const,
+                      cadence: 'daily' as const,
+                      target: 8,
+                      unit: 'hours',
+                      color: 'lavender' as const,
+                      xp: 10,
+                      flower: 'lavender' as const,
+                      logs: { [today]: clamped },
+                      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+                      createdAt: Date.now(),
+                    },
+                  ]
               void actions.saveWorkspace({
                 ...workspace,
                 habits,
-                sleepLogs: { ...workspace.sleepLogs, [today]: hours },
+                sleepLogs: { ...workspace.sleepLogs, [today]: clamped },
               })
             }}
           />

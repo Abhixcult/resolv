@@ -114,7 +114,7 @@ export function createStarterWorkspace(today = dateISO()): WorkspaceData {
     },
     {
       id: 'hab-sleep',
-      title: 'Sleep',
+      title: 'Sleep peacefully',
       icon: 'sleep',
       pillar: 'body',
       cadence: 'daily',
