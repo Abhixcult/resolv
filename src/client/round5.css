@@ -7107,6 +7107,7 @@ html[data-color-mode='dark'] .cheer-card {
   color: var(--ink);
 }
 html[data-color-mode='dark'] .cheer-congrats { color: var(--tone-deep, #f7ddc6); }
+html[data-color-mode='dark'] .cheer-eyebrow { color: color-mix(in srgb, var(--tone, #b4532a) 55%, #fff); }
 html[data-color-mode='dark'] .cheer-sub { color: #d0d7e6; }
 
 @media (prefers-reduced-motion: reduce) {
