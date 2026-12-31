@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, HeroTheme, Prefs, Theme, User } from '../shared/types'
 import { APP_THEME_META, BANNER_TEMPLATES, HERO_THEME_META, THEME_META, phaseFor } from './game'
 import { HeroScene, HeroThemeFX } from './HeroScene'
@@ -226,6 +227,15 @@ export function Settings({
   )
 
   const [shareNote, setShareNote] = useState('')
+
+  useEffect(() => {
+    if (!previewHero) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [previewHero])
   const WEB_URL = 'https://abhixcult.github.io/resolv/'
   const APK_URL = 'https://github.com/Abhixcult/resolv/releases/tag/latest'
 
@@ -553,65 +563,67 @@ export function Settings({
             </div>
           </section>
 
-          {previewHero && (
-            <div
-              className="hero-preview-pop"
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Preview ${previewHero.label} hero banner`}
-              onClick={() => setHeroPreview(null)}
-            >
-              <div className="hero-preview-card" onClick={(event) => event.stopPropagation()}>
-                <div className="hero-preview-head">
-                  <div>
-                    <strong>{previewHero.icon} {previewHero.label}</strong>
-                    <small>Live preview on your Today hero banner</small>
+          {previewHero &&
+            createPortal(
+              <div
+                className="hero-preview-pop"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Preview ${previewHero.label} hero banner`}
+                onClick={() => setHeroPreview(null)}
+              >
+                <div className="hero-preview-card" onClick={(event) => event.stopPropagation()}>
+                  <div className="hero-preview-head">
+                    <div>
+                      <strong>{previewHero.icon} {previewHero.label}</strong>
+                      <small>Live preview on your Today hero banner</small>
+                    </div>
+                    <button
+                      type="button"
+                      className="hero-preview-close"
+                      aria-label="Close preview"
+                      onClick={() => setHeroPreview(null)}
+                    >
+                      ✕
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="hero-preview-close"
-                    aria-label="Close preview"
-                    onClick={() => setHeroPreview(null)}
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div
-                  className="hero-preview-stage"
-                  data-hero-theme={previewHero.id}
-                  style={{
-                    background: `linear-gradient(135deg, ${previewHero.swatch[0]}, ${previewHero.swatch[1]} 55%, ${previewHero.swatch[2]})`,
-                  }}
-                >
-                  <HeroThemeFX theme={seasonTheme(previewHero.id)} />
-                  <div className="hero-preview-scene">
-                    <HeroScene
-                      phase={phaseFor(new Date().getHours())}
-                      bloomCount={sceneBloomCount}
-                      bloomTotal={sceneBloomTotal}
-                      theme={seasonTheme(previewHero.id)}
-                    />
-                  </div>
-                </div>
-                <p className="hero-preview-hint">{previewHero.hint}</p>
-                <div className="hero-preview-actions">
-                  <button type="button" className="ghost" onClick={() => setHeroPreview(null)}>
-                    Skip · try another
-                  </button>
-                  <button
-                    type="button"
-                    className="primary"
-                    disabled={saving}
-                    onClick={() => {
-                      void save({ heroTheme: previewHero.id }).then(() => setHeroPreview(null))
+                  <div
+                    className="hero-preview-stage"
+                    data-hero-theme={previewHero.id}
+                    style={{
+                      background: `linear-gradient(135deg, ${previewHero.swatch[0]}, ${previewHero.swatch[1]} 55%, ${previewHero.swatch[2]})`,
                     }}
                   >
-                    Use this theme
-                  </button>
+                    <HeroThemeFX theme={seasonTheme(previewHero.id)} />
+                    <div className="hero-preview-scene">
+                      <HeroScene
+                        phase={phaseFor(new Date().getHours())}
+                        bloomCount={sceneBloomCount}
+                        bloomTotal={sceneBloomTotal}
+                        theme={seasonTheme(previewHero.id)}
+                      />
+                    </div>
+                  </div>
+                  <p className="hero-preview-hint">{previewHero.hint}</p>
+                  <div className="hero-preview-actions">
+                    <button type="button" className="ghost" onClick={() => setHeroPreview(null)}>
+                      Skip · try another
+                    </button>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={saving}
+                      onClick={() => {
+                        void save({ heroTheme: previewHero.id }).then(() => setHeroPreview(null))
+                      }}
+                    >
+                      Use this theme
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </div>,
+              document.body,
+            )}
 
           <section className="card settings-card theme-preview-card">
             <div className="setting-row column">

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import type { Theme } from '../shared/types'
 import { THEME_META, type Badge } from './game'
 import { BadgeArt, CheerEmblem, Confetti, Medal } from './illustrations'
@@ -52,9 +53,9 @@ export function CelebrationOverlay({
     )
   }, [sound, data.key])
 
-  // Stay visible for 1.5 seconds, then auto-dismiss cleanly without flickering.
+  // Stay visible for 2 seconds, then auto-dismiss cleanly without flickering.
   useEffect(() => {
-    const timer = window.setTimeout(() => closeRef.current(), 1500)
+    const timer = window.setTimeout(() => closeRef.current(), 2000)
     return () => window.clearTimeout(timer)
   }, [data.key])
 
@@ -76,7 +77,7 @@ export function CelebrationOverlay({
   const colors = [meta.accent, meta.deep, meta.soft, ...CONFETTI_EXTRA]
   const count = data.kind === 'resolution' ? 130 : data.kind === 'progress' ? 34 : 70
 
-  return (
+  return createPortal(
     <div
       className="cheer"
       role="dialog"
@@ -117,6 +118,7 @@ export function CelebrationOverlay({
           Continue
         </button>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }

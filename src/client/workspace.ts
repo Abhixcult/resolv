@@ -368,6 +368,7 @@ export function habitOccurrence(habit: Habit): 'once' | 'daily' | 'weekly' {
 }
 
 export function isHabitScheduledOn(habit: Habit, dateStr: string): boolean {
+  if (habit.excludedDates?.includes(dateStr)) return false
   const occ = habitOccurrence(habit)
   const dow = new Date(`${dateStr}T12:00:00`).getDay()
   if (occ === 'once') {

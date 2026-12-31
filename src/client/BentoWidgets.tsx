@@ -466,6 +466,15 @@ export function HabitsCard({
   const [newTone, setNewTone] = useState<AlarmTone>('chime')
   const [newResId, setNewResId] = useState('')
   const [stepsModalHabit, setStepsModalHabit] = useState<Habit | null>(null)
+  const [deleteConfirmHabit, setDeleteConfirmHabit] = useState<Habit | null>(null)
+
+  function requestDeleteHabit(habit: Habit) {
+    if (habit.cadence === 'once') {
+      onUpdateHabits(habits.filter((h) => h.id !== habit.id))
+      return
+    }
+    setDeleteConfirmHabit(habit)
+  }
   const [customSteps, setCustomSteps] = useState('')
   const [autoStepsOn, setAutoStepsOn] = useState(() => {
     if (isAutoStepsActive()) return true
@@ -897,19 +906,20 @@ export function HabitsCard({
         </div>
       </div>
 
-      {showAdd && (
-        <div
-          className="modal-backdrop"
-          onClick={() => {
-            setShowAdd(false)
-            setEditHabit(null)
-          }}
-        >
-          <form
-            className="modal habit-modal"
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={saveHabitForm}
+      {showAdd &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={() => {
+              setShowAdd(false)
+              setEditHabit(null)
+            }}
           >
+            <form
+              className="modal habit-modal"
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={saveHabitForm}
+            >
             <div className="modal-head">
               <h2>{editHabit ? `Edit · ${editHabit.title}` : 'Create habit'}</h2>
               <button
@@ -1153,9 +1163,10 @@ export function HabitsCard({
                   type="button"
                   className="ghost danger-text"
                   onClick={() => {
-                    onUpdateHabits(habits.filter((h) => h.id !== editHabit.id))
+                    const target = editHabit
                     setShowAdd(false)
                     setEditHabit(null)
+                    requestDeleteHabit(target)
                   }}
                 >
                   Delete habit
@@ -1176,12 +1187,14 @@ export function HabitsCard({
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
 
       <div className="hab-grid">
         {habits
           .filter((habit) => {
+            if (habit.excludedDates?.includes(today)) return false
             const isLinked = resolutions.some(
               (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
             )
@@ -1393,9 +1406,10 @@ export function HabitsCard({
           )
         })()}
 
-      {stepsModalHabit && (
-        <div className="modal-backdrop" onClick={() => { flushPendingSteps(); setStepsModalHabit(null) }}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+      {stepsModalHabit &&
+        createPortal(
+          <div className="modal-backdrop" onClick={() => { flushPendingSteps(); setStepsModalHabit(null) }}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>Log steps · {stepsModalHabit.title}</h2>
               <button type="button" className="modal-close-btn" onClick={() => { flushPendingSteps(); setStepsModalHabit(null) }} aria-label="Close">
@@ -1451,7 +1465,8 @@ export function HabitsCard({
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {menuId && (() => {
@@ -1470,6 +1485,7 @@ export function HabitsCard({
             className="hab-menu hab-menu-portal"
             role="menu"
             style={{ left, top, width: menuWidth }}
+            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -1533,8 +1549,8 @@ export function HabitsCard({
               role="menuitem"
               className="danger-text"
               onClick={() => {
-                onUpdateHabits(habits.filter((h) => h.id !== habit.id))
                 setMenuId(null)
+                requestDeleteHabit(habit)
               }}
             >
               🗑 Delete habit
@@ -1543,6 +1559,54 @@ export function HabitsCard({
           document.body,
         )
       })()}
+
+      {deleteConfirmHabit &&
+        createPortal(
+          <div className="modal-backdrop" onClick={() => setDeleteConfirmHabit(null)}>
+            <div className="modal delete-recur-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-head">
+                <h2>Delete recurring habit?</h2>
+                <button type="button" className="modal-close-btn" onClick={() => setDeleteConfirmHabit(null)} aria-label="Close">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <p className="muted">
+                <strong>{deleteConfirmHabit.title}</strong> repeats {deleteConfirmHabit.cadence === 'weekly' ? 'weekly' : 'daily'}. Remove only today&apos;s occurrence or delete all recurring occurrences?
+              </p>
+              <div className="delete-recur-actions">
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    onUpdateHabits(
+                      habits.map((h) =>
+                        h.id === deleteConfirmHabit.id
+                          ? { ...h, excludedDates: [...(h.excludedDates ?? []), today] }
+                          : h,
+                      ),
+                    )
+                    setDeleteConfirmHabit(null)
+                  }}
+                >
+                  Delete only today
+                </button>
+                <button
+                  type="button"
+                  className="primary danger-btn"
+                  onClick={() => {
+                    onUpdateHabits(habits.filter((h) => h.id !== deleteConfirmHabit.id))
+                    setDeleteConfirmHabit(null)
+                  }}
+                >
+                  Delete all recurring
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   )
 }

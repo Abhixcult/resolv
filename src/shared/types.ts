@@ -131,6 +131,7 @@ export type Habit = {
   logs: Record<string, number>
   timerSeconds?: Record<string, number>
   daysOfWeek?: number[] // 0=Sun..6=Sat; empty/undefined = every day
+  excludedDates?: string[] // ISO dates skipped when deleting a single recurring occurrence
   reminderTime?: string | null
   alarmTone?: AlarmTone
   linkedResolutionId?: string | null
