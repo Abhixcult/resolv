@@ -1,3 +1,5 @@
+import type { CSSProperties, ReactNode } from 'react'
+import type { HeroTheme } from '../shared/types'
 import type { Phase } from './game'
 
 function Cloud({ x, y, s = 1, o = 0.92, tint = '#ffffff' }: { x: number; y: number; s?: number; o?: number; tint?: string }) {
@@ -92,6 +94,18 @@ function Bird({ x, y, s = 1, color, dur = 30, path, wingDur = 2.8 }: { x: number
     </g>
   )
 }
+
+// Scattered meadow spots for habit saplings and blooms (x, y in the 960x400 scene).
+const MEADOW_SLOTS: Array<[number, number]> = [
+  [186, 372], [236, 384], [268, 366], [376, 370],
+  [446, 382], [704, 376], [744, 364], [782, 384],
+  [818, 368], [850, 380], [410, 366], [712, 386],
+  [240, 368], [838, 366],
+]
+const MEADOW_JITTER: Array<{ x: number; y: number }> = [
+  { x: 0, y: 0 }, { x: -6, y: 2 }, { x: 8, y: -2 }, { x: 4, y: 3 },
+  { x: -8, y: -1 }, { x: 9, y: 1 }, { x: -4, y: -3 }, { x: 6, y: 2 },
+]
 
 type Pose = 'chat' | 'listen' | 'wave' | 'hop'
 
@@ -782,17 +796,17 @@ export function HeroScene({
         <Stall x={70} y={372} a="#ee7458" b="#fff3d6" open={morning || afternoon || phase === 'dusk'} dusk={phase === 'dusk'} />
         <Stall x={300} y={374} a="#3f7d5a" b="#fff3d6" open={morning || afternoon || phase === 'dusk'} dusk={phase === 'dusk'} />
 
-        {/* flower beds, kept away from the kids' play area */}
-        <Flower x={30} y={394} color="#f58aa4" s={1.05} delay={-0.2} />
-        <Flower x={152} y={396} color="#ffd45e" s={0.95} delay={-1.6} />
-        <Flower x={168} y={392} color="#fffdf8" s={0.9} delay={-0.9} />
-        <Flower x={388} y={395} color="#ffd45e" s={0.95} delay={-1.2} />
-        <Flower x={394} y={396} color="#b79cf2" s={1} delay={-2.1} />
-        <Flower x={418} y={392} color="#f58aa4" s={1.1} delay={-0.5} />
-        <Flower x={440} y={395} color="#fffdf8" s={0.9} delay={-0.3} />
-        <Flower x={860} y={395} color="#ee6a5a" s={0.95} delay={-1.5} />
-        <Flower x={868} y={394} color="#b79cf2" s={1.05} delay={-1.9} />
-        <Flower x={892} y={397} color="#f58aa4" s={0.9} delay={-0.8} />
+        {/* flower beds, kept away from the kids' play area and the scene edges */}
+        <Flower x={52} y={388} color="#f58aa4" s={1.05} delay={-0.2} />
+        <Flower x={152} y={389} color="#ffd45e" s={0.95} delay={-1.6} />
+        <Flower x={170} y={384} color="#fffdf8" s={0.9} delay={-0.9} />
+        <Flower x={388} y={387} color="#ffd45e" s={0.95} delay={-1.2} />
+        <Flower x={394} y={389} color="#b79cf2" s={1} delay={-2.1} />
+        <Flower x={420} y={384} color="#f58aa4" s={1.1} delay={-0.5} />
+        <Flower x={442} y={387} color="#fffdf8" s={0.9} delay={-0.3} />
+        <Flower x={856} y={387} color="#ee6a5a" s={0.95} delay={-1.5} />
+        <Flower x={870} y={385} color="#b79cf2" s={1.05} delay={-1.9} />
+        <Flower x={892} y={389} color="#f58aa4" s={0.9} delay={-0.8} />
 
         {/* kids only play outside during morning, afternoon and dusk; kicks are synced to the 4.4s ball pass */}
         {(morning || afternoon || phase === 'dusk') && (
@@ -848,20 +862,33 @@ export function HeroScene({
         {/* butterfly only visits flower beds during daytime hours */}
         {!night && <Butterfly color="#f2a0b8" dur={36} />}
 
-        {/* Living meadow blooms: each daily habit starts as a sprout and blooms when completed */}
+        {/* Living meadow blooms: each habit starts as a sapling and blooms when completed.
+            They sit in scattered spots (never a straight row) and sway in the breeze. */}
         {bloomTotal > 0 && (
           <g className="hs-meadow-blooms">
             {Array.from({ length: Math.min(bloomTotal, 14) }).map((_, i) => {
-              const x = 195 + i * 42
-              const y = 396 + ((i % 3) - 1) * 3
+              const slot = MEADOW_SLOTS[i % MEADOW_SLOTS.length]!
+              const jitterX = MEADOW_JITTER[i % MEADOW_JITTER.length]!.x
+              const jitterY = MEADOW_JITTER[i % MEADOW_JITTER.length]!.y
+              const x = Math.max(70, Math.min(900, slot[0] + jitterX))
+              const y = Math.max(358, Math.min(388, slot[1] + jitterY))
               const colors = ['#f58aa4', '#9e85d8', '#ffd45e', '#e86f58', '#6fb768', '#e58ac4']
               const bloomed = i < bloomCount
+              const scale = 0.86 + ((i * 5) % 3) * 0.1
               if (!bloomed) {
                 return (
                   <g key={`sprout-${i}`} transform={`translate(${x} ${y})`}>
-                    <path d="M0 0 C -1 -5 1 -9 0 -13" fill="none" stroke="#4d8a45" strokeWidth="2.1" strokeLinecap="round" />
-                    <ellipse cx="-4" cy="-6" rx="4.2" ry="2" fill="#69ad5c" transform="rotate(-30 -4 -6)" />
-                    <ellipse cx="4" cy="-9" rx="3.8" ry="1.8" fill="#7bbc69" transform="rotate(28 4 -9)" />
+                    <g
+                      className="hs-sapling"
+                      style={{ animationDelay: `${-((i * 1.7) % 6)}s`, animationDuration: `${5.5 + (i % 4) * 1.3}s` }}
+                    >
+                      <g transform={`scale(${scale})`}>
+                        <path d="M0 0 C -1.2 -6 1.2 -11 0 -16" fill="none" stroke="#4d8a45" strokeWidth="2.1" strokeLinecap="round" />
+                        <ellipse cx="-4.4" cy="-6.5" rx="4.4" ry="2" fill="#69ad5c" transform="rotate(-32 -4.4 -6.5)" />
+                        <ellipse cx="4.2" cy="-10" rx="4" ry="1.8" fill="#7bbc69" transform="rotate(30 4.2 -10)" />
+                        <ellipse cx="-3.2" cy="-13.5" rx="3.2" ry="1.5" fill="#8fd183" transform="rotate(-40 -3.2 -13.5)" />
+                      </g>
+                    </g>
                   </g>
                 )
               }
@@ -871,8 +898,8 @@ export function HeroScene({
                   x={x}
                   y={y}
                   color={colors[i % colors.length]!}
-                  s={0.95 + (i % 2) * 0.12}
-                  delay={-i * 0.35}
+                  s={scale}
+                  delay={-((i * 0.7) % 4)}
                 />
               )
             })}
@@ -889,5 +916,311 @@ export function HeroScene({
         )}
       </g>
     </svg>
+  )
+}
+
+/* Season and festival particles for the hero banner. Shapes are drawn, not dots,
+   and every particle drifts, sways and turns the way snow, rain, leaves and sparks do. */
+const fxRand = (i: number, k: number) => {
+  const v = Math.sin((i + 1) * (k * 12.9898 + 4.1414) + k * 3.7) * 43758.5453
+  return v - Math.floor(v)
+}
+
+const SNOW_FLAKE = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7" />
+      <path d="M9.4 4.2 12 6.8l2.6-2.6M9.4 19.8 12 17.2l2.6 2.6M4.6 9.6l3.5.5-.9-3.4M19.4 14.4l-3.5-.5.9 3.4M4.6 14.4l3.5-.5-.9 3.4M19.4 9.6l-3.5.5.9-3.4" />
+    </g>
+  </svg>
+)
+
+const petalArt = (color: string) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 2c7 4 10 9 7 14-2.4 3.8-8 4.6-11 1.6C5 14.6 6 7.6 12 2Z" fill={color} />
+    <path d="M12 5c0 5-1.4 9-4 13" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
+)
+
+const leafArt = (color: string) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 18C3 9 9 4 21 3c0 11-5 17-14 17-1.4 0-2.7-.7-4-2Z" fill={color} />
+    <path d="M5 18C9 13 13 9 19 5" fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+)
+
+const marigoldArt = (color: string) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+      <ellipse key={deg} cx="12" cy="6.4" rx="3.4" ry="5.4" fill={color} opacity="0.92" transform={`rotate(${deg} 12 12)`} />
+    ))}
+    <circle cx="12" cy="12" r="3.2" fill="#ffd45e" />
+  </svg>
+)
+
+const diyaArt = (
+  <svg viewBox="0 0 40 40" aria-hidden="true">
+    <ellipse cx="20" cy="36" rx="15" ry="3" fill="rgba(255,170,70,.28)" />
+    <path d="M6 26c4 6 24 6 28 0-2 6-6 9-14 9S8 32 6 26Z" fill="#a34c26" />
+    <path d="M6 26c4-2 24-2 28 0-4 3-24 3-28 0Z" fill="#e08a3f" />
+    <g className="fx-diya-flame">
+      <path d="M20 9c3 4 5 7 5 11a5 5 0 0 1-10 0c0-4 2-7 5-11Z" fill="#ffd45e" />
+      <path d="M20 15c1.4 2 2.4 3.4 2.4 5.4a2.4 2.4 0 0 1-4.8 0c0-2 1-3.4 2.4-5.4Z" fill="#fff6cc" />
+    </g>
+  </svg>
+)
+
+const batArt = (
+  <svg viewBox="0 0 44 22" aria-hidden="true">
+    <g className="fx-bat-wings">
+      <path
+        d="M22 8c-3-5-8-6-13-5 2.4 1.6 3 3.6 2.4 6-3.4-2.2-7.4-2.2-11-1 3.4 1.8 4.6 4.4 4.6 8 3.4-2.4 7-2.4 9.6-1.2 2 1 4.2 2.8 7.4 5 3.2-2.2 5.4-4 7.4-5 2.6-1.2 6.2-1.2 9.6 1.2 0-3.6 1.2-6.2 4.6-8-3.6-1.2-7.6-1.2-11 1-.6-2.4 0-4.4 2.4-6-5-1-10 0-13 5Z"
+        fill="currentColor"
+      />
+    </g>
+  </svg>
+)
+
+export function HeroThemeFX({
+  theme,
+  preview = false,
+}: {
+  theme: HeroTheme
+  preview?: boolean
+}) {
+  if (theme === 'auto') return null
+  const items: ReactNode[] = []
+  const push = (key: string, className: string, style: CSSProperties, content?: ReactNode) => {
+    items.push(
+      <span key={key} className={className} style={style}>
+        {content}
+      </span>,
+    )
+  }
+  const count = (base: number) => (preview ? Math.max(6, Math.round(base * 0.55)) : base)
+
+  if (theme === 'winter' || theme === 'christmas') {
+    for (let i = 0; i < count(26); i += 1) {
+      const size = 7 + fxRand(i, 1) * 12
+      push(
+        `snow-${i}`,
+        'fx-snow',
+        {
+          left: `${3 + fxRand(i, 2) * 94}%`,
+          width: `${size}px`,
+          height: `${size}px`,
+          '--o': 0.55 + fxRand(i, 7) * 0.4,
+          '--fall': `${preview ? 200 : 430}px`,
+          '--drift': `${(fxRand(i, 3) - 0.5) * 80}px`,
+          '--spin': `${(fxRand(i, 4) - 0.5) * 260}deg`,
+          animationDuration: `${8 + fxRand(i, 5) * 7}s`,
+          animationDelay: `${-fxRand(i, 6) * 14}s`,
+        } as CSSProperties,
+        SNOW_FLAKE,
+      )
+    }
+  }
+
+  if (theme === 'rain') {
+    for (let i = 0; i < count(36); i += 1) {
+      const len = 14 + fxRand(i, 1) * 20
+      const thick = i % 4 === 0 ? 2.2 : 1.4
+      push(
+        `drop-${i}`,
+        'fx-drop',
+        {
+          left: `${-4 + fxRand(i, 2) * 108}%`,
+          width: `${thick}px`,
+          height: `${len}px`,
+          '--o': 0.3 + fxRand(i, 6) * 0.45,
+          '--fall': `${preview ? 230 : 450}px`,
+          '--slant': `${(fxRand(i, 5) - 0.35) * 60}px`,
+          animationDuration: `${0.7 + fxRand(i, 3) * 0.7}s`,
+          animationDelay: `${-fxRand(i, 4) * 1.6}s`,
+        } as CSSProperties,
+      )
+    }
+  }
+
+  if (theme === 'spring') {
+    const colors = ['#ffc7dd', '#ffd9e6', '#f9a8c8', '#fff0f5', '#f7b7d2']
+    for (let i = 0; i < count(24); i += 1) {
+      const size = 9 + fxRand(i, 1) * 11
+      push(
+        `petal-${i}`,
+        'fx-leaf',
+        {
+          left: `${-2 + fxRand(i, 2) * 104}%`,
+          width: `${size}px`,
+          height: `${size}px`,
+          '--fall': `${preview ? 230 : 450}px`,
+          '--drift': `${(fxRand(i, 3) - 0.5) * 170}px`,
+          '--spin': `${300 + fxRand(i, 4) * 420}deg`,
+          animationDuration: `${10 + fxRand(i, 5) * 8}s`,
+          animationDelay: `${-fxRand(i, 6) * 18}s`,
+        } as CSSProperties,
+        petalArt(colors[i % colors.length]!),
+      )
+    }
+  }
+
+  if (theme === 'autumn') {
+    const colors = ['#c9602b', '#e08a3c', '#b5432a', '#d9a441', '#9c4a22']
+    for (let i = 0; i < count(20); i += 1) {
+      const size = 13 + fxRand(i, 1) * 12
+      push(
+        `leaf-${i}`,
+        'fx-leaf',
+        {
+          left: `${-2 + fxRand(i, 2) * 104}%`,
+          width: `${size}px`,
+          height: `${size}px`,
+          '--fall': `${preview ? 230 : 460}px`,
+          '--drift': `${(fxRand(i, 3) - 0.5) * 190}px`,
+          '--spin': `${260 + fxRand(i, 4) * 420}deg`,
+          animationDuration: `${8 + fxRand(i, 5) * 7}s`,
+          animationDelay: `${-fxRand(i, 6) * 16}s`,
+        } as CSSProperties,
+        leafArt(colors[i % colors.length]!),
+      )
+    }
+  }
+
+  if (theme === 'summer') {
+    for (let i = 0; i < count(18); i += 1) {
+      const size = 4 + fxRand(i, 1) * 5
+      push(
+        `mote-${i}`,
+        'fx-mote',
+        {
+          left: `${4 + fxRand(i, 2) * 92}%`,
+          bottom: `${-6 + fxRand(i, 3) * 34}%`,
+          width: `${size}px`,
+          height: `${size}px`,
+          '--drift': `${(fxRand(i, 4) - 0.5) * 90}px`,
+          animationDuration: `${9 + fxRand(i, 5) * 8}s`,
+          animationDelay: `${-fxRand(i, 6) * 14}s`,
+        } as CSSProperties,
+      )
+    }
+  }
+
+  if (theme === 'dussehra') {
+    const colors = ['#ffb02e', '#ff8a1f', '#ffd45e', '#f5a623']
+    for (let i = 0; i < count(16); i += 1) {
+      const size = 12 + fxRand(i, 1) * 10
+      push(
+        `marigold-${i}`,
+        'fx-leaf',
+        {
+          left: `${-2 + fxRand(i, 2) * 104}%`,
+          width: `${size}px`,
+          height: `${size}px`,
+          '--fall': `${preview ? 230 : 450}px`,
+          '--drift': `${(fxRand(i, 3) - 0.5) * 160}px`,
+          '--spin': `${300 + fxRand(i, 4) * 420}deg`,
+          animationDuration: `${9 + fxRand(i, 5) * 8}s`,
+          animationDelay: `${-fxRand(i, 6) * 16}s`,
+        } as CSSProperties,
+        marigoldArt(colors[i % colors.length]!),
+      )
+    }
+    for (let i = 0; i < count(8); i += 1) {
+      push(`dussehra-spark-${i}`, 'fx-spark', {
+        left: `${6 + fxRand(i, 11) * 88}%`,
+        bottom: `${4 + fxRand(i, 12) * 30}%`,
+        width: `${4 + fxRand(i, 13) * 4}px`,
+        height: `${4 + fxRand(i, 13) * 4}px`,
+        '--drift': `${(fxRand(i, 14) - 0.5) * 50}px`,
+        animationDuration: `${5 + fxRand(i, 15) * 5}s`,
+        animationDelay: `${-fxRand(i, 16) * 8}s`,
+      } as CSSProperties)
+    }
+  }
+
+  if (theme === 'diwali') {
+    const lampSpots: Array<[number, number, number]> = [
+      [7, 6, 40], [26, 3, 32], [49, 5, 36], [70, 4, 34], [89, 7, 42],
+    ]
+    lampSpots.slice(0, preview ? 3 : 5).forEach(([left, bottom, size], i) => {
+      push(
+        `diya-${i}`,
+        'fx-diya',
+        {
+          left: `${left}%`,
+          bottom: `${bottom}%`,
+          width: `${size}px`,
+          height: `${size}px`,
+          animationDelay: `${-i * 0.7}s`,
+        } as CSSProperties,
+        diyaArt,
+      )
+    })
+    const sparkColors = ['#ffd45e', '#ffb347', '#ff8fb8', '#ffe9a8', '#ff9a3c']
+    for (let i = 0; i < count(20); i += 1) {
+      const size = 4 + fxRand(i, 1) * 5
+      push(`diwali-spark-${i}`, 'fx-spark', {
+        left: `${4 + fxRand(i, 2) * 92}%`,
+        bottom: `${8 + fxRand(i, 3) * 60}%`,
+        width: `${size}px`,
+        height: `${size}px`,
+        background: sparkColors[i % sparkColors.length],
+        '--drift': `${(fxRand(i, 4) - 0.5) * 60}px`,
+        animationDuration: `${4.5 + fxRand(i, 5) * 5}s`,
+        animationDelay: `${-fxRand(i, 6) * 8}s`,
+      } as CSSProperties)
+    }
+  }
+
+  if (theme === 'christmas') {
+    for (let i = 0; i < count(10); i += 1) {
+      const size = 5 + fxRand(i, 21) * 6
+      push(`xmas-spark-${i}`, 'fx-spark', {
+        left: `${5 + fxRand(i, 22) * 90}%`,
+        bottom: `${10 + fxRand(i, 23) * 60}%`,
+        width: `${size}px`,
+        height: `${size}px`,
+        background: i % 2 === 0 ? '#ffe9a8' : '#ffd45e',
+        '--drift': `${(fxRand(i, 24) - 0.5) * 40}px`,
+        animationDuration: `${4 + fxRand(i, 25) * 4}s`,
+        animationDelay: `${-fxRand(i, 26) * 6}s`,
+      } as CSSProperties)
+    }
+  }
+
+  if (theme === 'halloween') {
+    for (let i = 0; i < count(5); i += 1) {
+      const size = 30 + fxRand(i, 31) * 18
+      push(
+        `bat-${i}`,
+        'fx-bat',
+        {
+          top: `${10 + fxRand(i, 32) * 30}%`,
+          width: `${size}px`,
+          height: `${size * 0.5}px`,
+          animationDuration: `${15 + fxRand(i, 33) * 10}s`,
+          animationDelay: `${-fxRand(i, 34) * 20}s`,
+        } as CSSProperties,
+        batArt,
+      )
+    }
+    for (let i = 0; i < count(12); i += 1) {
+      const size = 4 + fxRand(i, 41) * 5
+      push(`ember-${i}`, 'fx-mote ember', {
+        left: `${5 + fxRand(i, 42) * 90}%`,
+        bottom: `${-4 + fxRand(i, 43) * 40}%`,
+        width: `${size}px`,
+        height: `${size}px`,
+        '--drift': `${(fxRand(i, 44) - 0.5) * 70}px`,
+        animationDuration: `${7 + fxRand(i, 45) * 7}s`,
+        animationDelay: `${-fxRand(i, 46) * 12}s`,
+      } as CSSProperties)
+    }
+  }
+
+  return (
+    <span className={`hero-theme-fx fx-${theme}${preview ? ' is-preview' : ''}`} aria-hidden="true">
+      {items}
+    </span>
   )
 }

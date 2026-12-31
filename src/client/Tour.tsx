@@ -23,7 +23,7 @@ const STEPS: TourStep[] = [
   },
   {
     title: 'Habits, one-time tasks & widgets',
-    body: 'New habits default to one-time tasks for today, with today\'s date. Switch a habit to daily or weekly when you need a routine. Pour water, breathe, grow your orchard, and check your 37-week consistency. The Sleep graph beside the library bookshelves follows the Sleep daily habit hours and target, and dragging the moon updates both the graph and that habit.',
+    body: 'New habits default to one-time tasks for today, with today\'s date. Switch a habit to daily or weekly when you need a routine. Tap to fill your water glass, breathe, grow your orchard, and check your 37-week consistency. The Sleep graph beside the library bookshelves follows the Sleep daily habit hours and target, and dragging the moon updates both the graph and that habit.',
     target: 'bento',
     route: '/',
   },

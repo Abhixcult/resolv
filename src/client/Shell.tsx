@@ -1102,6 +1102,17 @@ export function Shell({
             }
             onNewCategory={() => setCatModal('new')}
             onPickResolution={() => setGoalModal(true)}
+            onCelebrateHabit={(habit) =>
+              openCelebration({
+                kind: 'progress',
+                eyebrow: 'Habit complete',
+                title: habit.title,
+                subtitle: `Well done · +${habit.xp} XP`,
+                xp: `+${habit.xp} XP`,
+                theme: data.categories[0]?.theme ?? 'other',
+                badges: [],
+              })
+            }
           />
         )}
 

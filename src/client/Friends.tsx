@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { User } from '../shared/types'
-import { ProfileAvatar } from './illustrations'
+import { ProfileAvatar, StreakFlame } from './illustrations'
 import { formatNumber } from './game'
 import {
   MAX_FRIENDS,
@@ -59,7 +59,9 @@ function LeaderRow({
         <span title="Resolutions completed / set">
           <strong>{profile.resolutionsCompleted}</strong>/{profile.resolutionsSet}
         </span>
-        <span title="Day streak">🔥 {profile.streakCurrent}</span>
+        <span title="Day streak" className="lb-streak">
+          <StreakFlame streak={profile.streakCurrent} size={14} /> {profile.streakCurrent}
+        </span>
         <span title="Steps finished">{profile.stepsDone}</span>
       </div>
       {onRemove && (

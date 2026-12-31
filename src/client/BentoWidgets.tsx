@@ -14,6 +14,8 @@ import type {
   WorkspaceData,
 } from '../shared/types'
 import type { LevelInfo } from './game'
+import { StreakFlame } from './illustrations'
+import { tapFeedback } from './notify'
 import {
   isAutoStepsActive,
   isMotionSupported,
@@ -246,7 +248,7 @@ export function HabitsCard({
   today,
   onUpdateHabits,
   onSyncResolutionStep,
-  onWaterIncrement,
+  onHabitComplete,
 }: {
   habits: Habit[]
   resolutions: Resolution[]
@@ -255,7 +257,7 @@ export function HabitsCard({
   today: string
   onUpdateHabits: (next: Habit[]) => void
   onSyncResolutionStep?: (stepId: string, delta: number) => void
-  onWaterIncrement?: () => void
+  onHabitComplete?: (habit: Habit) => void
 }) {
   const [xpPop, setXpPop] = useState<{ id: string; xp: number } | null>(null)
   const [timerId, setTimerId] = useState<string | null>(null)
@@ -350,11 +352,18 @@ export function HabitsCard({
     setTimeout(() => setXpPop((cur) => (cur?.id === id ? null : cur)), 1400)
   }
 
+  function isLinkedHabit(habit: Habit) {
+    return resolutions.some(
+      (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+    )
+  }
+
   function advanceHabit(habit: Habit) {
     if (habit.icon === 'steps' || habit.id === 'hab-steps') {
       setStepsModalHabit(habit)
       return
     }
+    tapFeedback()
     const cur = habit.logs[today] ?? 0
     const wasDone = isHabitDoneOn(habit, today)
     let nextVal = cur
@@ -373,12 +382,10 @@ export function HabitsCard({
       h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h,
     )
     onUpdateHabits(nextHabits)
-    if ((habit.icon === 'water' || habit.id === 'hab-water') && nextVal > cur) {
-      onWaterIncrement?.()
-    }
     if (!wasDone && nextVal >= habit.target) {
       triggerPop(habit.id, habit.xp)
-      syncLinkedResolution(habit, 1)
+      if (isLinkedHabit(habit)) syncLinkedResolution(habit, 1)
+      else onHabitComplete?.(habit)
     }
   }
 
@@ -396,7 +403,8 @@ export function HabitsCard({
     onUpdateHabits(nextHabits)
     if (!wasDone && nextVal >= targetHabit.target) {
       triggerPop(targetHabit.id, targetHabit.xp)
-      syncLinkedResolution(targetHabit, 1)
+      if (isLinkedHabit(targetHabit)) syncLinkedResolution(targetHabit, 1)
+      else onHabitComplete?.(targetHabit)
     }
   }
 
@@ -422,17 +430,16 @@ export function HabitsCard({
   }
 
   function completeHabitNow(habit: Habit) {
+    tapFeedback()
     const wasDone = isHabitDoneOn(habit, today)
     const nextVal = wasDone ? 0 : habit.target
     onUpdateHabits(
       habits.map((h) => (h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h)),
     )
-    if (!wasDone && (habit.icon === 'water' || habit.id === 'hab-water')) {
-      onWaterIncrement?.()
-    }
     if (!wasDone) {
       triggerPop(habit.id, habit.xp)
-      syncLinkedResolution(habit, 1)
+      if (isLinkedHabit(habit)) syncLinkedResolution(habit, 1)
+      else onHabitComplete?.(habit)
     }
   }
 
@@ -993,8 +1000,9 @@ export function HabitsCard({
                 </button>
 
                 {streak > 0 && (
-                  <span className="hab-streak">
-                    🔥 {streak}{habit.cadence === 'weekly' ? 'w' : ''}
+                  <span className="hab-streak" title={`${streak} day streak`}>
+                    <StreakFlame streak={streak} size={15} /> {streak}
+                    {habit.cadence === 'weekly' ? 'w' : ''}
                   </span>
                 )}
 
@@ -1232,79 +1240,39 @@ export function HydrationCard({
   habits,
   today,
   prefs,
-  externalPourTick = 0,
   onUpdateHabits,
   onSavePrefs,
+  onHabitComplete,
 }: {
   habits: Habit[]
   today: string
   prefs: Prefs
-  externalPourTick?: number
   onUpdateHabits: (next: Habit[]) => void
   onSavePrefs: (next: Prefs) => void
+  onHabitComplete?: (habit: Habit) => void
 }) {
-  const POUR_MS = 1500
-  const FILL_DELAY_MS = 360
-  const [pouring, setPouring] = useState(false)
-  useEffect(() => {
-    if (externalPourTick <= 0) return
-    setPouring(true)
-    const t = setTimeout(() => setPouring(false), POUR_MS)
-    return () => clearTimeout(t)
-  }, [externalPourTick])
   const waterHabit = habits.find((h) => h.icon === 'water' || h.id === 'hab-water')
   const goal = waterHabit?.target ?? prefs.waterGoalGlasses ?? 8
   const current = waterHabit ? (waterHabit.logs[today] ?? 0) : 0
   const glassMl = prefs.waterGlassMl ?? 250
   const pct = Math.min(100, (current / Math.max(1, goal)) * 100)
 
-  // The surface rises with a smooth eased curve while the stream is pouring,
-  // instead of jumping one glass at a time.
-  const [shownPct, setShownPct] = useState(pct)
-  const shownRef = useRef(pct)
-  useEffect(() => {
-    const from = shownRef.current
-    const to = pct
-    if (Math.abs(from - to) < 0.01) {
-      shownRef.current = to
-      setShownPct(to)
-      return
-    }
-    let raf = 0
-    const start = performance.now()
-    const duration = 1050
-    const tick = (now: number) => {
-      const k = Math.min(1, (now - start) / duration)
-      const eased = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
-      const val = from + (to - from) * eased
-      shownRef.current = val
-      setShownPct(val)
-      if (k < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [pct])
-
   function setWater(nextCount: number) {
+    tapFeedback()
     const clamped = Math.max(0, Math.min(goal + 4, nextCount))
     if (waterHabit) {
+      const wasDone = (waterHabit.logs[today] ?? 0) >= waterHabit.target
       onUpdateHabits(
         habits.map((h) =>
           h.id === waterHabit.id ? { ...h, logs: { ...h.logs, [today]: clamped } } : h,
         ),
       )
+      if (!wasDone && clamped >= waterHabit.target) onHabitComplete?.(waterHabit)
     }
   }
 
-  function pour() {
-    if (pouring) return
-    setPouring(true)
-    // The pitcher tips first. The stream reaches the water, then the level rises.
-    window.setTimeout(() => setWater(current + 1), FILL_DELAY_MS)
-    window.setTimeout(() => setPouring(false), POUR_MS)
-  }
-
   function cycleGlassSize() {
+    tapFeedback()
     const sizes = [250, 300, 500]
     const next = sizes[(sizes.indexOf(glassMl) + 1) % sizes.length]!
     onSavePrefs({ ...prefs, waterGlassMl: next })
@@ -1321,24 +1289,7 @@ export function HydrationCard({
         </div>
       </div>
 
-      <div className={`water-stage ${pouring ? 'is-pouring' : ''}`}>
-        {/* Small pouring glass/cup that tilts with spring easing */}
-        <svg className="water-pitcher" width="84" height="84" viewBox="0 0 90 90" aria-hidden="true">
-          <defs>
-            <linearGradient id="smallGlassBody" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.88" />
-              <stop offset="100%" stopColor="#b5d8f4" stopOpacity="0.45" />
-            </linearGradient>
-            <linearGradient id="smallGlassWater" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#89c4f2" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#4683be" stopOpacity="0.98" />
-            </linearGradient>
-          </defs>
-          <path d="M22 24 L56 24 L51 64 Q50 70 43 70 L35 70 Q28 70 27 64 Z" fill="url(#smallGlassBody)" stroke="#7faed6" strokeWidth="2" />
-          <path d="M25 40 Q39 36 53 40 L51 64 Q50 69 43 69 L35 69 Q28 69 27 64 Z" fill="url(#smallGlassWater)" />
-          <ellipse cx="39" cy="24" rx="17" ry="3.5" fill="none" stroke="#9ac0df" strokeWidth="1.6" />
-        </svg>
-
+      <div className="water-stage">
         <svg className="water-glass-svg" viewBox="0 0 200 220" aria-hidden="true">
           <defs>
             <clipPath id="glass-clip-real">
@@ -1367,23 +1318,14 @@ export function HydrationCard({
             <g
               className="water-level"
               style={{
-                transform: `translateY(${178 - shownPct * 1.56}px)`,
-                opacity: shownPct <= 0.01 && !pouring ? 0 : 1,
-                transition: 'opacity 0.25s ease',
-                willChange: 'transform',
+                transform: `translateY(${178 - pct * 1.56}px)`,
+                opacity: pct <= 0.01 ? 0 : 1,
               }}
             >
-              <path className="water-wave-back" d="M-140 8 Q -90 0 -40 8 T 60 8 T 160 8 T 260 8 T 360 8 L 360 230 L -140 230 Z" fill="#89c3f0" opacity="0.58" />
-              <path className="water-wave-front" d="M-140 10 Q -90 19 -40 10 T 60 10 T 160 10 T 260 10 T 360 10 L 360 230 L -140 230 Z" fill="url(#waterFillGrad)" />
-              <path className="water-crest" d="M-140 10 Q -90 19 -40 10 T 60 10 T 160 10 T 260 10 T 360 10" fill="none" stroke="#e4f4ff" strokeWidth="2" opacity="0.9" />
-              {pouring && (
-                <ellipse cx="101" cy="12" rx="26" ry="5" fill="none" stroke="#ffffff" strokeWidth="2" className="water-ripple" />
-              )}
-              {pouring && (
-                <ellipse cx="101" cy="12" rx="14" ry="2.8" fill="none" stroke="#ffffff" strokeWidth="1.4" className="water-ripple r2" />
-              )}
+              <rect x="-140" y="0" width="500" height="240" fill="url(#waterFillGrad)" />
+              <ellipse cx="100" cy="0" rx="52" ry="4" fill="#e4f4ff" opacity="0.75" />
 
-              {shownPct > 8 && (
+              {pct > 8 && (
                 <g className="water-ice-group">
                   <g transform="translate(56 7) rotate(-11)">
                     <rect width="24" height="22" rx="5" fill="url(#iceGrad)" stroke="#ffffff" strokeOpacity="0.72" strokeWidth="1.1" />
@@ -1399,63 +1341,7 @@ export function HydrationCard({
                   </g>
                 </g>
               )}
-
-              {shownPct > 10 && (
-                <g fill="#e6f5ff" opacity="0.75">
-                  <circle className="water-bubble b1" cx="72" cy="110" r="2.2" />
-                  <circle className="water-bubble b2" cx="100" cy="135" r="3" />
-                  <circle className="water-bubble b3" cx="124" cy="95" r="1.9" />
-                  <circle className="water-bubble b4" cx="86" cy="150" r="2.5" />
-                </g>
-              )}
             </g>
-
-            {/* Natural pouring stream: tapered flow, droplets, foam and ripples where it hits the water */}
-            {pouring && (() => {
-              const surfaceY = Math.max(52, Math.min(178, 186 - shownPct * 1.54))
-              const streamD = `M141 24 C132 42 116 62 109 ${surfaceY - 8} C106 ${surfaceY - 3} 98 ${surfaceY - 3} 95 ${surfaceY - 8} C101 62 119 42 130 24 Z`
-              const streamPath = `M137 26 C128 44 114 63 105 ${surfaceY - 10} C102 ${surfaceY - 5} 98 ${surfaceY - 5} 96 ${surfaceY - 10}`
-              return (
-                <g className="water-pour-group">
-                  <path d={streamD} fill="url(#waterFillGrad)" opacity="0.92" className="water-stream-fill" />
-                  <path
-                    d={streamPath}
-                    fill="none"
-                    stroke="#eaf7ff"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    opacity="0.85"
-                    className="water-stream-hl"
-                  />
-                  <path
-                    d={streamPath}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth="1.1"
-                    strokeLinecap="round"
-                    opacity="0.7"
-                    className="water-stream-dash"
-                  />
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <ellipse
-                      key={i}
-                      cx={104 + (i % 2 === 0 ? -4 : 4)}
-                      cy={34 + i * 14}
-                      rx="2.1"
-                      ry="3.4"
-                      fill="#bfe4ff"
-                      className={`water-drop d${(i % 4) + 1}`}
-                    />
-                  ))}
-                  <ellipse cx="102" cy={surfaceY} rx="22" ry="5" fill="#cbe9ff" opacity="0.55" className="water-foam" />
-                  <ellipse cx="102" cy={surfaceY} rx="20" ry="4.4" fill="none" stroke="#ffffff" strokeWidth="1.8" className="water-ripple" />
-                  <ellipse cx="102" cy={surfaceY} rx="12" ry="2.6" fill="none" stroke="#ffffff" strokeWidth="1.2" className="water-ripple r2" />
-                  <circle cx="86" cy={surfaceY - 9} r="3" fill="#d4edff" className="water-splash s1" />
-                  <circle cx="116" cy={surfaceY - 7} r="2.6" fill="#d4edff" className="water-splash s2" />
-                  <circle cx="101" cy={surfaceY - 16} r="2.2" fill="#ffffff" className="water-splash s3" />
-                </g>
-              )
-            })()}
           </g>
 
           <path d="M46 38 L60 188" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" opacity="0.65" />
@@ -1489,8 +1375,8 @@ export function HydrationCard({
         >
           −
         </button>
-        <button type="button" className="water-pour-btn" onClick={pour} disabled={pouring}>
-          {pouring ? 'Pouring…' : '+ Pour a glass'}
+        <button type="button" className="water-pour-btn" onClick={() => setWater(current + 1)}>
+          + Add a glass
         </button>
       </div>
     </section>
@@ -1818,7 +1704,7 @@ export function OrchardCard({
           <span className="bento-sub">Level {level.level}, {level.toNext} XP until {nextStage}</span>
         </div>
         <div className="orchard-pills">
-          <span>🔥 {streak}</span>
+          <span className="orchard-streak"><StreakFlame streak={streak} size={14} /> {streak}</span>
           <span>❄️ {freezes}</span>
         </div>
       </div>

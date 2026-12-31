@@ -49,11 +49,11 @@ export function CelebrationOverlay({
     )
   }, [sound])
 
-  // The cheer shows the win, then steps aside on its own after two seconds.
+  // The cheer shows the win for a moment, then steps aside on its own.
   useEffect(() => {
-    const timer = setTimeout(onClose, 2000)
+    const timer = setTimeout(onClose, data.kind === 'resolution' ? 3200 : 2400)
     return () => clearTimeout(timer)
-  }, [onClose])
+  }, [onClose, data.kind])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -85,6 +85,7 @@ export function CelebrationOverlay({
         ) : (
           <CheerEmblem kind={data.kind} />
         )}
+        <p className="cheer-congrats">Congratulations!</p>
         <p className="cheer-eyebrow">{data.eyebrow}</p>
         <h2 className="cheer-title">{data.title}</h2>
         {data.subtitle && <p className="cheer-sub">{data.subtitle}</p>}

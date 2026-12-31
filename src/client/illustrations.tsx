@@ -2296,6 +2296,67 @@ export function Medal() {
   )
 }
 
+/* Flame colour grows with the streak: ember, orange, red, violet, blue, radiant gold. */
+const STREAK_FLAME_TIERS = [
+  { min: 60, from: '#fff3b0', mid: '#ffb300', to: '#e0701a', glow: '#ffd45e' },
+  { min: 30, from: '#a5f3fc', mid: '#38bdf8', to: '#1d4ed8', glow: '#67e8f9' },
+  { min: 14, from: '#e9d5ff', mid: '#a855f7', to: '#5b21b6', glow: '#c084fc' },
+  { min: 7, from: '#ffb4b4', mid: '#ef4444', to: '#991b1b', glow: '#ff7a7a' },
+  { min: 3, from: '#ffd08a', mid: '#ff7a2f', to: '#c2410c', glow: '#ffa25c' },
+  { min: 1, from: '#ffe08a', mid: '#ffb347', to: '#d97706', glow: '#ffd45e' },
+]
+
+export function streakFlameTier(streak: number) {
+  return (
+    STREAK_FLAME_TIERS.find((tier) => streak >= tier.min) ??
+    STREAK_FLAME_TIERS[STREAK_FLAME_TIERS.length - 1]!
+  )
+}
+
+export function StreakFlame({
+  streak,
+  size = 16,
+  className = '',
+}: {
+  streak: number
+  size?: number
+  className?: string
+}) {
+  const tier = streakFlameTier(streak)
+  const id = `sf-${tier.min}`
+  return (
+    <svg
+      className={`streak-flame ${className}`}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      style={{ filter: `drop-shadow(0 0 ${Math.max(2, size * 0.18)}px ${tier.glow}99)` }}
+    >
+      <defs>
+        <linearGradient id={`${id}-outer`} x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={tier.from} />
+          <stop offset="55%" stopColor={tier.mid} />
+          <stop offset="100%" stopColor={tier.to} />
+        </linearGradient>
+        <linearGradient id={`${id}-inner`} x1="12" y1="9" x2="12" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fffbe8" />
+          <stop offset="100%" stopColor={tier.from} />
+        </linearGradient>
+      </defs>
+      <path
+        d="M12 2.2c1.1 3.5 6.2 5.8 6.2 11.4a6.2 6.2 0 0 1-12.4 0c0-2.4 1.1-4 2.4-5.6.4 1.7 1.4 2.6 2.4 3C10.4 8 10.6 5 12 2.2Z"
+        fill={`url(#${id}-outer)`}
+      />
+      <path
+        d="M12 11.6c.9 1.7 2.8 2.8 2.8 5a2.8 2.8 0 0 1-5.6 0c0-1.1.5-2 1.3-2.8.3.8.9 1.2 1.5 1.4-.2-1.3 0-2.6 0-3.6Z"
+        fill={`url(#${id}-inner)`}
+      />
+    </svg>
+  )
+}
+
 export function Confetti({ colors, count = 70 }: { colors: string[]; count?: number }) {
   const pieces = Array.from({ length: count }).map((_, index) => {
     const seed = (index * 9301 + 49297) % 233280

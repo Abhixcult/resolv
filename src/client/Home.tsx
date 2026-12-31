@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import type { Category, HeroTheme, User } from '../shared/types'
+import type { Category, Habit, HeroTheme, User } from '../shared/types'
 import {
   HERO_THEME_META,
   THEME_META,
@@ -14,7 +14,7 @@ import {
   type LevelInfo,
   type Template,
 } from './game'
-import { HeroScene } from './HeroScene'
+import { HeroScene, HeroThemeFX } from './HeroScene'
 import {
   BreatheCard,
   ConsistencyCard,
@@ -25,7 +25,8 @@ import {
   OrchardCard,
   SleepCard,
 } from './BentoWidgets'
-import { BadgeArt, ThemeMark, ThemeScene } from './illustrations'
+import { BadgeArt, StreakFlame, ThemeMark, ThemeScene } from './illustrations'
+import { tapFeedback } from './notify'
 import { Ring } from './Ring'
 import { dateISO, isHabitDoneOn, xpEarnedOnDay } from './workspace'
 import { loadWeather, type Weather, type WeatherIcon } from './weather'
@@ -235,6 +236,7 @@ export function Home({
   onNewResolution,
   onNewCategory,
   onPickResolution,
+  onCelebrateHabit,
 }: {
   user: User
   data: AppData
@@ -246,6 +248,7 @@ export function Home({
   onNewResolution: (categoryId?: string, template?: Template | null) => void
   onNewCategory: () => void
   onPickResolution: () => void
+  onCelebrateHabit?: (habit: Habit) => void
 }) {
   const now = useNow()
   const weather = useWeather()
@@ -259,7 +262,6 @@ export function Home({
   const heroTheme: HeroTheme =
     heroThemePref === 'auto' ? seasonForMonth(now.getMonth()) : heroThemePref
   const heroThemeMeta = HERO_THEME_META.find((item) => item.id === heroTheme)
-  const [waterPourTick, setWaterPourTick] = useState(0)
   const today = dateISO(now)
   const workspace = data.workspace
   const sleepHabit = workspace.habits.find((h) => h.icon === 'sleep' || h.id === 'hab-sleep')
@@ -398,6 +400,7 @@ export function Home({
 
   async function completeStep(stepId: string) {
     if (busyId) return
+    tapFeedback()
     setBusyId(stepId)
     setError('')
     try {
@@ -411,6 +414,7 @@ export function Home({
 
   async function addOne(stepId: string) {
     if (busyId) return
+    tapFeedback()
     setBusyId(stepId)
     setError('')
     try {
@@ -429,11 +433,7 @@ export function Home({
         onPointerLeave={resetHero}
       >
         <HeroScene phase={phase} bloomCount={bloomCount} bloomTotal={bloomTotal} />
-        <span className="hero-theme-fx" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <i key={i} />
-          ))}
-        </span>
+        <HeroThemeFX theme={heroTheme} />
         <div className="hero-content">
           <div className="hero-chips">
             <span className="glass-chip widget-chip">
@@ -491,7 +491,9 @@ export function Home({
         </div>
         <div className="hero-right-col">
           <div className="hero-top-pills">
-            <span className="glass-chip">🔥 {streak.current} days</span>
+            <span className="glass-chip">
+              <StreakFlame streak={streak.current} size={14} /> {streak.current} days
+            </span>
             <span className="glass-chip">⚡ {todayXp} XP today</span>
           </div>
           <div className="hero-dial glass">
@@ -526,10 +528,7 @@ export function Home({
         </div>
         <div className="tile tile-streak">
           <span className="tile-art flame" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="34" height="34" fill="none">
-              <path d="M12 2.5c1 3.4 5.8 5.6 5.8 11a5.8 5.8 0 0 1-11.6 0c0-2.2 1-3.8 2.2-5.3.4 1.6 1.3 2.4 2.2 2.8C10.4 8 10.6 5 12 2.5Z" fill="#f28a3c" />
-              <path d="M12 11.6c.8 1.6 2.6 2.6 2.6 4.7a2.6 2.6 0 0 1-5.2 0c0-1 .5-1.8 1.2-2.6.3.7.8 1.1 1.4 1.3-.2-1.2 0-2.4 0-3.4Z" fill="#ffd66b" />
-            </svg>
+            <StreakFlame streak={streak.current} size={36} />
           </span>
           <div className="tile-text">
             <strong>{streak.current} day{streak.current === 1 ? '' : 's'}</strong>
@@ -716,15 +715,15 @@ export function Home({
             today={today}
             onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
             onSyncResolutionStep={(stepId, delta) => void actions.logStep(stepId, delta)}
-            onWaterIncrement={() => setWaterPourTick((t) => t + 1)}
+            onHabitComplete={(habit) => onCelebrateHabit?.(habit)}
           />
           <HydrationCard
             habits={workspace.habits}
             today={today}
             prefs={data.prefs}
-            externalPourTick={waterPourTick}
             onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
             onSavePrefs={(prefs) => void actions.savePrefs(prefs)}
+            onHabitComplete={(habit) => onCelebrateHabit?.(habit)}
           />
         </div>
 

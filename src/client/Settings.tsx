@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, Prefs, Theme, User } from '../shared/types'
 import { APP_THEME_META, BANNER_TEMPLATES, HERO_THEME_META, THEME_META, phaseFor } from './game'
-import { HeroScene } from './HeroScene'
+import { HeroScene, HeroThemeFX } from './HeroScene'
 import { dateISO, isHabitDoneOn } from './workspace'
 import { AVATAR_PRESETS, AvatarArt, isImageAvatar, ProfileAvatar, ThemeMark, ThemeScene } from './illustrations'
 import { ResolvLogo } from './ResolvLogo'
@@ -446,6 +446,20 @@ export function Settings({
                   background: `linear-gradient(135deg, ${activeHero.swatch[0]}, ${activeHero.swatch[1]} 55%, ${activeHero.swatch[2]})`,
                 }}
               >
+                <HeroThemeFX
+                  theme={
+                    activeHero.id !== 'auto'
+                      ? activeHero.id
+                      : (() => {
+                          const month = new Date().getMonth()
+                          if (month === 11 || month <= 1) return 'winter'
+                          if (month <= 4) return 'spring'
+                          if (month <= 7) return 'rain'
+                          return 'autumn'
+                        })()
+                  }
+                  preview
+                />
                 <span className="hero-live-tag">● Live on Today</span>
                 <strong>{activeHero.icon} {activeHero.label}</strong>
                 <small>

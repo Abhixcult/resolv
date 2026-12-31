@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
+import { StreakFlame } from './illustrations'
 import { THEME_META } from './game'
 import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme } from './workspace'
 
@@ -899,7 +900,7 @@ export function HistoryPage({
                       <span className="history-area is-none">No area</span>
                     )}
                     <span className="history-streak" title="Current streak">
-                      🔥 {st}{h.cadence === 'weekly' ? 'w' : 'd'}
+                      <StreakFlame streak={st} size={14} /> {st}{h.cadence === 'weekly' ? 'w' : 'd'}
                     </span>
                   </div>
                   <h3>{h.title}</h3>

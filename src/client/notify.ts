@@ -204,6 +204,15 @@ export function playCelebration(kind: CelebrationSound): void {
   sparkle(ctx, t + 0.95)
 }
 
+// A light tap felt on every completed habit, task or water glass.
+export function tapFeedback(): void {
+  try {
+    navigator.vibrate?.(10)
+  } catch {
+    // Ignore unsupported vibration.
+  }
+}
+
 // Phone vibration for celebrations and alarms when the device supports it.
 // Strong pulses so reminders are clearly felt on mobile devices.
 export function buzz(pattern: number | number[]): void {
