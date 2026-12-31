@@ -15,6 +15,7 @@ import {
   joinGroupByInvite,
   leaveGroup,
   parseInviteCode,
+  profileForDateRange,
   rankProfiles,
   removeFriend,
   type FriendEntry,
@@ -154,8 +155,88 @@ function LinkBox({
   )
 }
 
+function toISO(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+type TimelinePreset =
+  | 'today'
+  | 'this-week'
+  | 'last-week'
+  | 'this-month'
+  | 'last-month'
+  | '3-months'
+  | '6-months'
+  | 'custom'
+
+const TIMELINE_OPTIONS: Array<{ id: TimelinePreset; label: string }> = [
+  { id: 'today', label: 'Today' },
+  { id: 'this-week', label: 'This week' },
+  { id: 'last-week', label: 'Last week' },
+  { id: 'this-month', label: 'This month' },
+  { id: 'last-month', label: 'Last month' },
+  { id: '3-months', label: 'Last 3 months' },
+  { id: '6-months', label: 'Last 6 months' },
+  { id: 'custom', label: 'Custom' },
+]
+
+function timelineRange(preset: TimelinePreset, customFrom: string, customTo: string): { from: string; to: string; label: string } {
+  const now = new Date()
+  const todayISO = toISO(now)
+  if (preset === 'today') return { from: todayISO, to: todayISO, label: todayISO }
+  if (preset === 'this-week') {
+    const start = new Date(now)
+    const day = start.getDay()
+    start.setDate(start.getDate() - (day === 0 ? 6 : day - 1))
+    const from = toISO(start)
+    return { from, to: todayISO, label: `${from} – ${todayISO}` }
+  }
+  if (preset === 'last-week') {
+    const end = new Date(now)
+    const day = end.getDay()
+    end.setDate(end.getDate() - (day === 0 ? 7 : day))
+    const start = new Date(end)
+    start.setDate(end.getDate() - 6)
+    const from = toISO(start)
+    const to = toISO(end)
+    return { from, to, label: `${from} – ${to}` }
+  }
+  if (preset === 'this-month') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1)
+    const from = toISO(start)
+    return { from, to: todayISO, label: `${from} – ${todayISO}` }
+  }
+  if (preset === 'last-month') {
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    const end = new Date(now.getFullYear(), now.getMonth(), 0)
+    const from = toISO(start)
+    const to = toISO(end)
+    return { from, to, label: `${from} – ${to}` }
+  }
+  if (preset === '3-months') {
+    const start = new Date(now)
+    start.setMonth(start.getMonth() - 3)
+    const from = toISO(start)
+    return { from, to: todayISO, label: `${from} – ${todayISO}` }
+  }
+  if (preset === '6-months') {
+    const start = new Date(now)
+    start.setMonth(start.getMonth() - 6)
+    const from = toISO(start)
+    return { from, to: todayISO, label: `${from} – ${todayISO}` }
+  }
+  const from = customFrom || todayISO
+  const to = customTo || todayISO
+  return from <= to
+    ? { from, to, label: `${from} – ${to}` }
+    : { from: to, to: from, label: `${to} – ${from}` }
+}
+
 export function Friends({ user, me }: { user: User; me: PublicProfile }) {
   const [tab, setTab] = useState<'friends' | 'groups'>('friends')
+  const [timeline, setTimeline] = useState<TimelinePreset>('today')
+  const [customFrom, setCustomFrom] = useState(() => toISO(new Date()))
+  const [customTo, setCustomTo] = useState(() => toISO(new Date()))
 
   const [friends, setFriends] = useState<FriendEntry[] | null>(null)
   const [friendsError, setFriendsError] = useState('')
@@ -344,14 +425,17 @@ export function Friends({ user, me }: { user: User; me: PublicProfile }) {
   }
 
   const meProfile = { ...me, uid: user.sub }
+  const range = timelineRange(timeline, customFrom, customTo)
+  const applyRange = (list: PublicProfile[]) =>
+    list.map((p) => profileForDateRange(p, range.from, range.to))
 
-  // Friends leaderboard: me + every friend with a shared profile.
-  const friendProfiles: PublicProfile[] = [
+  // Friends leaderboard: me + every friend with a shared profile, filtered by timeline.
+  const friendProfiles: PublicProfile[] = applyRange([
     meProfile,
     ...(friends ?? [])
       .map((entry) => entry.profile)
       .filter((profile): profile is PublicProfile => profile !== null),
-  ]
+  ])
   const rankedFriends = rankProfiles(friendProfiles)
   const friendCount = friends?.length ?? 0
   const waitingFriends = (friends ?? []).filter((entry) => entry.profile === null).length
@@ -363,6 +447,44 @@ export function Friends({ user, me }: { user: User; me: PublicProfile }) {
           <h2>Friends &amp; groups</h2>
           <p>Compare progress with friends one to one, or with everyone in a group.</p>
         </div>
+        <span className="social-range-badge">{range.label}</span>
+      </div>
+
+      <div className="social-timeline" role="group" aria-label="Timeline filter">
+        <div className="social-timeline-pills">
+          {TIMELINE_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className={`social-tl-btn ${timeline === opt.id ? 'active' : ''}`}
+              onClick={() => setTimeline(opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {timeline === 'custom' && (
+          <div className="social-custom-dates">
+            <label>
+              <span>From</span>
+              <input
+                type="date"
+                value={customFrom}
+                max={customTo || undefined}
+                onChange={(e) => setCustomFrom(e.target.value)}
+              />
+            </label>
+            <label>
+              <span>To</span>
+              <input
+                type="date"
+                value={customTo}
+                min={customFrom || undefined}
+                onChange={(e) => setCustomTo(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
       </div>
 
       <div className="social-tabs" role="tablist" aria-label="Friends and groups">
@@ -515,7 +637,7 @@ export function Friends({ user, me }: { user: User; me: PublicProfile }) {
             groups.map(({ group, members }) => {
               const link = inviteUrl(group.inviteCode)
               const memberProfiles = members.filter((profile) => profile.uid !== user.sub)
-              const ranked = rankProfiles([meProfile, ...memberProfiles])
+              const ranked = rankProfiles(applyRange([meProfile, ...memberProfiles]))
               const isOwner = group.ownerUid === user.sub
               const key = `group:${group.id}`
               const confirming = confirmKey === key

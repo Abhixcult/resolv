@@ -60,7 +60,7 @@ import {
 } from './workspace'
 import { Tour } from './Tour'
 import { InvitePage } from './Invite'
-import { saveProfile } from './social'
+import { buildDailyLog, saveProfile } from './social'
 import { CategoryPage } from './CategoryPage'
 import { Completion } from './Completion'
 import { Awards } from './Awards'
@@ -470,6 +470,7 @@ export function Shell({
         resolutionsSet: data.resolutions.length,
         resolutionsCompleted: stats.completed,
         stepsDone: stats.stepsDone,
+        dailyLog: buildDailyLog(data),
       }).catch(() => {
         // Sharing is optional; a failed profile save must not stop the app.
       })
@@ -1330,16 +1331,80 @@ export function Shell({
             </div>
             <div className="mobile-more-grid">
               {[
-                { href: '#/library', label: 'Library', emoji: '📚' },
-                { href: '#/vision', label: 'Vision Board', emoji: '🌠' },
-                { href: '#/journal', label: 'Journal', emoji: '📝' },
-                { href: '#/finance', label: 'Finance', emoji: '💰' },
-                { href: '#/history', label: 'History', emoji: '📅' },
-                { href: '#/awards', label: 'League', emoji: '🏆' },
-                { href: '#/settings', label: 'Settings', emoji: '⚙️' },
+                {
+                  href: '#/library',
+                  label: 'Library',
+                  icon: (
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '#/vision',
+                  label: 'Vision Board',
+                  icon: (
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m12 3 2.2 4.6L19 9.8l-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8L5 9.8l4.8-2.2Z" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '#/journal',
+                  label: 'Journal',
+                  icon: (
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                      <path d="M14 2v6h6M8 13h8M8 17h5" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '#/finance',
+                  label: 'Finance',
+                  icon: (
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="6" width="18" height="12" rx="2" />
+                      <circle cx="12" cy="12" r="2.5" />
+                      <path d="M7 12h.01M17 12h.01" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '#/history',
+                  label: 'History',
+                  icon: (
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '#/awards',
+                  label: 'League',
+                  icon: (
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4" />
+                      <path d="M6 4h12v6a6 6 0 0 1-12 0V4Z" />
+                      <path d="M12 16v4M8 20h8" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '#/settings',
+                  label: 'Settings',
+                  icon: (
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                    </svg>
+                  ),
+                },
               ].map((m) => (
                 <a key={m.href} href={m.href} className="mobile-more-tile" onClick={() => setMoreOpen(false)}>
-                  <span>{m.emoji}</span>
+                  <span className="mobile-more-icon">{m.icon}</span>
                   <strong>{m.label}</strong>
                 </a>
               ))}

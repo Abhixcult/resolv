@@ -111,8 +111,8 @@ function Bird({ x, y, s = 1, color, dur = 30, path, wingDur = 2.8 }: { x: number
 // Scattered meadow spots for habit saplings and blooms (x, y in the 960x400 scene).
 const MEADOW_SLOTS: Array<[number, number]> = [
   [186, 372], [236, 384], [268, 366], [376, 370],
-  [446, 382], [704, 376], [744, 364], [782, 384],
-  [818, 368], [850, 380], [410, 366], [712, 386],
+  [446, 382], [478, 384], [744, 364], [782, 384],
+  [818, 368], [850, 380], [410, 366], [884, 372],
   [240, 368], [838, 366],
 ]
 const MEADOW_JITTER: Array<{ x: number; y: number }> = [
@@ -999,9 +999,9 @@ export function HeroScene({
           )}
         </g>
 
-        {xmas && <XmasTree x={696} y={386} s={1.25} />}
+        {xmas && <XmasTree x={712} y={386} s={1.25} />}
         {wintery && !xmas && <Snowman x={694} y={386} s={1.05} />}
-        {xmas && <Snowman x={762} y={386} s={0.9} />}
+        {xmas && <Snowman x={786} y={386} s={0.9} />}
         {diwali && <StringLights x1={70} x2={352} y={322} sag={12} count={18} />}
         {diwali && <Garland x1={70} x2={352} y={318} sag={13} count={20} />}
 
@@ -1085,9 +1085,9 @@ export function HeroScene({
         )}
         {spooky && (
           <g>
-            <Pumpkin x={506} y={388} s={1.1} />
-            <Pumpkin x={668} y={390} s={0.9} />
-            <Pumpkin x={868} y={388} s={1.05} />
+            <Pumpkin x={496} y={388} s={1.1} />
+            <Pumpkin x={616} y={390} s={0.9} />
+            <Pumpkin x={840} y={388} s={1.05} />
           </g>
         )}
 
@@ -1095,13 +1095,13 @@ export function HeroScene({
         <Flower x={52} y={388} color="#f58aa4" s={1.05} delay={-0.2} />
         <Flower x={152} y={389} color="#ffd45e" s={0.95} delay={-1.6} />
         <Flower x={170} y={384} color="#fffdf8" s={0.9} delay={-0.9} />
-        <Flower x={388} y={387} color="#ffd45e" s={0.95} delay={-1.2} />
-        <Flower x={394} y={389} color="#b79cf2" s={1} delay={-2.1} />
-        <Flower x={420} y={384} color="#f58aa4" s={1.1} delay={-0.5} />
-        <Flower x={442} y={387} color="#fffdf8" s={0.9} delay={-0.3} />
-        <Flower x={856} y={387} color="#ee6a5a" s={0.95} delay={-1.5} />
-        <Flower x={870} y={385} color="#b79cf2" s={1.05} delay={-1.9} />
-        <Flower x={892} y={389} color="#f58aa4" s={0.9} delay={-0.8} />
+        <Flower x={376} y={387} color="#ffd45e" s={0.95} delay={-1.2} />
+        <Flower x={400} y={389} color="#b79cf2" s={1} delay={-2.1} />
+        <Flower x={422} y={384} color="#f58aa4" s={1.1} delay={-0.5} />
+        <Flower x={444} y={387} color="#fffdf8" s={0.9} delay={-0.3} />
+        <Flower x={850} y={387} color="#ee6a5a" s={0.95} delay={-1.5} />
+        <Flower x={874} y={385} color="#b79cf2" s={1.05} delay={-1.9} />
+        <Flower x={896} y={389} color="#f58aa4" s={0.9} delay={-0.8} />
 
         {/* people play outside during morning, afternoon and dusk, dressed and busy for the theme */}
         {(morning || afternoon || phase === 'dusk') && (
@@ -1112,8 +1112,8 @@ export function HeroScene({
             </>
           ) : xmas ? (
             <>
-              <Person x={646} y={392} s={1.24} shirt="#3f7d5a" pants="#3a4a68" skin="#e8b58c" hair="#5a3b2a" pose="chat" coat beanie="#d8573f" scarf="#fff8ec" delay={-0.3} />
-              <Person x={748} y={392} s={1.18} shirt="#d8573f" pants="#3a4a68" skin="#f6d0ad" hair="#3d2b24" pose="wave" coat beanie="#3f7d5a" scarf="#ffd45e" delay={-1.1} flip />
+              <Person x={558} y={392} s={1.24} shirt="#3f7d5a" pants="#3a4a68" skin="#e8b58c" hair="#5a3b2a" pose="chat" coat beanie="#d8573f" scarf="#fff8ec" delay={-0.3} />
+              <Person x={632} y={392} s={1.18} shirt="#d8573f" pants="#3a4a68" skin="#f6d0ad" hair="#3d2b24" pose="wave" coat beanie="#3f7d5a" scarf="#ffd45e" delay={-1.1} flip />
             </>
           ) : wintery ? (
             <>
@@ -1123,15 +1123,15 @@ export function HeroScene({
             </>
           ) : diwali ? (
             <>
-              <Person x={548} y={392} s={1.22} shirt="#e8822a" pants="#3d3a5a" skin="#e8b58c" hair="#3d2b24" pose="wave" delay={-0.3} />
-              <Person x={700} y={392} s={1.18} shirt="#b9428b" pants="#3d3a5a" skin="#f6d0ad" hair="#3d2b24" pose="hop" delay={-1.1} flip />
-              <Cracker x={602} y={392} delay={-0.4} />
-              <Cracker x={648} y={390} delay={-2.1} />
+              <Person x={520} y={392} s={1.22} shirt="#e8822a" pants="#3d3a5a" skin="#e8b58c" hair="#3d2b24" pose="wave" delay={-0.3} />
+              <Person x={725} y={392} s={1.18} shirt="#b9428b" pants="#3d3a5a" skin="#f6d0ad" hair="#3d2b24" pose="hop" delay={-1.1} flip />
+              <Cracker x={592} y={394} delay={-0.4} />
+              <Cracker x={652} y={394} delay={-2.1} />
             </>
           ) : spooky ? (
             <>
-              <Person x={556} y={392} s={1.22} shirt="#6a3f9a" pants="#2b2438" skin="#e8b58c" hair="#2f2a26" pose="hop" coat beanie="#ef8a2e" delay={-0.3} />
-              <Person x={668} y={392} s={1.16} shirt="#2f2f3f" pants="#2b2438" skin="#f6d0ad" hair="#2f2a26" pose="wave" coat beanie="#6a3f9a" delay={-1.2} flip />
+              <Person x={548} y={392} s={1.22} shirt="#6a3f9a" pants="#2b2438" skin="#e8b58c" hair="#2f2a26" pose="hop" coat beanie="#ef8a2e" delay={-0.3} />
+              <Person x={706} y={392} s={1.16} shirt="#2f2f3f" pants="#2b2438" skin="#f6d0ad" hair="#2f2a26" pose="wave" coat beanie="#6a3f9a" delay={-1.2} flip />
             </>
           ) : (
             <>
@@ -1375,8 +1375,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 520}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (110 + fxRand(i, 3) * 90)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 220}deg`,
-          animationDuration: `${34 + fxRand(i, 5) * 24}s`,
-          animationDelay: `${-fxRand(i, 6) * 58}s`,
+          animationDuration: `${56 + fxRand(i, 5) * 34}s`,
+          animationDelay: `${-fxRand(i, 6) * 90}s`,
         } as CSSProperties,
         SNOW_FLAKE,
       )
@@ -1397,10 +1397,10 @@ export function HeroThemeFX({
           height: `${len}px`,
           '--o': 0.45 + fxRand(i, 6) * 0.45,
           '--fall': `${preview ? 240 : 470}px`,
-          '--slant': `${-8 - fxRand(i, 5) * 30}px`,
-          '--sway': `${10 + fxRand(i, 8) * 18}px`,
-          animationDuration: `${3.4 + fxRand(i, 3) * 2.2}s`,
-          animationDelay: `${-fxRand(i, 4) * 5.6}s`,
+          '--slant': `${-6 - fxRand(i, 5) * 22}px`,
+          '--sway': `${14 + fxRand(i, 8) * 18}px`,
+          animationDuration: `${7.5 + fxRand(i, 3) * 4.5}s`,
+          animationDelay: `${-fxRand(i, 4) * 12}s`,
         } as CSSProperties,
       )
     }
@@ -1421,8 +1421,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 500}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (90 + fxRand(i, 3) * 80)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${32 + fxRand(i, 5) * 22}s`,
-          animationDelay: `${-fxRand(i, 6) * 54}s`,
+          animationDuration: `${52 + fxRand(i, 5) * 30}s`,
+          animationDelay: `${-fxRand(i, 6) * 82}s`,
         } as CSSProperties,
         petalArt(colors[i % colors.length]!),
       )
@@ -1444,8 +1444,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 520}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (100 + fxRand(i, 3) * 90)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${30 + fxRand(i, 5) * 20}s`,
-          animationDelay: `${-fxRand(i, 6) * 50}s`,
+          animationDuration: `${50 + fxRand(i, 5) * 28}s`,
+          animationDelay: `${-fxRand(i, 6) * 78}s`,
         } as CSSProperties,
         leafArt(colors[i % colors.length]!),
       )
@@ -1469,8 +1469,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 500}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (100 + fxRand(i, 3) * 80)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${28 + fxRand(i, 5) * 18}s`,
-          animationDelay: `${-fxRand(i, 6) * 46}s`,
+          animationDuration: `${48 + fxRand(i, 5) * 26}s`,
+          animationDelay: `${-fxRand(i, 6) * 74}s`,
         } as CSSProperties,
         marigoldArt(colors[i % colors.length]!),
       )
@@ -1483,8 +1483,8 @@ export function HeroThemeFX({
         width: `${4 + fxRand(i, 13) * 4}px`,
         height: `${4 + fxRand(i, 13) * 4}px`,
         '--drift': `${(fxRand(i, 14) - 0.5) * 50}px`,
-        animationDuration: `${7 + fxRand(i, 15) * 6}s`,
-        animationDelay: `${-fxRand(i, 16) * 12}s`,
+        animationDuration: `${14 + fxRand(i, 15) * 10}s`,
+        animationDelay: `${-fxRand(i, 16) * 24}s`,
       } as CSSProperties)
     }
   }
@@ -1504,8 +1504,8 @@ export function HeroThemeFX({
         width: `${size}px`,
         height: `${size}px`,
         color: fwColors[i % fwColors.length],
-        animationDuration: `${4.6 + fxRand(i, 54) * 2.8}s`,
-        animationDelay: `${-fxRand(i, 55) * 6}s`,
+        animationDuration: `${8.5 + fxRand(i, 54) * 4.5}s`,
+        animationDelay: `${-fxRand(i, 55) * 12}s`,
       } as CSSProperties, fireworkArt)
     }
     const sparkColors = ['#ffd45e', '#ffb347', '#ff8fb8', '#ffe9a8', '#ff9a3c']
@@ -1519,8 +1519,8 @@ export function HeroThemeFX({
         height: `${size}px`,
         background: sparkColors[i % sparkColors.length],
         '--drift': `${(fxRand(i, 4) - 0.5) * 70}px`,
-        animationDuration: `${9 + fxRand(i, 5) * 8}s`,
-        animationDelay: `${-fxRand(i, 6) * 16}s`,
+        animationDuration: `${16 + fxRand(i, 5) * 12}s`,
+        animationDelay: `${-fxRand(i, 6) * 28}s`,
       } as CSSProperties)
     }
   }
@@ -1536,8 +1536,8 @@ export function HeroThemeFX({
         height: `${size}px`,
         background: i % 2 === 0 ? '#ffe9a8' : '#ffd45e',
         '--drift': `${(fxRand(i, 24) - 0.5) * 40}px`,
-        animationDuration: `${6 + fxRand(i, 25) * 6}s`,
-        animationDelay: `${-fxRand(i, 26) * 10}s`,
+        animationDuration: `${14 + fxRand(i, 25) * 10}s`,
+        animationDelay: `${-fxRand(i, 26) * 24}s`,
       } as CSSProperties)
     }
   }
@@ -1555,7 +1555,7 @@ export function HeroThemeFX({
           top: `${batTops[i % batTops.length]}%`,
           width: `${size}px`,
           height: `${size * 0.5}px`,
-          animationDuration: `${26 + fxRand(i, 33) * 14}s`,
+          animationDuration: `${44 + fxRand(i, 33) * 20}s`,
           animationDelay: `${-batTimes[i % batTimes.length]}s`,
         } as CSSProperties,
         batArt,

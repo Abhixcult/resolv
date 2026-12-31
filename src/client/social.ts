@@ -12,6 +12,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore'
+import type { AppData } from './store'
 import type { User } from '../shared/types'
 import { db } from './firebase'
 
@@ -19,6 +20,14 @@ export const WEB_APP_URL = 'https://abhixcult.github.io/resolv/'
 export const INVITE_BASE_URL = 'https://abhixcult.github.io/resolv/#/invite/'
 export const APK_URL = 'https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk'
 export const MAX_FRIENDS = 12
+
+/** Per-day activity snapshot so friends & groups can compare any timeline. */
+export type DailyActivity = {
+  xp: number
+  steps: number
+  habits: number
+  completed: number
+}
 
 /** The shared progress counts. Resolution titles are never shared. */
 export type PublicProfile = {
@@ -34,6 +43,83 @@ export type PublicProfile = {
   resolutionsCompleted: number
   stepsDone: number
   updatedAt: number
+  dailyLog?: Record<string, DailyActivity>
+}
+
+export function profileForDateRange(
+  profile: PublicProfile,
+  fromISO: string,
+  toISO: string,
+): PublicProfile {
+  const log = profile.dailyLog
+  if (!log) {
+    return {
+      ...profile,
+      xp: 0,
+      stepsDone: 0,
+      resolutionsCompleted: 0,
+    }
+  }
+  let xp = 0
+  let steps = 0
+  let completed = 0
+  for (const [day, entry] of Object.entries(log)) {
+    if (day >= fromISO && day <= toISO) {
+      xp += entry.xp ?? 0
+      steps += entry.steps ?? 0
+      completed += entry.completed ?? 0
+    }
+  }
+  return {
+    ...profile,
+    xp,
+    stepsDone: steps,
+    resolutionsCompleted: completed,
+  }
+}
+
+/** Build a compact 185-day activity log for timeline comparisons in Friends & Groups. */
+export function buildDailyLog(data: AppData): Record<string, DailyActivity> {
+  const cutoff = new Date()
+  cutoff.setDate(cutoff.getDate() - 185)
+  const minDay = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`
+  const log: Record<string, DailyActivity> = {}
+  const ensure = (day: string) => {
+    if (!log[day]) log[day] = { xp: 0, steps: 0, habits: 0, completed: 0 }
+    return log[day]!
+  }
+  const isoDay = (ms: number | null) => {
+    if (!ms) return null
+    const d = new Date(ms)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  for (const step of data.steps) {
+    if (!step.done) continue
+    const day = isoDay(step.doneAt)
+    if (day && day >= minDay) {
+      const entry = ensure(day)
+      entry.steps += 1
+      entry.xp += 20
+    }
+  }
+  for (const res of data.resolutions) {
+    const day = isoDay(res.completedAt)
+    if (day && day >= minDay) {
+      const entry = ensure(day)
+      entry.completed += 1
+      entry.xp += 50
+    }
+  }
+  for (const habit of data.workspace.habits) {
+    for (const [day, val] of Object.entries(habit.logs)) {
+      if (day >= minDay && val >= habit.target) {
+        const entry = ensure(day)
+        entry.habits += 1
+        entry.xp += 10
+      }
+    }
+  }
+  return log
 }
 
 export type InviteDoc = {

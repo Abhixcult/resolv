@@ -602,6 +602,12 @@ export type BadgeStats = {
   categories: number
 }
 
+export type BadgeLayer = {
+  label: string
+  value: number
+  target: number
+}
+
 export type Badge = {
   id: string
   title: string
@@ -611,6 +617,8 @@ export type Badge = {
   unlocked: boolean
   /** Flame tier (streak days) that sets this league card's colour. */
   tier: number
+  /** Conditioned layers that must all be satisfied to unlock this league tier. */
+  layers: BadgeLayer[]
 }
 
 export function badgesFor(stats: BadgeStats): Badge[] {
@@ -618,21 +626,155 @@ export function badgesFor(stats: BadgeStats): Badge[] {
     id: string
     title: string
     desc: string
-    target: number
-    value: number
     tier: number
+    layers: BadgeLayer[]
   }> = [
-    { id: 'first-step', title: 'First Step', desc: 'Finish 5 steps', target: 5, value: stats.stepsDone, tier: 1 },
-    { id: 'spark', title: 'Spark', desc: 'Keep a 7-day streak', target: 7, value: stats.bestStreak, tier: 7 },
-    { id: 'explorer', title: 'Explorer', desc: 'Add resolutions in 4 areas', target: 4, value: stats.categories, tier: 15 },
-    { id: 'goal-getter', title: 'Goal Getter', desc: 'Complete 2 resolutions', target: 2, value: stats.completed, tier: 30 },
-    { id: 'week-warrior', title: 'Week Warrior', desc: 'Keep a 21-day streak', target: 21, value: stats.bestStreak, tier: 60 },
-    { id: 'momentum', title: 'Momentum', desc: 'Finish 30 steps', target: 30, value: stats.stepsDone, tier: 90 },
-    { id: 'rising-star', title: 'Rising Star', desc: 'Reach level 5', target: 5, value: stats.level, tier: 120 },
-    { id: 'hat-trick', title: 'Hat Trick', desc: 'Complete 6 resolutions', target: 6, value: stats.completed, tier: 150 },
-    { id: 'champion', title: 'Champion', desc: 'Reach level 10', target: 10, value: stats.level, tier: 180 },
-    { id: 'iron-will', title: 'Iron Will', desc: 'Keep a 60-day streak', target: 60, value: stats.bestStreak, tier: 240 },
-    { id: 'unstoppable', title: 'Unstoppable', desc: 'Finish 150 steps', target: 150, value: stats.stepsDone, tier: 300 },
-    { id: 'legend', title: 'Legend', desc: 'Complete 20 resolutions', target: 20, value: stats.completed, tier: 365 },  ]
-  return defs.map((badge) => ({ ...badge, unlocked: badge.value >= badge.target }))
+    {
+      id: 'first-step',
+      title: 'First Step',
+      desc: '5 steps · 2 areas · 2-day streak',
+      tier: 1,
+      layers: [
+        { label: 'Steps finished', value: stats.stepsDone, target: 5 },
+        { label: 'Active areas', value: stats.categories, target: 2 },
+        { label: 'Best streak', value: stats.bestStreak, target: 2 },
+      ],
+    },
+    {
+      id: 'spark',
+      title: 'Spark',
+      desc: '12 steps · 7-day streak · Level 2',
+      tier: 7,
+      layers: [
+        { label: 'Steps finished', value: stats.stepsDone, target: 12 },
+        { label: 'Best streak', value: stats.bestStreak, target: 7 },
+        { label: 'Level', value: stats.level, target: 2 },
+      ],
+    },
+    {
+      id: 'explorer',
+      title: 'Explorer',
+      desc: '4 areas · 1 resolution · 10-day streak',
+      tier: 15,
+      layers: [
+        { label: 'Active areas', value: stats.categories, target: 4 },
+        { label: 'Completed', value: stats.completed, target: 1 },
+        { label: 'Best streak', value: stats.bestStreak, target: 10 },
+      ],
+    },
+    {
+      id: 'goal-getter',
+      title: 'Goal Getter',
+      desc: '2 completed · 25 steps · Level 3',
+      tier: 30,
+      layers: [
+        { label: 'Completed', value: stats.completed, target: 2 },
+        { label: 'Steps finished', value: stats.stepsDone, target: 25 },
+        { label: 'Level', value: stats.level, target: 3 },
+      ],
+    },
+    {
+      id: 'week-warrior',
+      title: 'Week Warrior',
+      desc: '21-day streak · 40 steps · 3 completed',
+      tier: 60,
+      layers: [
+        { label: 'Best streak', value: stats.bestStreak, target: 21 },
+        { label: 'Steps finished', value: stats.stepsDone, target: 40 },
+        { label: 'Completed', value: stats.completed, target: 3 },
+      ],
+    },
+    {
+      id: 'momentum',
+      title: 'Momentum',
+      desc: '60 steps · 5 areas · Level 5',
+      tier: 90,
+      layers: [
+        { label: 'Steps finished', value: stats.stepsDone, target: 60 },
+        { label: 'Active areas', value: stats.categories, target: 5 },
+        { label: 'Level', value: stats.level, target: 5 },
+      ],
+    },
+    {
+      id: 'rising-star',
+      title: 'Rising Star',
+      desc: 'Level 6 · 30-day streak · 5 completed',
+      tier: 120,
+      layers: [
+        { label: 'Level', value: stats.level, target: 6 },
+        { label: 'Best streak', value: stats.bestStreak, target: 30 },
+        { label: 'Completed', value: stats.completed, target: 5 },
+      ],
+    },
+    {
+      id: 'hat-trick',
+      title: 'Hat Trick',
+      desc: '8 completed · 90 steps · 6 areas',
+      tier: 150,
+      layers: [
+        { label: 'Completed', value: stats.completed, target: 8 },
+        { label: 'Steps finished', value: stats.stepsDone, target: 90 },
+        { label: 'Active areas', value: stats.categories, target: 6 },
+      ],
+    },
+    {
+      id: 'champion',
+      title: 'Champion',
+      desc: 'Level 10 · 45-day streak · 120 steps',
+      tier: 180,
+      layers: [
+        { label: 'Level', value: stats.level, target: 10 },
+        { label: 'Best streak', value: stats.bestStreak, target: 45 },
+        { label: 'Steps finished', value: stats.stepsDone, target: 120 },
+      ],
+    },
+    {
+      id: 'iron-will',
+      title: 'Iron Will',
+      desc: '60-day streak · 12 completed · Level 12',
+      tier: 240,
+      layers: [
+        { label: 'Best streak', value: stats.bestStreak, target: 60 },
+        { label: 'Completed', value: stats.completed, target: 12 },
+        { label: 'Level', value: stats.level, target: 12 },
+      ],
+    },
+    {
+      id: 'unstoppable',
+      title: 'Unstoppable',
+      desc: '180 steps · 90-day streak · 15 completed',
+      tier: 300,
+      layers: [
+        { label: 'Steps finished', value: stats.stepsDone, target: 180 },
+        { label: 'Best streak', value: stats.bestStreak, target: 90 },
+        { label: 'Completed', value: stats.completed, target: 15 },
+      ],
+    },
+    {
+      id: 'legend',
+      title: 'Legend',
+      desc: '20 completed · 120-day streak · Level 15',
+      tier: 365,
+      layers: [
+        { label: 'Completed', value: stats.completed, target: 20 },
+        { label: 'Best streak', value: stats.bestStreak, target: 120 },
+        { label: 'Level', value: stats.level, target: 15 },
+      ],
+    },
+  ]
+  return defs.map((badge) => {
+    const met = badge.layers.filter((l) => l.value >= l.target).length
+    const unlocked = met === badge.layers.length
+    const avgPct = Math.round(
+      (badge.layers.reduce((sum, l) => sum + Math.min(1, l.value / Math.max(1, l.target)), 0) /
+        badge.layers.length) *
+        100,
+    )
+    return {
+      ...badge,
+      target: 100,
+      value: unlocked ? 100 : avgPct,
+      unlocked,
+    }
+  })
 }

@@ -243,13 +243,48 @@ function timerSceneKind(habit: Habit): TimerSceneKind {
 }
 
 /** Large scene art shown in the focus timer card. */
-function TimerScene({ kind }: { kind: TimerSceneKind }) {
+function TimerScene({ kind, pct = 0 }: { kind: TimerSceneKind; pct?: number }) {
+  const ringR = 68
+  const ringC = 2 * Math.PI * ringR
+  const dashOffset = ringC * (1 - Math.max(0, Math.min(100, pct)) / 100)
+  const ringOverlay = (
+    <g className="tm-ring-wrap">
+      <circle cx="140" cy="86" r={ringR} fill="none" stroke="currentColor" strokeWidth="3.5" opacity="0.14" />
+      <circle
+        className="tm-ring-prog"
+        cx="140"
+        cy="86"
+        r={ringR}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeDasharray={ringC}
+        strokeDashoffset={dashOffset}
+        transform="rotate(-90 140 86)"
+        opacity="0.72"
+      />
+      <circle className="tm-spark s1" cx="62" cy="44" r="2.6" fill="currentColor" opacity="0.45" />
+      <circle className="tm-spark s2" cx="220" cy="40" r="2.2" fill="currentColor" opacity="0.4" />
+      <circle className="tm-spark s3" cx="236" cy="96" r="2" fill="currentColor" opacity="0.35" />
+      <circle className="tm-spark s4" cx="46" cy="94" r="2.2" fill="currentColor" opacity="0.35" />
+    </g>
+  )
   if (kind === 'meditation') {
     return (
       <svg className="focus-art focus-art-meditation" viewBox="0 0 280 170" aria-hidden="true">
+        <defs>
+          <radialGradient id="tmAura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.34" />
+            <stop offset="65%" stopColor="currentColor" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="140" cy="86" r="66" fill="url(#tmAura)" />
+        {ringOverlay}
         <ellipse className="tm-ripple r1" cx="140" cy="148" rx="96" ry="14" fill="none" stroke="currentColor" strokeWidth="1.6" />
         <ellipse className="tm-ripple r2" cx="140" cy="148" rx="64" ry="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        <ellipse cx="140" cy="146" rx="42" ry="7" fill="currentColor" opacity="0.18" />
+        <ellipse cx="140" cy="146" rx="44" ry="7" fill="currentColor" opacity="0.2" />
         <g className="tm-lotus">
           <ellipse className="tm-petal pl" cx="140" cy="128" rx="13" ry="34" fill="currentColor" opacity="0.28" />
           <ellipse className="tm-petal pr" cx="140" cy="128" rx="13" ry="34" fill="currentColor" opacity="0.28" />
@@ -258,12 +293,12 @@ function TimerScene({ kind }: { kind: TimerSceneKind }) {
           <ellipse className="tm-petal pc" cx="140" cy="128" rx="16" ry="38" fill="currentColor" opacity="0.55" />
         </g>
         <g className="tm-meditator" fill="currentColor">
-          <circle cx="140" cy="74" r="13" />
-          <path d="M118 112c0-16 10-27 22-27s22 11 22 27c0 6-10 10-22 10s-22-4-22-10Z" />
-          <path d="M104 122c8-10 20-12 36-12s28 2 36 12c-8 8-22 10-36 10s-28-2-36-10Z" opacity="0.85" />
+          <circle cx="140" cy="70" r="12.5" />
+          <path d="M118 109c0-16 10-27 22-27s22 11 22 27c0 6-10 10-22 10s-22-4-22-10Z" />
+          <path d="M104 119c8-10 20-12 36-12s28 2 36 12c-8 8-22 10-36 10s-28-2-36-10Z" opacity="0.88" />
         </g>
-        <g className="tm-breath" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.5">
-          <circle cx="140" cy="100" r="58" />
+        <g className="tm-breath" fill="none" stroke="currentColor" strokeWidth="1.8" opacity="0.45">
+          <circle cx="140" cy="86" r="52" />
         </g>
       </svg>
     )
@@ -271,55 +306,73 @@ function TimerScene({ kind }: { kind: TimerSceneKind }) {
   if (kind === 'gym') {
     return (
       <svg className="focus-art focus-art-gym" viewBox="0 0 280 170" aria-hidden="true">
-        <rect x="24" y="138" width="232" height="12" rx="6" fill="currentColor" opacity="0.22" />
+        <defs>
+          <radialGradient id="tmGymAura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="140" cy="86" r="64" fill="url(#tmGymAura)" />
+        {ringOverlay}
+        <rect x="28" y="138" width="224" height="10" rx="5" fill="currentColor" opacity="0.22" />
         <g className="tm-dumbbell" fill="currentColor">
-          <rect x="86" y="76" width="108" height="10" rx="5" opacity="0.7" />
+          <rect x="86" y="76" width="108" height="10" rx="5" opacity="0.78" />
           <rect x="74" y="60" width="16" height="42" rx="6" />
           <rect x="58" y="66" width="12" height="30" rx="5" opacity="0.85" />
           <rect x="190" y="60" width="16" height="42" rx="6" />
           <rect x="210" y="66" width="12" height="30" rx="5" opacity="0.85" />
         </g>
         <g className="tm-kettlebell">
-          <path d="M40 92a14 14 0 0 1 28 0" fill="none" stroke="currentColor" strokeWidth="5" />
-          <circle cx="54" cy="116" r="22" fill="currentColor" />
-          <circle cx="54" cy="116" r="13" fill="#fff" opacity="0.2" />
+          <path d="M40 94a13 13 0 0 1 26 0" fill="none" stroke="currentColor" strokeWidth="4.5" />
+          <circle cx="53" cy="117" r="20" fill="currentColor" />
+          <circle cx="53" cy="117" r="11" fill="#fff" opacity="0.22" />
         </g>
         <g className="tm-bottle">
-          <rect x="232" y="92" width="18" height="44" rx="6" fill="currentColor" opacity="0.85" />
-          <rect x="237" y="82" width="8" height="12" rx="3" fill="currentColor" />
+          <rect x="228" y="92" width="18" height="44" rx="6" fill="currentColor" opacity="0.86" />
+          <rect x="233" y="82" width="8" height="12" rx="3" fill="currentColor" />
+          <rect x="231" y="106" width="12" height="14" rx="2" fill="#fff" opacity="0.22" />
         </g>
         <g className="tm-towel">
-          <rect x="94" y="110" width="92" height="9" rx="4" fill="currentColor" opacity="0.4" />
-          <rect x="104" y="120" width="72" height="8" rx="4" fill="currentColor" opacity="0.3" />
+          <rect x="94" y="112" width="92" height="8" rx="4" fill="currentColor" opacity="0.38" />
+          <rect x="104" y="122" width="72" height="7" rx="3.5" fill="currentColor" opacity="0.28" />
         </g>
       </svg>
     )
   }
   return (
     <svg className="focus-art focus-art-study" viewBox="0 0 280 170" aria-hidden="true">
-      <rect x="26" y="128" width="228" height="10" rx="5" fill="currentColor" opacity="0.3" />
-      <rect x="52" y="128" width="8" height="30" rx="3" fill="currentColor" opacity="0.22" />
-      <rect x="220" y="128" width="8" height="30" rx="3" fill="currentColor" opacity="0.22" />
+      <defs>
+        <radialGradient id="tmStudyAura" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.26" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="140" cy="86" r="64" fill="url(#tmStudyAura)" />
+      {ringOverlay}
+      <rect x="28" y="130" width="224" height="9" rx="4.5" fill="currentColor" opacity="0.3" />
+      <rect x="52" y="130" width="8" height="26" rx="3" fill="currentColor" opacity="0.22" />
+      <rect x="220" y="130" width="8" height="26" rx="3" fill="currentColor" opacity="0.22" />
       <g className="tm-laptop">
-        <rect x="100" y="62" width="98" height="60" rx="7" fill="currentColor" />
-        <rect x="107" y="69" width="84" height="44" rx="4" fill="#fff" opacity="0.65" />
-        <rect x="86" y="122" width="126" height="7" rx="3.5" fill="currentColor" opacity="0.7" />
-        <path d="M118 82h34M118 92h52M118 102h24" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
+        <rect x="100" y="64" width="96" height="58" rx="7" fill="currentColor" />
+        <rect x="107" y="71" width="82" height="42" rx="4" fill="#fff" opacity="0.72" />
+        <rect x="86" y="122" width="124" height="7" rx="3.5" fill="currentColor" opacity="0.72" />
+        <path d="M118 84h34M118 94h52M118 104h24" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.48" />
       </g>
       <g className="tm-lamp">
-        <path d="M60 128V84l26-20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-        <path d="M76 56l30 10-14 22-28-12Z" fill="currentColor" />
-        <circle className="tm-lamp-glow" cx="94" cy="76" r="20" fill="currentColor" opacity="0.16" />
+        <path d="M62 130V86l24-20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+        <path d="M76 58l28 10-14 20-26-11Z" fill="currentColor" />
+        <polygon points="88,78 66,130 116,130" fill="currentColor" opacity="0.09" />
+        <circle className="tm-lamp-glow" cx="94" cy="76" r="20" fill="currentColor" opacity="0.18" />
       </g>
       <g className="tm-books">
-        <rect x="208" y="110" width="36" height="9" rx="3" fill="currentColor" opacity="0.55" />
-        <rect x="212" y="119" width="30" height="9" rx="3" fill="currentColor" opacity="0.4" />
-        <rect x="216" y="101" width="28" height="9" rx="3" fill="currentColor" opacity="0.7" />
+        <rect x="206" y="112" width="36" height="9" rx="3" fill="currentColor" opacity="0.58" />
+        <rect x="210" y="121" width="30" height="9" rx="3" fill="currentColor" opacity="0.42" />
+        <rect x="214" y="103" width="28" height="9" rx="3" fill="currentColor" opacity="0.72" />
       </g>
       <g className="tm-mug">
-        <rect x="52" y="108" width="22" height="20" rx="4" fill="currentColor" opacity="0.7" />
-        <path d="M74 113h6a6 6 0 0 1 0 12h-6" fill="none" stroke="currentColor" strokeWidth="3" />
-        <path className="tm-steam" d="M58 102c-3-5 3-8 0-13M67 102c-3-5 3-8 0-13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+        <rect x="52" y="110" width="22" height="20" rx="4" fill="currentColor" opacity="0.72" />
+        <path d="M74 115h6a6 6 0 0 1 0 12h-6" fill="none" stroke="currentColor" strokeWidth="3" />
+        <path className="tm-steam" d="M58 104c-3-5 3-8 0-13M67 104c-3-5 3-8 0-13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.45" />
       </g>
     </svg>
   )
@@ -1250,7 +1303,7 @@ export function HabitsCard({
                   </span>
                 </div>
                 <div className="focus-stage">
-                  <TimerScene kind={sceneKind} />
+                  <TimerScene kind={sceneKind} pct={donePct} />
                 </div>
                 <div className="focus-time" aria-live="polite">
                   {String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}

@@ -3,7 +3,7 @@ import { formatNumber, type Badge, type LevelInfo } from './game'
 import { BadgeArt, streakFlameTier } from './illustrations'
 import { Ring } from './Ring'
 import { Friends } from './Friends'
-import type { PublicProfile } from './social'
+import { buildDailyLog, type PublicProfile } from './social'
 import type { AppData } from './store'
 import type { User } from '../shared/types'
 
@@ -39,6 +39,7 @@ export function Awards({
     resolutionsCompleted: completed,
     stepsDone,
     updatedAt: 0,
+    dailyLog: buildDailyLog(data),
   }
   return (
     <div className="page awards-page">
@@ -126,6 +127,7 @@ export function Awards({
           {badges.map((badge, idx) => {
             const percent = Math.min(100, Math.round((badge.value / badge.target) * 100))
             const tier = streakFlameTier(badge.tier)
+            const metLayers = badge.layers.filter((l) => l.value >= l.target).length
             return (
               <button
                 key={badge.id}
@@ -142,7 +144,7 @@ export function Awards({
                 <div className="badge-card-top">
                   <span className="badge-seq-num">#{idx + 1}</span>
                   <span className={`badge-status-pill ${badge.unlocked ? 'earned' : ''}`}>
-                    {badge.unlocked ? '✓ Earned' : `${formatNumber(Math.min(badge.value, badge.target))} / ${formatNumber(badge.target)}`}
+                    {badge.unlocked ? '✓ Earned' : `${metLayers}/${badge.layers.length} layers`}
                   </span>
                 </div>
                 <div className="badge-card-body">
@@ -153,6 +155,17 @@ export function Awards({
                     <strong>{badge.title}</strong>
                     <span>{badge.desc}</span>
                   </div>
+                </div>
+                <div className="badge-layers">
+                  {badge.layers.map((layer) => {
+                    const done = layer.value >= layer.target
+                    return (
+                      <span key={layer.label} className={`badge-layer-chip ${done ? 'met' : ''}`}>
+                        {done ? '✓ ' : ''}
+                        {formatNumber(Math.min(layer.value, layer.target))}/{formatNumber(layer.target)} {layer.label}
+                      </span>
+                    )
+                  })}
                 </div>
                 <div className="bar">
                   <i style={{ width: `${badge.unlocked ? 100 : percent}%` }} />
@@ -191,8 +204,20 @@ export function Awards({
               </div>
             </div>
             <div className="badge-guide-box">
-              <strong>How to earn this league card</strong>
-              <p>{selectedBadge.badge.desc}</p>
+              <strong>Conditioned layers required</strong>
+              <ul className="badge-layer-list">
+                {selectedBadge.badge.layers.map((layer) => {
+                  const done = layer.value >= layer.target
+                  return (
+                    <li key={layer.label} className={done ? 'met' : ''}>
+                      <span>{done ? '✓' : '○'} {layer.label}</span>
+                      <strong>
+                        {formatNumber(Math.min(layer.value, layer.target))} / {formatNumber(layer.target)}
+                      </strong>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
             <div className="badge-guide-prog">
               <div className="badge-guide-prog-head">
