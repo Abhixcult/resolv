@@ -9785,3 +9785,179 @@ html[data-color-mode='dark'] .lib-pill-btn.active {
   background: rgba(212, 132, 92, 0.25);
   color: #ffd8c2;
 }
+
+
+/* ------------------------------------------------------------------ */
+/*  Round 23: AppSelect themed dropdowns, 3D bat natural wingbeat,    */
+/*  magnified lightning glow, and Video/Article cover styles          */
+/* ------------------------------------------------------------------ */
+
+/* Themed AppSelect component (replaces all native OS/Android dropdowns) */
+.app-select-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.app-select-btn.is-open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.app-select-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.app-select-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-select-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.app-select-chev {
+  flex: none;
+  opacity: 0.7;
+  transition: transform 0.15s ease;
+}
+.app-select-btn.is-open .app-select-chev {
+  transform: rotate(180deg);
+}
+.app-select-menu {
+  position: fixed !important;
+  z-index: 4000 !important;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.app-select-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.app-select-opt:hover {
+  background: rgba(43, 38, 34, 0.07);
+}
+.app-select-opt.active {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+html[data-color-mode='dark'] .app-select-btn,
+html[data-color-mode='dark'] .app-select-menu {
+  background: #232836;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #edf1f8;
+}
+html[data-color-mode='dark'] .app-select-opt:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+html[data-color-mode='dark'] .app-select-opt.active {
+  background: rgba(212, 132, 92, 0.25);
+  color: #ffd8c2;
+}
+
+/* Natural 3D bat wingbeat (smooth bird-like glide, no mechanical flip-flop) */
+.fx-bat-wing-l {
+  transform-box: fill-box;
+  transform-origin: 100% 45%;
+  animation: fx-bat-wing-l 1.35s ease-in-out infinite alternate;
+}
+.fx-bat-wing-r {
+  transform-box: fill-box;
+  transform-origin: 0% 45%;
+  animation: fx-bat-wing-r 1.35s ease-in-out infinite alternate;
+}
+@keyframes fx-bat-wing-l {
+  0% { transform: rotate(-10deg) scaleY(0.92); }
+  100% { transform: rotate(11deg) scaleY(1.04); }
+}
+@keyframes fx-bat-wing-r {
+  0% { transform: rotate(10deg) scaleY(0.92); }
+  100% { transform: rotate(-11deg) scaleY(1.04); }
+}
+
+/* Magnified live thunderstorm lightning & sky flash */
+.hs-lightning {
+  filter: drop-shadow(0 0 8px rgba(255, 240, 150, 0.9));
+}
+.hs-thunder-glow {
+  animation: hs-thunder-glow 7.5s ease-in-out infinite;
+}
+@keyframes hs-thunder-glow {
+  0%, 86%, 91%, 94%, 100% { opacity: 0; }
+  88% { opacity: 0.28; }
+  92% { opacity: 0.14; }
+}
+
+/* Distinct Video thumbnail & Article editorial cover styles */
+.book-cover-box.is-video,
+.book-cover-thumb.is-video {
+  border-radius: 12px !important;
+}
+.book-video-play {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(15, 18, 28, 0.72);
+  color: #ffffff;
+  font-size: 10px;
+  display: grid;
+  place-items: center;
+  padding-left: 2px;
+  z-index: 3;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.book-article-mast {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  z-index: 3;
+}

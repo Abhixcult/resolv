@@ -723,6 +723,7 @@ export function Home({
           <LibraryCard
             books={workspace.books}
             readingGoal={data.prefs.readingGoalYear ?? 24}
+            categories={data.categories}
           />
           <SleepCard
             sleepLogs={workspace.sleepLogs}

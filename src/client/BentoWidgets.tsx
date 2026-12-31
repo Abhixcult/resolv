@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AppSelect } from './AppSelect'
 import type {
   AppTheme,
   Book,
@@ -1000,12 +1001,12 @@ export function HabitsCard({
                   ))}
                 </div>
               </div>
-              <label className="modal-field">
+              <div className="modal-field">
                 <span>Occurrence</span>
-                <select
+                <AppSelect
                   value={newCadence}
-                  onChange={(e) => {
-                    const next = e.target.value as 'once' | 'daily' | 'weekly'
+                  onChange={(nextVal) => {
+                    const next = nextVal as 'once' | 'daily' | 'weekly'
                     setNewCadence(next)
                     if (next === 'daily') setNewDays(ALL_DAYS)
                     else if (next === 'weekly') setNewDays((prev) => (prev.length > 0 ? prev : ALL_DAYS))
@@ -1014,12 +1015,13 @@ export function HabitsCard({
                       if (!newOnceDate) setNewOnceDate(today)
                     }
                   }}
-                >
-                  <option value="once">One time</option>
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                </select>
-              </label>
+                  options={[
+                    { value: 'once', label: 'One time' },
+                    { value: 'daily', label: 'Daily' },
+                    { value: 'weekly', label: 'Weekly' },
+                  ]}
+                />
+              </div>
               {newCadence === 'once' && (
                 <label className="modal-field">
                   <span>Date (default today)</span>
@@ -1038,15 +1040,18 @@ export function HabitsCard({
                   onChange={(e) => setNewTime(e.target.value)}
                 />
               </label>
-              <label className="modal-field">
+              <div className="modal-field">
                 <span>Supports resolution</span>
-                <select value={newResId} onChange={(e) => setNewResId(e.target.value)} aria-label="Supports resolution">
-                  <option value="">Individual habit (no link)</option>
-                  {resolutions.map((r) => (
-                    <option key={r.id} value={r.id}>{r.title}</option>
-                  ))}
-                </select>
-              </label>
+                <AppSelect
+                  value={newResId}
+                  onChange={(v) => setNewResId(v)}
+                  ariaLabel="Supports resolution"
+                  options={[
+                    { value: '', label: 'Individual habit (no link)' },
+                    ...resolutions.map((r) => ({ value: r.id, label: r.title })),
+                  ]}
+                />
+              </div>
               {newCadence === 'weekly' && (
                 <div className="modal-field full">
                   <span>Repeat on days (all days selected by default)</span>
@@ -1257,17 +1262,17 @@ export function HabitsCard({
                         ✎ Edit habit
                       </button>
                       {resolutions.length > 0 && (
-                        <label className="hab-menu-link">
+                        <div className="hab-menu-link">
                           <span>Supports resolution</span>
-                          <select
+                          <AppSelect
                             className="hab-menu-select"
                             value={
                               resolutions.find(
                                 (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
                               )?.id ?? ''
                             }
-                            onChange={(e) => {
-                              const nextResId = e.target.value || null
+                            onChange={(v) => {
+                              const nextResId = v || null
                               onUpdateHabits(
                                 habits.map((h) =>
                                   h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
@@ -1275,13 +1280,12 @@ export function HabitsCard({
                               )
                               setMenuId(null)
                             }}
-                          >
-                            <option value="">Individual habit</option>
-                            {resolutions.map((r) => (
-                              <option key={r.id} value={r.id}>{r.title}</option>
-                            ))}
-                          </select>
-                        </label>
+                            options={[
+                              { value: '', label: 'Individual habit' },
+                              ...resolutions.map((r) => ({ value: r.id, label: r.title })),
+                            ]}
+                          />
+                        </div>
                       )}
                       <button
                         type="button"
@@ -1513,15 +1517,18 @@ export function HabitsCard({
 export function LibraryCard({
   books,
   readingGoal,
+  categories = [],
 }: {
   books: Book[]
   readingGoal: number
+  categories?: Category[]
 }) {
   const [selectedBook, setSelectedBook] = useState<Book | null>(null)
   const reading = books.filter((b) => b.status === 'reading').slice(0, 2)
   const finished = books.filter((b) => b.status === 'finished')
   const year = new Date().getFullYear()
   const goalPct = Math.min(100, Math.round((finished.length / Math.max(1, readingGoal)) * 100))
+  const areaThemeFor = (b: Book) => categories.find((c) => c.id === b.categoryId)?.theme ?? null
 
   return (
     <section className="bento-card bento-library" aria-label="Library">
@@ -1561,7 +1568,8 @@ export function LibraryCard({
               </button>
             ) : (
               reading.map((b) => {
-                const theme = bookCoverTheme(b.title, b.author)
+                const theme = bookCoverTheme(b.title, b.author, areaThemeFor(b))
+                const kindClass = b.kind === 'video' ? 'is-video' : b.kind === 'article' ? 'is-article' : ''
                 return (
                 <div
                   key={b.id}
@@ -1576,8 +1584,14 @@ export function LibraryCard({
                     }
                   }}
                 >
-                  <div className="book-cover-box" style={{ background: theme.bg, color: theme.fg }}>
-                    <span className="book-ribbon" />
+                  <div className={`book-cover-box ${kindClass}`} style={{ background: theme.bg, color: theme.fg }}>
+                    {b.kind === 'video' ? (
+                      <span className="book-video-play" aria-hidden="true">▶</span>
+                    ) : b.kind === 'article' ? (
+                      <span className="book-article-mast" aria-hidden="true">ARTICLE</span>
+                    ) : (
+                      <span className="book-ribbon" />
+                    )}
                     <svg className="book-cover-art" viewBox="0 0 78 108" aria-hidden="true">
                       {theme.motif === 'waves' && (
                         <>
@@ -1651,7 +1665,7 @@ export function LibraryCard({
           <div className="shelf-right-cluster">
             <div className="shelf-spines">
               {finished.slice(0, 6).map((b, i) => {
-                const theme = bookCoverTheme(b.title, b.author)
+                const theme = bookCoverTheme(b.title, b.author, areaThemeFor(b))
                 return (
                 <div
                   key={b.id}
@@ -1681,7 +1695,7 @@ export function LibraryCard({
         <div className="shelf-row bottom">
           <div className="shelf-spines">
             {finished.slice(6, 16).map((b, i) => {
-              const theme = bookCoverTheme(b.title, b.author)
+              const theme = bookCoverTheme(b.title, b.author, areaThemeFor(b))
               return (
               <div
                 key={b.id}
@@ -1725,14 +1739,46 @@ export function LibraryCard({
               <rect x="7" y="14" width="10" height="26" rx="2" fill="#f5eee4" />
               <rect x="7" y="19" width="10" height="4" fill="#d96b52" />
             </svg>
-            {/* Cat silhouette sitting flush on plank with twinkling eyes, twitching ears & wagging tail */}
-            <svg className="shelf-cat-svg" width="34" height="42" viewBox="0 0 34 42" aria-hidden="true">
-              <path d="M8 42 L8 22 C8 16 11 13 14 13 L22 13 C25 13 26 17 26 23 L26 42 Z" fill="#3f384d" stroke="rgba(255, 244, 224, 0.35)" strokeWidth="0.9" />
-              <path className="lib-cat-ear l" d="M14 13 L11 6 L16 10 Z" fill="#3f384d" stroke="rgba(255, 244, 224, 0.35)" strokeWidth="0.8" />
-              <path className="lib-cat-ear r" d="M22 13 L25 6 L20 10 Z" fill="#3f384d" stroke="rgba(255, 244, 224, 0.35)" strokeWidth="0.8" />
-              <path className="lib-cat-tail" d="M26 36 C32 36 33 28 30 24" fill="none" stroke="#3f384d" strokeWidth="3.2" strokeLinecap="round" />
-              <circle className="lib-cat-eye" cx="15" cy="16" r="1.5" fill="#ffd45e" />
-              <circle className="lib-cat-eye" cx="21" cy="16" r="1.5" fill="#ffd45e" />
+            {/* Natural curled seated cat silhouette with soft shading, whiskers, tucked paws & graceful tail */}
+            <svg className="shelf-cat-svg" width="42" height="44" viewBox="0 0 42 44" aria-hidden="true">
+              <defs>
+                <linearGradient id="catFur" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#4c435c" />
+                  <stop offset="100%" stopColor="#2c2638" />
+                </linearGradient>
+              </defs>
+              <path
+                className="lib-cat-tail"
+                d="M28 39 C36 39, 39 33, 36 27 C34 23, 37 20, 39 22"
+                fill="none"
+                stroke="#3a3248"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+              />
+              {/* Seated rounded body & haunch */}
+              <path
+                d="M11 42 C9 35, 10 26, 14 21 C15 19, 23 19, 25 22 C29 27, 30 35, 28 42 Z"
+                fill="url(#catFur)"
+                stroke="rgba(255, 244, 224, 0.25)"
+                strokeWidth="0.8"
+              />
+              {/* Tucked front paws */}
+              <ellipse cx="15" cy="41.5" rx="3.2" ry="1.8" fill="#554b66" />
+              <ellipse cx="22" cy="41.5" rx="3.2" ry="1.8" fill="#554b66" />
+              {/* Soft chest tuft */}
+              <path d="M16 25 Q18.5 31 21 25" fill="none" stroke="rgba(255,244,224,0.22)" strokeWidth="1.3" strokeLinecap="round" />
+              {/* Head */}
+              <circle cx="18.5" cy="15.5" r="6.6" fill="url(#catFur)" stroke="rgba(255, 244, 224, 0.25)" strokeWidth="0.8" />
+              {/* Natural ears with inner pink */}
+              <path className="lib-cat-ear l" d="M13.2 12 L11.5 5.2 L16.8 9.6 Z" fill="#3f374f" />
+              <path d="M13.5 10.8 L12.5 6.8 L15.8 9.5 Z" fill="#c98895" opacity="0.7" />
+              <path className="lib-cat-ear r" d="M23.8 12 L25.5 5.2 L20.2 9.6 Z" fill="#3f374f" />
+              <path d="M23.5 10.8 L24.5 6.8 L21.2 9.5 Z" fill="#c98895" opacity="0.7" />
+              {/* Eyes, nose & subtle whiskers */}
+              <ellipse className="lib-cat-eye" cx="16.2" cy="15" rx="1.25" ry="1.45" fill="#ffd970" />
+              <ellipse className="lib-cat-eye" cx="20.8" cy="15" rx="1.25" ry="1.45" fill="#ffd970" />
+              <polygon points="18.5,17.8 17.7,16.8 19.3,16.8" fill="#e59aa8" />
+              <path d="M13 17.2 L9.5 16.5 M13 18.2 L9.5 18.5 M24 17.2 L27.5 16.5 M24 18.2 L27.5 18.5" stroke="rgba(255,244,224,0.4)" strokeWidth="0.7" strokeLinecap="round" />
             </svg>
           </div>
         </div>

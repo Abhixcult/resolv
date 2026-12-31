@@ -886,23 +886,45 @@ export function HeroScene({
           <rect x="0" y="0" width="960" height="400" fill="#080d1e" opacity="0.46" />
         )}
 
-        {/* Rainy thunderstorm clouds & subtle lightning */}
+        {/* Rainy thunderstorm clouds & magnified live lightning */}
         {rainy && (
           <g className="hs-storm-clouds">
-            <g transform="translate(120 72)"><Cloud x={0} y={0} s={0.95} o={0.84} tint="#6e839a" /></g>
-            <g transform="translate(340 62)"><Cloud x={0} y={0} s={1.05} o={0.88} tint="#5f748c" /></g>
-            <g transform="translate(590 70)"><Cloud x={0} y={0} s={0.98} o={0.86} tint="#687d95" /></g>
-            <g transform="translate(810 64)"><Cloud x={0} y={0} s={0.9} o={0.82} tint="#62778f" /></g>
-            <path
-              className="hs-lightning"
-              d="M362 96 L348 134 L364 134 L350 172 L378 126 L360 126 Z"
-              fill="#ffe89a"
-            />
-            <path
-              className="hs-lightning l2"
-              d="M668 98 L656 130 L670 130 L658 164 L682 122 L666 122 Z"
-              fill="#ffe89a"
-            />
+            <g transform="translate(80 42)"><Cloud x={0} y={0} s={1.15} o={0.78} tint="#475a70" /></g>
+            <g transform="translate(270 30)"><Cloud x={0} y={0} s={1.28} o={0.84} tint="#3e5166" /></g>
+            <g transform="translate(490 36)"><Cloud x={0} y={0} s={1.22} o={0.82} tint="#45586e" /></g>
+            <g transform="translate(710 28)"><Cloud x={0} y={0} s={1.25} o={0.85} tint="#3c4f64" /></g>
+            <g transform="translate(880 44)"><Cloud x={0} y={0} s={1.1} o={0.78} tint="#485b72" /></g>
+            <g transform="translate(170 68)"><Cloud x={0} y={0} s={0.96} o={0.9} tint="#586d84" /></g>
+            <g transform="translate(410 64)"><Cloud x={0} y={0} s={1.04} o={0.92} tint="#50657c" /></g>
+            <g transform="translate(650 68)"><Cloud x={0} y={0} s={0.98} o={0.9} tint="#556a81" /></g>
+            <g transform="translate(830 70)"><Cloud x={0} y={0} s={0.92} o={0.88} tint="#4d6278" /></g>
+            <rect className="hs-thunder-glow" x="0" y="0" width="960" height="260" fill="#dff0ff" opacity="0" />
+            <g className="hs-lightning">
+              <path
+                d="M366 78 L342 138 L368 138 L338 228 L394 128 L366 128 L384 78 Z"
+                fill="#fff09a"
+              />
+              <path
+                d="M356 138 L332 184 L344 184 L334 214"
+                fill="none"
+                stroke="#fff6c4"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+              />
+            </g>
+            <g className="hs-lightning l2">
+              <path
+                d="M684 76 L662 132 L686 132 L658 218 L710 124 L684 124 L700 76 Z"
+                fill="#fff09a"
+              />
+              <path
+                d="M674 132 L696 176 L686 176 L694 204"
+                fill="none"
+                stroke="#fff6c4"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </g>
           </g>
         )}
 
@@ -1390,13 +1412,32 @@ const sparkStarArt = (color: string) => (
 )
 
 const batArt = (
-  <svg viewBox="0 0 64 30" aria-hidden="true">
-    <g className="fx-bat-wings">
+  <svg viewBox="0 0 76 34" aria-hidden="true">
+    <defs>
+      <linearGradient id="batBodyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#3c3152" />
+        <stop offset="100%" stopColor="#14101d" />
+      </linearGradient>
+    </defs>
+    <g className="fx-bat-wing-l">
       <path
-        d="M32 13c-1.4-2.2-2.2-4.6-2-6.8.8 1.5 1.5 2.4 2 2.8.5-.4 1.2-1.3 2-2.8.2 2.2-.6 4.6-2 6.8Zm0 0c-4.5-6.2-12.5-9.5-22-7.5-3.4.7-6.4 2.3-9 4.5 4.2.5 7.4 2.4 9.5 5.6 2.8-2.2 6.2-2.6 9.5-1.2 2.4 1 4.4 2.8 6.4 5.2 1.2 1.4 2.6 2.5 5.6 2.5s4.4-1.1 5.6-2.5c2-2.4 4-4.2 6.4-5.2 3.3-1.4 6.7-1 9.5 1.2 2.1-3.2 5.3-5.1 9.5-5.6-2.6-2.2-5.6-3.8-9-4.5-9.5-2-17.5 1.3-22 7.5Z"
-        fill="#1e1b28"
+        d="M36 16 C29 8, 17 4, 4 9 C9 12, 12 16, 13 21 C18 18, 22 18, 26 22 C29 19, 33 19, 36 22 Z"
+        fill="url(#batBodyGrad)"
       />
+      <path d="M35 16 Q21 10 8 11" fill="none" stroke="rgba(180,160,220,0.28)" strokeWidth="0.9" />
     </g>
+    <g className="fx-bat-wing-r">
+      <path
+        d="M40 16 C47 8, 59 4, 72 9 C67 12, 64 16, 63 21 C58 18, 54 18, 50 22 C47 19, 43 19, 40 22 Z"
+        fill="url(#batBodyGrad)"
+      />
+      <path d="M41 16 Q55 10 68 11" fill="none" stroke="rgba(180,160,220,0.28)" strokeWidth="0.9" />
+    </g>
+    {/* Sculpted head, pointed ears & body */}
+    <ellipse cx="38" cy="18" rx="4.2" ry="6.2" fill="#231c31" />
+    <path d="M35 13 L33.5 7.5 L37 11.5 Z M41 13 L42.5 7.5 L39 11.5 Z" fill="#2e2540" />
+    <circle cx="36.6" cy="14.5" r="0.8" fill="#ffd98a" opacity="0.85" />
+    <circle cx="39.4" cy="14.5" r="0.8" fill="#ffd98a" opacity="0.85" />
   </svg>
 )
 
@@ -1473,11 +1514,11 @@ export function HeroThemeFX({
         `fx-drop w${i % 2}`,
         {
           left: `${lane(i, total, 2)}%`,
-          top: `${16 + fxRand(i, 9) * 8}%`,
+          top: `${29 + fxRand(i, 9) * 8}%`,
           width: `${w}px`,
           height: `${h}px`,
           '--o': 0.55 + fxRand(i, 6) * 0.4,
-          '--fall': `${preview ? 200 : 380}px`,
+          '--fall': `${preview ? 180 : 320}px`,
           '--slant': `${-10 - fxRand(i, 5) * 18}px`,
           '--sway': `${8 + fxRand(i, 8) * 10}px`,
           animationDuration: `${9 + fxRand(i, 3) * 5}s`,

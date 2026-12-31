@@ -99,28 +99,80 @@ public class MainActivity extends BridgeActivity {
             return code;
         }
 
+        private android.os.Vibrator resolveVibrator() {
+            android.os.Vibrator vib = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                android.os.VibratorManager vm = (android.os.VibratorManager) activity.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE);
+                if (vm != null) vib = vm.getDefaultVibrator();
+            }
+            if (vib == null) {
+                vib = (android.os.Vibrator) activity.getSystemService(android.content.Context.VIBRATOR_SERVICE);
+            }
+            return vib;
+        }
+
         @JavascriptInterface
         public void vibrate(long ms) {
-            long dur = Math.max(25L, Math.min(800L, ms));
+            long dur = Math.max(40L, Math.min(3500L, ms));
             activity.runOnUiThread(() -> {
                 try {
-                    android.os.Vibrator vib = null;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        android.os.VibratorManager vm = (android.os.VibratorManager) activity.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE);
-                        if (vm != null) vib = vm.getDefaultVibrator();
-                    }
-                    if (vib == null) {
-                        vib = (android.os.Vibrator) activity.getSystemService(android.content.Context.VIBRATOR_SERVICE);
-                    }
+                    android.os.Vibrator vib = resolveVibrator();
                     if (vib != null && vib.hasVibrator()) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            vib.vibrate(android.os.VibrationEffect.createOneShot(dur, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                            android.os.VibrationEffect eff = android.os.VibrationEffect.createOneShot(dur, 255);
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                vib.vibrate(eff, new android.os.VibrationAttributes.Builder()
+                                        .setUsage(android.os.VibrationAttributes.USAGE_ALARM).build());
+                            } else {
+                                vib.vibrate(eff);
+                            }
                         } else {
                             vib.vibrate(dur);
                         }
                     } else {
                         View decor = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
-                        if (decor != null) decor.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                        if (decor != null) decor.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void vibratePattern(String csv) {
+            if (csv == null || csv.trim().isEmpty()) {
+                vibrate(2500L);
+                return;
+            }
+            String[] parts = csv.split(",");
+            long[] timings = new long[parts.length];
+            int[] amps = new int[parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                long v = 120L;
+                try {
+                    v = Math.max(30L, Math.min(1500L, Long.parseLong(parts[i].trim())));
+                } catch (NumberFormatException ignored) {
+                }
+                timings[i] = v;
+                amps[i] = (i % 2 == 0) ? 255 : 0;
+            }
+            activity.runOnUiThread(() -> {
+                try {
+                    android.os.Vibrator vib = resolveVibrator();
+                    if (vib != null && vib.hasVibrator()) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            android.os.VibrationEffect eff = android.os.VibrationEffect.createWaveform(timings, amps, -1);
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                vib.vibrate(eff, new android.os.VibrationAttributes.Builder()
+                                        .setUsage(android.os.VibrationAttributes.USAGE_ALARM).build());
+                            } else {
+                                vib.vibrate(eff);
+                            }
+                        } else {
+                            long total = 0L;
+                            for (int i = 0; i < timings.length; i += 2) total += timings[i];
+                            vib.vibrate(Math.min(3500L, Math.max(300L, total)));
+                        }
                     }
                 } catch (Exception ignored) {
                 }

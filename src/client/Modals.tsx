@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { AppSelect } from './AppSelect'
 import type { BannerId, Category, Resolution, Theme } from '../shared/types'
 import { THEMES } from '../shared/types'
 import {
@@ -176,20 +177,20 @@ export function ResolutionModal({
           />
         </label>
         <div className="two">
-          <label className="field">
+          <div className="field">
             <span>Area</span>
-            <select
+            <AppSelect
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-              style={{ borderColor: meta.accent }}
-            >
-              {categories.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(v) => setCategoryId(v)}
+              options={categories
+                .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
+                .map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                  dotColor: THEME_META[item.theme]?.accent,
+                }))}
+            />
+          </div>
           <label className="field">
             <span>Why does it matter? (optional)</span>
             <input

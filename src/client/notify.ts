@@ -204,14 +204,17 @@ export function playCelebration(kind: CelebrationSound): void {
   sparkle(ctx, t + 0.95)
 }
 
-// A light tap + chime felt on every completed habit, task, step or water glass.
+// High-intensity tap + chime felt on every completed habit, task, minor step or water glass.
 export function tapFeedback(): void {
   try {
     const native = (
-      window as unknown as { ResolvNative?: { vibrate?: (ms: number) => void } }
+      window as unknown as {
+        ResolvNative?: { vibrate?: (ms: number) => void; vibratePattern?: (csv: string) => void }
+      }
     ).ResolvNative
-    native?.vibrate?.(45)
-    navigator.vibrate?.(40)
+    if (native?.vibratePattern) native.vibratePattern('160,60,180')
+    else native?.vibrate?.(220)
+    navigator.vibrate?.([160, 60, 180])
   } catch {
     // Ignore unsupported vibration.
   }
@@ -219,28 +222,32 @@ export function tapFeedback(): void {
     const ctx = audio()
     if (ctx) {
       const t = ctx.currentTime + 0.01
-      tone(ctx, 680, t, 0.07, 'triangle', 0.08, 920)
+      tone(ctx, 680, t, 0.08, 'triangle', 0.1, 940)
     }
   } catch {
     // Ignore audio errors.
   }
 }
 
-// Phone vibration for celebrations and alarms when the device supports it.
-// Uses native Android Vibrator bridge when running in the APK, plus navigator.vibrate on web.
+// High-intensity 2.5+ second phone vibration for celebrations, major steps, and alarms.
+// Uses native Android VibratorManager waveform at full amplitude (255) plus navigator.vibrate.
 export function buzz(pattern: number | number[]): void {
   try {
-    const totalMs = Array.isArray(pattern)
-      ? Math.min(500, Math.max(180, pattern.reduce((a, b, i) => a + (i % 2 === 0 ? b : 0), 0)))
-      : Math.max(180, pattern * 2)
     const native = (
-      window as unknown as { ResolvNative?: { vibrate?: (ms: number) => void } }
+      window as unknown as {
+        ResolvNative?: { vibrate?: (ms: number) => void; vibratePattern?: (csv: string) => void }
+      }
     ).ResolvNative
-    native?.vibrate?.(totalMs)
-    const scaled = Array.isArray(pattern)
-      ? pattern.map((value, i) => (i % 2 === 0 ? Math.max(140, value * 1.8) : Math.max(70, value)))
-      : Math.max(180, pattern * 2)
-    navigator.vibrate?.(scaled)
+    const wave =
+      Array.isArray(pattern) && pattern.length >= 3
+        ? [500, 80, 600, 80, 700, 80, 650]
+        : [550, 80, 650, 80, 700, 80, 600]
+    if (native?.vibratePattern) {
+      native.vibratePattern(wave.join(','))
+    } else {
+      native?.vibrate?.(2600)
+    }
+    navigator.vibrate?.(wave)
   } catch {
     // Ignore unsupported vibration.
   }

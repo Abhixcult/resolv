@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AppSelect } from './AppSelect'
 import type { Resolution } from '../shared/types'
 import { THEME_META, formatDate, resolutionStats } from './game'
 import { Ring } from './Ring'
@@ -169,18 +170,18 @@ export function GoalsPage({
 
                   <div className="goal-link-row">
                     <span>🔗</span>
-                    <select
+                    <AppSelect
                       value={linkedHabit?.id ?? ''}
-                      onChange={(e) => linkHabit(res, e.target.value)}
-                      aria-label="Link habit for automatic counting"
-                    >
-                      <option value="">Link a habit to count automatically...</option>
-                      {data.workspace.habits.map((h) => (
-                        <option key={h.id} value={h.id}>
-                          Counting {h.title} automatically
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => linkHabit(res, v)}
+                      ariaLabel="Link habit for automatic counting"
+                      options={[
+                        { value: '', label: 'Link a habit to count automatically...' },
+                        ...data.workspace.habits.map((h) => ({
+                          value: h.id,
+                          label: `Counting ${h.title} automatically`,
+                        })),
+                      ]}
+                    />
                   </div>
                 </article>
               )

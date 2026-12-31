@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AppSelect } from './AppSelect'
 import type { CalendarEvent, Habit, Prefs, WorkspaceData } from '../shared/types'
 import { getGcalToken } from './gcal'
 import {
@@ -706,16 +707,20 @@ export function CalendarPage({
                   </label>
                 </>
               )}
-              <label className="modal-field">
+              <div className="modal-field">
                 <span>Color</span>
-                <select value={color} onChange={(e) => setColor(e.target.value as CalendarEvent['color'])}>
-                  <option value="slate">Slate Blue</option>
-                  <option value="clay">Warm Clay</option>
-                  <option value="plum">Plum</option>
-                  <option value="olive">Olive</option>
-                  <option value="sage">Sage</option>
-                </select>
-              </label>
+                <AppSelect
+                  value={color}
+                  onChange={(v) => setColor(v as CalendarEvent['color'])}
+                  options={[
+                    { value: 'slate', label: 'Slate Blue', dotColor: '#5b8fb5' },
+                    { value: 'clay', label: 'Warm Clay', dotColor: '#b4532a' },
+                    { value: 'plum', label: 'Plum', dotColor: '#88548a' },
+                    { value: 'olive', label: 'Olive', dotColor: '#6b7d42' },
+                    { value: 'sage', label: 'Sage', dotColor: '#4b7c5b' },
+                  ]}
+                />
+              </div>
               <label className="modal-field">
                 <span>Notes</span>
                 <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional details" />

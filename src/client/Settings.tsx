@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { AppSelect } from './AppSelect'
 import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, HeroTheme, Prefs, Theme, User } from '../shared/types'
 import { APP_THEME_META, BANNER_TEMPLATES, HERO_THEME_META, THEME_META, phaseFor } from './game'
 import { HeroScene, HeroThemeFX } from './HeroScene'
@@ -898,17 +899,18 @@ export function Settings({
                 <h2>Alarm tone</h2>
                 <p>Choose the built-in alarm sound for check-ins and habit reminders.</p>
               </div>
-              <select
+              <AppSelect
                 value={prefs.alarmTone ?? 'chime'}
                 disabled={saving}
-                aria-label="Alarm tone"
-                onChange={(event) => void save({ alarmTone: event.target.value as AlarmTone })}
-              >
-                <option value="chime">Gentle Chime</option>
-                <option value="bell">Classic Bell</option>
-                <option value="sunrise">Morning Sunrise</option>
-                <option value="urgent">Strong Alert</option>
-              </select>
+                ariaLabel="Alarm tone"
+                onChange={(v) => void save({ alarmTone: v as AlarmTone })}
+                options={[
+                  { value: 'chime', label: 'Gentle Chime' },
+                  { value: 'bell', label: 'Classic Bell' },
+                  { value: 'sunrise', label: 'Morning Sunrise' },
+                  { value: 'urgent', label: 'Strong Alert' },
+                ]}
+              />
             </div>
 
             <div className="setting-row">

@@ -619,11 +619,50 @@ const BOOK_PALETTES: BookCoverStyle[] = [
   { bg: '#a3485a', fg: '#fff7f8', accent: '#f7d6dc', motif: 'minimal' },
 ]
 
-export function bookCoverTheme(title: string, author = ''): BookCoverStyle {
+const AREA_BOOK_PALETTES: Partial<Record<Theme, BookCoverStyle[]>> = {
+  education: [
+    { bg: '#b4532a', fg: '#fff9f2', accent: '#f7d5b5', motif: 'arches' },
+    { bg: '#8a3d1e', fg: '#fff7ee', accent: '#ffd7b8', motif: 'stripes' },
+  ],
+  health: [
+    { bg: '#9e324b', fg: '#fff7f9', accent: '#f9c2cf', motif: 'botanical' },
+    { bg: '#c9425c', fg: '#fff9fa', accent: '#ffe0e7', motif: 'leaves' },
+  ],
+  fitness: [
+    { bg: '#c65a1b', fg: '#fffaf4', accent: '#ffd3a8', motif: 'horizon' },
+    { bg: '#d96a24', fg: '#fff8f0', accent: '#ffe4c4', motif: 'sun' },
+  ],
+  finance: [
+    { bg: '#8d660c', fg: '#fffdf5', accent: '#f7e199', motif: 'diamonds' },
+    { bg: '#5f4506', fg: '#fffbef', accent: '#edd27e', motif: 'grid' },
+  ],
+  career: [
+    { bg: '#22598c', fg: '#f6fbff', accent: '#a8d5fa', motif: 'waves' },
+    { bg: '#153f69', fg: '#f4f9ff', accent: '#9bc7f2', motif: 'minimal' },
+  ],
+  mind: [
+    { bg: '#583d8a', fg: '#faf7ff', accent: '#dcc9f9', motif: 'constellation' },
+    { bg: '#3b2863', fg: '#f8f4ff', accent: '#cbb2f2', motif: 'stars' },
+  ],
+  creative: [
+    { bg: '#94326e', fg: '#fff6fb', accent: '#f6bedf', motif: 'stars' },
+    { bg: '#69204e', fg: '#fff5fa', accent: '#ecb0d4', motif: 'diamonds' },
+  ],
+  social: [
+    { bg: '#1b6d60', fg: '#f4fffc', accent: '#a3e8dc', motif: 'waves' },
+    { bg: '#0f5348', fg: '#f2fffb', accent: '#92dcd0', motif: 'leaves' },
+  ],
+}
+
+export function bookCoverTheme(title: string, author = '', areaTheme?: Theme | null): BookCoverStyle {
   const str = `${title}|${author}`.toLowerCase()
   let hash = 0
   for (let i = 0; i < str.length; i++) {
     hash = (hash * 31 + str.charCodeAt(i)) >>> 0
+  }
+  const areaList = areaTheme ? AREA_BOOK_PALETTES[areaTheme] : undefined
+  if (areaList && areaList.length > 0) {
+    return areaList[hash % areaList.length]!
   }
   return BOOK_PALETTES[hash % BOOK_PALETTES.length]!
 }

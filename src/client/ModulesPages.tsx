@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AppSelect } from './AppSelect'
 import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
@@ -47,6 +48,17 @@ export function LibraryPage({
   const [areaFilter, setAreaFilter] = useState('')
   const [tab, setTab] = useState<'all' | Book['status']>('all')
   const today = dateISO()
+  const dedupCategories = categories.filter(
+    (c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i,
+  )
+  const areaOptions = [
+    { value: '', label: 'No area' },
+    ...dedupCategories.map((c) => ({
+      value: c.id,
+      label: c.name,
+      dotColor: THEME_DOT[c.theme] ?? '#7355ad',
+    })),
+  ]
 
   function addBook(e: React.FormEvent) {
     e.preventDefault()
@@ -173,14 +185,12 @@ export function LibraryPage({
             </button>
           ))}
         </div>
-        <select value={areaId} onChange={(e) => setAreaId(e.target.value)} title="Link to an area">
-          <option value="">No area</option>
-          {categories
-            .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
-            .map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-        </select>
+        <AppSelect
+          value={areaId}
+          onChange={(v) => setAreaId(v)}
+          title="Link to an area"
+          options={areaOptions}
+        />
         <button type="submit" className="primary small">+ Add {kind === 'video' ? 'video' : kind}</button>
       </form>
 
@@ -192,26 +202,38 @@ export function LibraryPage({
             </button>
           ))}
         </div>
-        {categories.length > 0 && (
-          <select className="area-filter-select" value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} aria-label="Filter by area">
-            <option value="">All areas</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-            <option value="none">No area</option>
-          </select>
+        {dedupCategories.length > 0 && (
+          <AppSelect
+            className="area-filter-select"
+            value={areaFilter}
+            onChange={(v) => setAreaFilter(v)}
+            ariaLabel="Filter by area"
+            options={[
+              { value: '', label: 'All areas' },
+              ...dedupCategories.map((c) => ({ value: c.id, label: c.name, dotColor: THEME_DOT[c.theme] })),
+              { value: 'none', label: 'No area' },
+            ]}
+          />
         )}
       </div>
 
       <div className="book-list-grid">
         {filtered.map((b) => {
           const pct = Math.round((b.currentPage / Math.max(1, b.totalPages)) * 100)
-          const theme = bookCoverTheme(b.title, b.author)
+          const areaTheme = categories.find((c) => c.id === b.categoryId)?.theme ?? null
+          const theme = bookCoverTheme(b.title, b.author, areaTheme)
+          const kindClass = b.kind === 'video' ? 'is-video' : b.kind === 'article' ? 'is-article' : ''
           return (
             <div key={b.id} className="bento-card book-item-card">
               <div className="book-item-top">
-                <div className="book-cover-thumb" style={{ background: theme.bg, color: theme.fg }}>
-                  <span className="book-ribbon" />
+                <div className={`book-cover-thumb ${kindClass}`} style={{ background: theme.bg, color: theme.fg }}>
+                  {b.kind === 'video' ? (
+                    <span className="book-video-play" aria-hidden="true">▶</span>
+                  ) : b.kind === 'article' ? (
+                    <span className="book-article-mast" aria-hidden="true">ARTICLE</span>
+                  ) : (
+                    <span className="book-ribbon" />
+                  )}
                   <svg className="book-cover-art" viewBox="0 0 78 108" aria-hidden="true">
                     {theme.motif === 'waves' && (
                       <path d="M0 68 Q22 56 44 66 T78 62 L78 108 L0 108 Z" fill={theme.accent} opacity="0.48" />
@@ -307,6 +329,17 @@ export function JournalPage({
   const [areaId, setAreaId] = useState('')
   const [search, setSearch] = useState('')
   const today = dateISO()
+  const dedupCategories = categories.filter(
+    (c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i,
+  )
+  const areaOptions = [
+    { value: '', label: 'No area' },
+    ...dedupCategories.map((c) => ({
+      value: c.id,
+      label: c.name,
+      dotColor: THEME_DOT[c.theme] ?? '#7355ad',
+    })),
+  ]
 
   function saveEntry(e: React.FormEvent) {
     e.preventDefault()
@@ -381,19 +414,28 @@ export function JournalPage({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
-          <select value={mood} onChange={(e) => setMood(e.target.value as JournalEntry['mood'])}>
-            <option value="great">😊 Great</option>
-            <option value="good">🙂 Good</option>
-            <option value="calm">😌 Calm</option>
-            <option value="tired">😴 Tired</option>
-            <option value="low">😔 Low</option>
-          </select>
-          <select value={areaId} onChange={(e) => setAreaId(e.target.value)} title="Link to an area">
-            <option value="">No area</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
+          <AppSelect
+            value={mood}
+            onChange={(v) => setMood(v as JournalEntry['mood'])}
+            options={[
+              { value: 'great', label: '😊 Great' },
+              { value: 'good', label: '🙂 Good' },
+              { value: 'calm', label: '😌 Calm' },
+              { value: 'tired', label: '😴 Tired' },
+              { value: 'low', label: '😔 Low' },
+            ]}
+          />
+          <AppSelect
+            value={areaId}
+            onChange={(v) => setAreaId(v)}
+            title="Link to an area"
+            options={[
+              { value: '', label: 'No area' },
+              ...categories
+                .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
+                .map((c) => ({ value: c.id, label: c.name, dotColor: THEME_DOT[c.theme] })),
+            ]}
+          />
         </div>
         <textarea
           rows={4}
@@ -477,6 +519,17 @@ export function FinancePage({
   const [category, setCategory] = useState('General')
   const [areaId, setAreaId] = useState('')
   const today = dateISO()
+  const dedupCategories = categories.filter(
+    (c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i,
+  )
+  const areaOptions = [
+    { value: '', label: 'No area' },
+    ...dedupCategories.map((c) => ({
+      value: c.id,
+      label: c.name,
+      dotColor: THEME_DOT[c.theme] ?? '#7355ad',
+    })),
+  ]
 
   function addEntry(e: React.FormEvent) {
     e.preventDefault()
@@ -552,18 +605,27 @@ export function FinancePage({
       <form className="bento-card mod-form" onSubmit={addEntry}>
         <input type="text" placeholder="Item (e.g. Coffee, Groceries)" value={title} onChange={(e) => setTitle(e.target.value)} required />
         <input type="number" min={0.01} step="0.01" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: 110 }} required />
-        <select value={kind} onChange={(e) => setKind(e.target.value as FinanceEntry['kind'])}>
-          <option value="expense">Expense</option>
-          <option value="saving">Saving</option>
-          <option value="income">Income</option>
-        </select>
+        <AppSelect
+          value={kind}
+          onChange={(v) => setKind(v as FinanceEntry['kind'])}
+          options={[
+            { value: 'expense', label: 'Expense' },
+            { value: 'saving', label: 'Saving' },
+            { value: 'income', label: 'Income' },
+          ]}
+        />
         <input type="text" placeholder="Category" value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: 120 }} />
-        <select value={areaId} onChange={(e) => setAreaId(e.target.value)} title="Link to an area">
-          <option value="">No area</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
+        <AppSelect
+          value={areaId}
+          onChange={(v) => setAreaId(v)}
+          title="Link to an area"
+          options={[
+            { value: '', label: 'No area' },
+            ...categories
+              .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
+              .map((c) => ({ value: c.id, label: c.name, dotColor: THEME_DOT[c.theme] })),
+          ]}
+        />
         <button type="submit" className="primary small">+ Log</button>
       </form>
 
@@ -701,34 +763,35 @@ function HistoryHabitModal({
             <span>Unit (optional)</span>
             <input type="text" placeholder="m, pages, glasses" value={unit} onChange={(e) => setUnit(e.target.value)} />
           </label>
-          <label className="modal-field">
+          <div className="modal-field">
             <span>Life area</span>
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} disabled={categories.length === 0}>
-              <option value="">Standalone (theme colour)</option>
-              {categories
+            <AppSelect
+              value={categoryId}
+              onChange={(v) => setCategoryId(v)}
+              disabled={categories.length === 0}
+              options={categories
                 .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
-                .map((cat) => (
-                  <option key={cat.id} value={cat.id}>{cat.name}</option>
-                ))}
-            </select>
-          </label>
-          <label className="modal-field">
+                .map((cat) => ({ value: cat.id, label: cat.name, dotColor: THEME_DOT[cat.theme] }))}
+            />
+          </div>
+          <div className="modal-field">
             <span>Occurrence</span>
-            <select
+            <AppSelect
               value={occurrence}
-              onChange={(e) => {
-                const next = e.target.value as 'once' | 'daily' | 'weekly'
+              onChange={(v) => {
+                const next = v as 'once' | 'daily' | 'weekly'
                 setOccurrence(next)
                 if (next === 'daily') setDays(ALL_DAYS)
                 else if (next === 'weekly') setDays((prev) => (prev.length > 0 ? prev : ALL_DAYS))
                 else setDays([])
               }}
-            >
-              <option value="once">One time</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-            </select>
-          </label>
+              options={[
+                { value: 'once', label: 'One time' },
+                { value: 'daily', label: 'Daily' },
+                { value: 'weekly', label: 'Weekly' },
+              ]}
+            />
+          </div>
           {occurrence === 'once' && (
             <label className="modal-field">
               <span>Date (default today)</span>
@@ -739,15 +802,17 @@ function HistoryHabitModal({
             <span>Reminder time (optional)</span>
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </label>
-          <label className="modal-field full">
+          <div className="modal-field full">
             <span>Supports resolution</span>
-            <select value={resId} onChange={(e) => setResId(e.target.value)}>
-              <option value="">Individual habit (no link)</option>
-              {resolutions.map((r) => (
-                <option key={r.id} value={r.id}>{r.title}</option>
-              ))}
-            </select>
-          </label>
+            <AppSelect
+              value={resId}
+              onChange={(v) => setResId(v)}
+              options={[
+                { value: '', label: 'Individual habit (no link)' },
+                ...resolutions.map((r) => ({ value: r.id, label: r.title })),
+              ]}
+            />
+          </div>
           {occurrence === 'weekly' && (
             <div className="modal-field full">
               <span>Repeat on days</span>
@@ -803,6 +868,17 @@ export function HistoryPage({
   onSaveWorkspace: (next: WorkspaceData) => void
 }) {
   const today = dateISO()
+  const dedupCategories = categories.filter(
+    (c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i,
+  )
+  const areaOptions = [
+    { value: '', label: 'No area' },
+    ...dedupCategories.map((c) => ({
+      value: c.id,
+      label: c.name,
+      dotColor: THEME_DOT[c.theme] ?? '#7355ad',
+    })),
+  ]
   const [editing, setEditing] = useState<Habit | null>(null)
   const [deleteConfirmHabit, setDeleteConfirmHabit] = useState<Habit | null>(null)
   const [filter, setFilter] = useState<'all' | 'done' | 'open'>('all')
@@ -910,18 +986,19 @@ export function HistoryPage({
               ))}
             </div>
             {categories.length > 0 && (
-              <select
+              <AppSelect
                 className="area-filter-select"
                 value={areaFilter}
-                onChange={(e) => setAreaFilter(e.target.value)}
-                aria-label="Filter habits by area"
-              >
-                <option value="">All areas</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-                <option value="none">No area</option>
-              </select>
+                onChange={(v) => setAreaFilter(v)}
+                ariaLabel="Filter habits by area"
+                options={[
+                  { value: '', label: 'All areas' },
+                  ...categories
+                    .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
+                    .map((c) => ({ value: c.id, label: c.name, dotColor: THEME_DOT[c.theme] })),
+                  { value: 'none', label: 'No area' },
+                ]}
+              />
             )}
           </div>
         </div>
