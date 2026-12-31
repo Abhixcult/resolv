@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { AppSelect } from './AppSelect'
-import type { BannerId, Category, Resolution, Theme } from '../shared/types'
+import { AppDateInput, AppTimeInput } from './AppDateTime'
+import type { BannerId, Category, Habit, Resolution, Theme } from '../shared/types'
 import { THEMES } from '../shared/types'
 import {
   BANNER_TEMPLATES,
@@ -70,12 +71,14 @@ export function ResolutionModal({
   resolution,
   preset,
   categories,
+  habits = [],
   onClose,
   onSave,
 }: {
   resolution: Resolution | null
   preset?: { categoryId?: string; template?: Template | null }
   categories: Category[]
+  habits?: Habit[]
   onClose: () => void
   onSave: (draft: ResolutionDraft) => Promise<void>
 }) {
@@ -88,8 +91,10 @@ export function ResolutionModal({
   const [startDate, setStartDate] = useState(resolution?.startDate ?? todayISO())
   const [endDate, setEndDate] = useState(resolution?.endDate ?? yearEndISO())
   const [reminder, setReminder] = useState(resolution?.reminderTime ?? '')
-  const [steps, setSteps] = useState<TemplateStep[]>(
-    template ? template.steps.map((step) => ({ ...step })) : [],
+  const [linkedHabitIds, setLinkedHabitIds] = useState<string[]>(() =>
+    resolution
+      ? habits.filter((h) => h.linkedResolutionId === resolution.id).map((h) => h.id)
+      : [],
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -104,12 +109,6 @@ export function ResolutionModal({
     void label
   }
 
-  function updateStep(index: number, patch: Partial<TemplateStep>) {
-    setSteps((previous) =>
-      previous.map((step, i) => (i === index ? { ...step, ...patch } : step)),
-    )
-  }
-
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     if (!title.trim()) return setError('Add a title for your resolution.')
@@ -118,24 +117,6 @@ export function ResolutionModal({
     if (endDate < startDate)
       return setError('The end date must be on or after the start date.')
     if (why.trim().length > 300) return setError('Keep the note under 300 characters.')
-    const cleanSteps: TemplateStep[] = []
-    if (!resolution) {
-      for (const step of steps) {
-        if (!step.title.trim() && step.target === null && !step.unit.trim()) continue
-        if (!step.title.trim()) return setError('Every step needs a short title.')
-        let target: number | null = null
-        if (step.target !== null) {
-          if (!Number.isFinite(step.target) || step.target <= 0)
-            return setError('A step target must be more than 0.')
-          target = step.target
-        }
-        cleanSteps.push({
-          title: step.title.trim(),
-          unit: target !== null ? step.unit.trim() || meta.unit : step.unit.trim(),
-          target,
-        })
-      }
-    }
     setBusy(true)
     setError('')
     try {
@@ -146,7 +127,7 @@ export function ResolutionModal({
         startDate,
         endDate,
         reminderTime: reminder || null,
-        ...(resolution ? {} : { steps: cleanSteps }),
+        linkedHabitIds,
       })
       onClose()
     } catch (e) {
@@ -159,7 +140,7 @@ export function ResolutionModal({
     <Modal
       wide
       title={resolution ? 'Edit resolution' : 'New resolution'}
-      subtitle="One clear outcome for this year. Break it into small steps below."
+      subtitle="Create a clear goal for this year and link the habits that power it."
       onClose={onClose}
     >
       <form className="form res-form" onSubmit={submit}>
@@ -232,24 +213,14 @@ export function ResolutionModal({
             </button>
           </div>
           <div className="two">
-            <label className="field">
+            <div className="field">
               <span>Start date</span>
-              <input
-                required
-                type="date"
-                value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
-              />
-            </label>
-            <label className="field">
+              <AppDateInput value={startDate} onChange={setStartDate} ariaLabel="Start date" />
+            </div>
+            <div className="field">
               <span>End date</span>
-              <input
-                required
-                type="date"
-                value={endDate}
-                onChange={(event) => setEndDate(event.target.value)}
-              />
-            </label>
+              <AppDateInput value={endDate} onChange={setEndDate} ariaLabel="End date" />
+            </div>
           </div>
           <small className="hint">
             {startDate && endDate && endDate >= startDate
@@ -258,91 +229,46 @@ export function ResolutionModal({
           </small>
         </div>
 
-        <label className="field">
+        <div className="field">
           <span>Daily reminder time (optional)</span>
           <div className="reminder-row">
-            <input
-              type="time"
-              value={reminder}
-              onChange={(event) => setReminder(event.target.value)}
-            />
-            {reminder && (
-              <button type="button" className="ghost small" onClick={() => setReminder('')}>
-                Clear
-              </button>
-            )}
+            <AppTimeInput value={reminder} onChange={setReminder} ariaLabel="Daily reminder time" />
             <small className="hint">Set an alarm to work on this resolution each day.</small>
           </div>
-        </label>
+        </div>
         </div>
 
         <div className="res-form-col res-form-steps">
-        {!resolution && (
           <div className="field">
-            <span>Steps to get there ({steps.length})</span>
-            <div className="step-editor">
-              {steps.map((step, index) => (
-                <div className="step-edit-row" key={index}>
-                  <input
-                    className="step-title-input"
-                    maxLength={100}
-                    value={step.title}
-                    onChange={(event) => updateStep(index, { title: event.target.value })}
-                    placeholder="Step title, like 'Read 10 pages'"
-                  />
-                  <input
-                    className="step-num-input"
-                    type="number"
-                    min="1"
-                    step="any"
-                    value={step.target ?? ''}
-                    onChange={(event) => {
-                      const raw = event.target.value
-                      updateStep(index, {
-                        target: raw === '' ? null : Number(raw),
-                        unit: raw !== '' && !step.unit ? meta.unit : step.unit,
-                      })
-                    }}
-                    placeholder="Target"
-                    aria-label="Step target (optional)"
-                  />
-                  <input
-                    className="step-unit-input"
-                    maxLength={20}
-                    value={step.unit}
-                    onChange={(event) => updateStep(index, { unit: event.target.value })}
-                    placeholder="Unit"
-                    aria-label="Step unit"
-                  />
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label="Remove step"
-                    onClick={() => setSteps((previous) => previous.filter((_, i) => i !== index))}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                className="ghost small add-step-btn"
-                onClick={() => setSteps((previous) => [...previous, { title: '', unit: '', target: null }])}
-              >
-                + Add a step
-              </button>
-              <small className="hint">
-                Write the step, then a unit and a target, like "Read pages" with unit "pages" and target 10. A step without a target is a simple check-off.
-              </small>
-            </div>
+            <span>Link habits ({linkedHabitIds.length} selected)</span>
+            {habits.length === 0 ? (
+              <p className="hint">No habits yet. Create habits on Today and link them here anytime.</p>
+            ) : (
+              <div className="res-habit-picker">
+                {habits.map((h) => {
+                  const checked = linkedHabitIds.includes(h.id)
+                  return (
+                    <button
+                      key={h.id}
+                      type="button"
+                      className={`res-habit-chip ${checked ? 'active' : ''}`}
+                      onClick={() =>
+                        setLinkedHabitIds((prev) =>
+                          prev.includes(h.id) ? prev.filter((x) => x !== h.id) : [...prev, h.id],
+                        )
+                      }
+                    >
+                      <span className="res-habit-check" aria-hidden="true">{checked ? '✓' : '+'}</span>
+                      <span>{h.title}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            <small className="hint">
+              Completing linked habits on Today automatically pushes this resolution forward.
+            </small>
           </div>
-        )}
-        {resolution && (
-          <p className="res-form-tip">
-            Steps stay on the area page. Add or tick them there to break this resolution into
-            small wins.
-          </p>
-        )}
         </div>
         </div>
 

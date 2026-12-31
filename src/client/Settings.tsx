@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { AppSelect } from './AppSelect'
+import { AppTimeInput } from './AppDateTime'
 import type { AlarmTone, AppTheme, BannerId, BannerStyle, Category, HeroTheme, Prefs, Theme, User } from '../shared/types'
 import { APP_THEME_META, BANNER_TEMPLATES, HERO_THEME_META, THEME_META, phaseFor } from './game'
 import { HeroScene, HeroThemeFX } from './HeroScene'
@@ -867,13 +868,10 @@ export function Settings({
                 <h2>Daily check-in alarm</h2>
                 <p>One nudge each day to move a resolution forward. Uses your app theme colour.</p>
               </div>
-              <input
-                type="time"
-                className="time-input"
+              <AppTimeInput
                 value={prefs.dailyTime}
-                disabled={saving}
-                aria-label="Daily check-in time"
-                onChange={(event) => void save({ dailyTime: event.target.value })}
+                ariaLabel="Daily check-in time"
+                onChange={(v) => void save({ dailyTime: v })}
               />
             </div>
 

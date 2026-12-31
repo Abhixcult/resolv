@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AppSelect } from './AppSelect'
+import { AppDateInput, AppTimeInput } from './AppDateTime'
 import type { CalendarEvent, Habit, Prefs, WorkspaceData } from '../shared/types'
 import { getGcalToken } from './gcal'
 import {
@@ -684,10 +685,10 @@ export function CalendarPage({
                 <span>Title</span>
                 <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Team stand-up, Deep work..." />
               </label>
-              <label className="modal-field">
+              <div className="modal-field">
                 <span>Date</span>
-                <input type="date" value={evDate} onChange={(e) => setEvDate(e.target.value)} required />
-              </label>
+                <AppDateInput value={evDate} onChange={setEvDate} ariaLabel="Event date" />
+              </div>
               <div className="modal-field">
                 <span>Schedule</span>
                 <label className="check-pill">
@@ -697,14 +698,14 @@ export function CalendarPage({
               </div>
               {!allDay && (
                 <>
-                  <label className="modal-field">
+                  <div className="modal-field">
                     <span>Start time</span>
-                    <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-                  </label>
-                  <label className="modal-field">
+                    <AppTimeInput value={startTime} onChange={setStartTime} ariaLabel="Start time" />
+                  </div>
+                  <div className="modal-field">
                     <span>End time</span>
-                    <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-                  </label>
+                    <AppTimeInput value={endTime} onChange={setEndTime} ariaLabel="End time" />
+                  </div>
                 </>
               )}
               <div className="modal-field">

@@ -690,6 +690,15 @@ export function Shell({
               }
             : previous,
         )
+        if (draft.linkedHabitIds && data) {
+          const linkedSet = new Set(draft.linkedHabitIds)
+          const nextHabits = data.workspace.habits.map((h) => {
+            if (linkedSet.has(h.id)) return { ...h, linkedResolutionId: id }
+            if (h.linkedResolutionId === id) return { ...h, linkedResolutionId: null }
+            return h
+          })
+          void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+        }
         setToast('Resolution updated.')
       } else {
         const result = await createResolution(user, {
@@ -701,6 +710,13 @@ export function Shell({
           reminderTime: draft.reminderTime,
           steps: draft.steps,
         })
+        if (draft.linkedHabitIds && draft.linkedHabitIds.length > 0 && data) {
+          const linkedSet = new Set(draft.linkedHabitIds)
+          const nextHabits = data.workspace.habits.map((h) =>
+            linkedSet.has(h.id) ? { ...h, linkedResolutionId: result.resolution.id } : h,
+          )
+          void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+        }
         const bookStep = result.steps.find((s) => /book/i.test(s.unit) || /book/i.test(s.title))
         const titleBookMatch = draft.title.match(/(\d+)\s+books?/i)
         const syncedBookGoal = bookStep?.target ?? (titleBookMatch ? Number(titleBookMatch[1]) : null)
@@ -1390,7 +1406,7 @@ export function Shell({
           className="mobile-dock-item mobile-dock-add"
           onClick={() => {
             setMoreOpen(false)
-            setGoalModal(true)
+            setResModal({ resolution: null })
           }}
           aria-label="Add a resolution for this year"
         >
@@ -1537,6 +1553,7 @@ export function Shell({
           resolution={resModal.resolution}
           preset={resModal.preset}
           categories={data.categories}
+          habits={data.workspace.habits}
           onClose={() => setResModal(null)}
           onSave={(draft) => actions.saveResolution(draft, resModal.resolution?.id)}
         />

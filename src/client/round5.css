@@ -9961,3 +9961,264 @@ html[data-color-mode='dark'] .app-select-opt.active {
   letter-spacing: 0.08em;
   z-index: 3;
 }
+
+
+/* ------------------------------------------------------------------ */
+/*  Round 24: AppDateTime themed pickers, z-5000 card-action-menu,    */
+/*  and ResolutionModal Link-Habits picker                            */
+/* ------------------------------------------------------------------ */
+
+.app-dt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.app-dt-btn.is-open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.app-dt-pop {
+  position: fixed !important;
+  z-index: 5500 !important;
+  width: 264px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.app-dt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+}
+.app-dt-nav {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.app-dt-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.app-dt-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.app-dt-day {
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-dt-day:hover {
+  background: rgba(43, 38, 34, 0.08);
+}
+.app-dt-day.today {
+  border: 1px solid var(--accent);
+}
+.app-dt-day.active {
+  background: var(--accent);
+  color: #fff;
+}
+.app-dt-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.app-time-pop {
+  width: 256px;
+}
+.app-time-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.app-ampm {
+  display: inline-flex;
+  border-radius: 9px;
+  padding: 2px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+}
+.app-ampm button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.app-ampm button.active {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.app-time-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.app-time-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.app-time-chip {
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-time-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+html[data-color-mode='dark'] .app-dt-btn,
+html[data-color-mode='dark'] .app-dt-pop {
+  background: #232836;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #edf1f8;
+}
+html[data-color-mode='dark'] .app-dt-nav,
+html[data-color-mode='dark'] .app-ampm,
+html[data-color-mode='dark'] .app-time-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #edf1f8;
+}
+html[data-color-mode='dark'] .app-dt-day:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Rock-solid portal card-action-menu (never overlaps or interleaves with cards) */
+.card-action-menu {
+  position: fixed !important;
+  z-index: 5000 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 22px 48px -10px rgba(0, 0, 0, 0.42);
+}
+.card-action-menu button {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.card-action-menu button:hover {
+  background: rgba(43, 38, 34, 0.08);
+}
+.card-action-menu button.danger-text {
+  color: #b3261e;
+}
+html[data-color-mode='dark'] .card-action-menu {
+  background: #232836;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #edf1f8;
+}
+html[data-color-mode='dark'] .card-action-menu button {
+  color: #edf1f8;
+}
+html[data-color-mode='dark'] .card-action-menu button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+html[data-color-mode='dark'] .card-action-menu button.danger-text {
+  color: #ff8a80;
+}
+
+/* ResolutionModal habit linking chips */
+.res-habit-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.res-habit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.res-habit-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+html[data-color-mode='dark'] .res-habit-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #edf1f8;
+}
+html[data-color-mode='dark'] .res-habit-chip.active {
+  background: rgba(212, 132, 92, 0.25);
+  border-color: #d4845c;
+  color: #ffd8c2;
+}

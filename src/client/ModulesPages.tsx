@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AppSelect } from './AppSelect'
+import { AppDateInput, AppTimeInput } from './AppDateTime'
 import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
@@ -793,15 +794,15 @@ function HistoryHabitModal({
             />
           </div>
           {occurrence === 'once' && (
-            <label className="modal-field">
+            <div className="modal-field">
               <span>Date (default today)</span>
-              <input type="date" value={onceDate || today} onChange={(e) => setOnceDate(e.target.value || today)} />
-            </label>
+              <AppDateInput value={onceDate || today} onChange={(iso) => setOnceDate(iso || today)} ariaLabel="Habit date" />
+            </div>
           )}
-          <label className="modal-field">
+          <div className="modal-field">
             <span>Reminder time (optional)</span>
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </label>
+            <AppTimeInput value={time} onChange={setTime} ariaLabel="Reminder time" />
+          </div>
           <div className="modal-field full">
             <span>Supports resolution</span>
             <AppSelect

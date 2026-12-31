@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AppSelect } from './AppSelect'
+import { AppDateInput, AppTimeInput } from './AppDateTime'
 import type {
   AppTheme,
   Book,
@@ -466,6 +467,7 @@ export function HabitsCard({
   const [timerSecs, setTimerSecs] = useState(0)
   const [timerPaused, setTimerPaused] = useState(false)
   const [menuId, setMenuId] = useState<string | null>(null)
+  const [menuAnchor, setMenuAnchor] = useState({ x: 0, y: 0 })
   const [editHabit, setEditHabit] = useState<Habit | null>(null)
   const [showAdd, setShowAdd] = useState(false)
   const [newTitle, setNewTitle] = useState('')
@@ -541,7 +543,7 @@ export function HabitsCard({
     if (!menuId) return
     const onDown = (e: PointerEvent) => {
       const el = e.target as HTMLElement | null
-      if (el?.closest('.hab-menu-inline') || el?.closest('.hab-more')) return
+      if (el?.closest('.card-action-menu') || el?.closest('.app-select-menu') || el?.closest('.hab-more')) return
       setMenuId(null)
     }
     const onKey = (e: KeyboardEvent) => {
@@ -1023,23 +1025,23 @@ export function HabitsCard({
                 />
               </div>
               {newCadence === 'once' && (
-                <label className="modal-field">
+                <div className="modal-field">
                   <span>Date (default today)</span>
-                  <input
-                    type="date"
+                  <AppDateInput
                     value={newOnceDate || today}
-                    onChange={(e) => setNewOnceDate(e.target.value || today)}
+                    onChange={(iso) => setNewOnceDate(iso || today)}
+                    ariaLabel="One-time habit date"
                   />
-                </label>
+                </div>
               )}
-              <label className="modal-field">
+              <div className="modal-field">
                 <span>Reminder time (optional)</span>
-                <input
-                  type="time"
+                <AppTimeInput
                   value={newTime}
-                  onChange={(e) => setNewTime(e.target.value)}
+                  onChange={setNewTime}
+                  ariaLabel="Habit reminder time"
                 />
-              </label>
+              </div>
               <div className="modal-field">
                 <span>Supports resolution</span>
                 <AppSelect
@@ -1213,93 +1215,20 @@ export function HabitsCard({
                   <button
                     type="button"
                     className="hab-more"
-                    onClick={() => {
-                      setMenuId(menuId === habit.id ? null : habit.id)
+                    onClick={(e) => {
+                      if (menuId === habit.id) {
+                        setMenuId(null)
+                        return
+                      }
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      setMenuAnchor({ x: rect.right, y: rect.bottom })
+                      setMenuId(habit.id)
                     }}
                     aria-label="Habit options"
                     aria-expanded={menuId === habit.id}
                   >
                     ···
                   </button>
-                  {menuId === habit.id && (
-                    <div
-                      className="hab-menu hab-menu-inline"
-                      role="menu"
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          completeHabitNow(habit)
-                          setMenuId(null)
-                        }}
-                      >
-                        {done ? '↺ Reset today' : '✓ Mark done'}
-                      </button>
-                      {!done && val > 0 && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            onUpdateHabits(
-                              habits.map((h) =>
-                                h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: 0 } } : h,
-                              ),
-                            )
-                            setMenuId(null)
-                          }}
-                        >
-                          ↺ Reset progress
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => openEditHabit(habit)}
-                      >
-                        ✎ Edit habit
-                      </button>
-                      {resolutions.length > 0 && (
-                        <div className="hab-menu-link">
-                          <span>Supports resolution</span>
-                          <AppSelect
-                            className="hab-menu-select"
-                            value={
-                              resolutions.find(
-                                (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
-                              )?.id ?? ''
-                            }
-                            onChange={(v) => {
-                              const nextResId = v || null
-                              onUpdateHabits(
-                                habits.map((h) =>
-                                  h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
-                                ),
-                              )
-                              setMenuId(null)
-                            }}
-                            options={[
-                              { value: '', label: 'Individual habit' },
-                              ...resolutions.map((r) => ({ value: r.id, label: r.title })),
-                            ]}
-                          />
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="danger-text"
-                        onClick={() => {
-                          setMenuId(null)
-                          requestDeleteHabit(habit)
-                        }}
-                      >
-                        🗑 Delete habit
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -1462,6 +1391,101 @@ export function HabitsCard({
         </div>,
         document.body,
       )}
+
+      {menuId && (() => {
+        const habit = habits.find((h) => h.id === menuId)
+        if (!habit) return null
+        const done = isHabitDoneOn(habit, today)
+        const val = habitValueOn(habit, today)
+        const menuWidth = 204
+        const left = Math.max(8, Math.min(menuAnchor.x - menuWidth, window.innerWidth - menuWidth - 8))
+        const estH = 220
+        const top =
+          window.innerHeight - menuAnchor.y < estH + 16 && menuAnchor.y > estH
+            ? Math.max(8, menuAnchor.y - estH - 8)
+            : Math.max(8, Math.min(menuAnchor.y + 6, window.innerHeight - estH - 8))
+        return createPortal(
+          <div
+            className="card-action-menu"
+            role="menu"
+            style={{ left, top, width: menuWidth }}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                completeHabitNow(habit)
+                setMenuId(null)
+              }}
+            >
+              {done ? '↺ Reset today' : '✓ Mark done'}
+            </button>
+            {!done && val > 0 && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onUpdateHabits(
+                    habits.map((h) =>
+                      h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: 0 } } : h,
+                    ),
+                  )
+                  setMenuId(null)
+                }}
+              >
+                ↺ Reset progress
+              </button>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => openEditHabit(habit)}
+            >
+              ✎ Edit habit
+            </button>
+            {resolutions.length > 0 && (
+              <div className="hab-menu-link">
+                <span>Supports resolution</span>
+                <AppSelect
+                  className="hab-menu-select"
+                  value={
+                    resolutions.find(
+                      (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+                    )?.id ?? ''
+                  }
+                  onChange={(v) => {
+                    const nextResId = v || null
+                    onUpdateHabits(
+                      habits.map((h) =>
+                        h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
+                      ),
+                    )
+                    setMenuId(null)
+                  }}
+                  options={[
+                    { value: '', label: 'Individual habit' },
+                    ...resolutions.map((r) => ({ value: r.id, label: r.title })),
+                  ]}
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              className="danger-text"
+              onClick={() => {
+                setMenuId(null)
+                requestDeleteHabit(habit)
+              }}
+            >
+              🗑 Delete habit
+            </button>
+          </div>,
+          document.body,
+        )
+      })()}
 
       {deleteConfirmHabit &&
         createPortal(

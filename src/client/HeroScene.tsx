@@ -1442,16 +1442,14 @@ const batArt = (
 )
 
 const dropArt = (
-  <svg viewBox="0 0 10 16" aria-hidden="true">
-    <path
-      d="M5 1C5 1 1.2 6.4 1.2 9.8C1.2 12.2 2.9 14.2 5 14.2C7.1 14.2 8.8 12.2 8.8 9.8C8.8 6.4 5 1 5 1Z"
-      fill="rgba(220, 240, 255, 0.85)"
-    />
-    <path
-      d="M3.6 9.4C3.6 10.9 4.2 12 5 12.4"
-      fill="none"
-      stroke="rgba(255, 255, 255, 0.7)"
-      strokeWidth="1"
+  <svg viewBox="0 0 4 22" aria-hidden="true">
+    <line
+      x1="2"
+      y1="1"
+      x2="1.2"
+      y2="20"
+      stroke="rgba(220, 240, 255, 0.52)"
+      strokeWidth="1.2"
       strokeLinecap="round"
     />
   </svg>
@@ -1505,10 +1503,10 @@ export function HeroThemeFX({
   }
 
   if (theme === 'rain') {
-    const total = count(34)
+    const total = count(26)
     for (let i = 0; i < total; i += 1) {
-      const w = 6 + fxRand(i, 1) * 3.5
-      const h = w * 1.55
+      const w = 2.5 + fxRand(i, 1) * 1.5
+      const h = 14 + fxRand(i, 7) * 8
       push(
         `drop-${i}`,
         `fx-drop w${i % 2}`,
@@ -1517,12 +1515,12 @@ export function HeroThemeFX({
           top: `${29 + fxRand(i, 9) * 8}%`,
           width: `${w}px`,
           height: `${h}px`,
-          '--o': 0.55 + fxRand(i, 6) * 0.4,
+          '--o': 0.42 + fxRand(i, 6) * 0.35,
           '--fall': `${preview ? 180 : 320}px`,
           '--slant': `${-10 - fxRand(i, 5) * 18}px`,
           '--sway': `${8 + fxRand(i, 8) * 10}px`,
-          animationDuration: `${9 + fxRand(i, 3) * 5}s`,
-          animationDelay: `${-fxRand(i, 4) * 14}s`,
+          animationDuration: `${8 + fxRand(i, 3) * 5}s`,
+          animationDelay: `${-fxRand(i, 4) * 13}s`,
         } as CSSProperties,
         dropArt,
       )
@@ -1665,9 +1663,9 @@ export function HeroThemeFX({
   }
 
   if (theme === 'halloween') {
-    const batTimes = [0, 7, 14, 21, 27]
-    const batTops = [10, 20, 30, 14, 24]
-    const batTotal = Math.min(5, count(5))
+    const batTimes = [0, 11, 22]
+    const batTops = [12, 22, 16]
+    const batTotal = Math.min(3, count(3))
     for (let i = 0; i < batTotal; i += 1) {
       const size = 34 + fxRand(i, 31) * 16
       push(

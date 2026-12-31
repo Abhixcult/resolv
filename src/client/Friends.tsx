@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AppDateInput } from './AppDateTime'
 import type { User } from '../shared/types'
 import { ProfileAvatar, StreakFlame } from './illustrations'
 import { formatNumber } from './game'
@@ -467,21 +468,11 @@ export function Friends({ user, me }: { user: User; me: PublicProfile }) {
           <div className="social-custom-dates">
             <label>
               <span>From</span>
-              <input
-                type="date"
-                value={customFrom}
-                max={customTo || undefined}
-                onChange={(e) => setCustomFrom(e.target.value)}
-              />
+              <AppDateInput value={customFrom} onChange={setCustomFrom} ariaLabel="From date" />
             </label>
             <label>
               <span>To</span>
-              <input
-                type="date"
-                value={customTo}
-                min={customFrom || undefined}
-                onChange={(e) => setCustomTo(e.target.value)}
-              />
+              <AppDateInput value={customTo} onChange={setCustomTo} ariaLabel="To date" />
             </label>
           </div>
         )}

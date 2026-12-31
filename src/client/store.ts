@@ -20,6 +20,7 @@ export type ResolutionDraft = {
   reminderTime: string | null
   steps?: StepDraft[]
   linkedHabitId?: string | null
+  linkedHabitIds?: string[]
   pillar?: LifePillar
 }
 
