@@ -212,9 +212,13 @@ function CardFlower({
   )
 }
 
+function isMinuteUnit(unit: string): boolean {
+  return /^(m|min|mins|minute|minutes)$/i.test(unit.trim())
+}
+
 function formatHabitValue(habit: Habit, val: number): string {
   if (habit.target <= 1 && !habit.unit) return val >= 1 ? 'Done' : 'Not yet'
-  if (habit.unit === 'm' && habit.target >= 60) {
+  if (isMinuteUnit(habit.unit) && habit.target >= 60) {
     const fmt = (m: number) => (m >= 60 ? `${(m / 60).toFixed(m % 60 === 0 ? 0 : 1)}h` : `${m}m`)
     return val >= habit.target ? fmt(val) : `${fmt(val)} / ${fmt(habit.target)}`
   }
@@ -533,7 +537,7 @@ export function HabitsCard({
 
   // Finish the session automatically when the countdown reaches zero.
   useEffect(() => {
-    if (!timerId || !timerHabit || timerHabit.unit !== 'm') return
+    if (!timerId || !timerHabit || !isMinuteUnit(timerHabit.unit)) return
     if (timerSecs >= Math.max(1, timerHabit.target) * 60) finishTimer(timerHabit, timerSecs)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timerId, timerSecs, habits])
@@ -595,16 +599,20 @@ export function HabitsCard({
     const cur = habit.logs[today] ?? 0
     const wasDone = isHabitDoneOn(habit, today)
     let nextVal = cur
+    const unitTrim = habit.unit.trim().toLowerCase()
     if (habit.target <= 1) {
       nextVal = wasDone ? 0 : 1
-    } else if (habit.unit === 'glasses' || habit.unit === 'hours') {
-      nextVal = Math.min(habit.target, cur + 1)
-    } else if (habit.unit === 'pages') {
-      nextVal = Math.min(habit.target, cur + 5)
-    } else if (habit.unit === 'm') {
-      nextVal = Math.min(habit.target, cur + 15)
+    } else if (isMinuteUnit(unitTrim)) {
+      const step = habit.target >= 45 ? 15 : Math.max(1, Math.ceil(habit.target / 4))
+      nextVal = Math.min(habit.target, cur + step)
+    } else if (unitTrim === 'pages') {
+      const step = Math.min(5, Math.max(1, Math.ceil(habit.target / 4)))
+      nextVal = Math.min(habit.target, cur + step)
+    } else if (unitTrim !== '') {
+      const step = habit.target <= 12 ? 1 : Math.max(1, Math.ceil(habit.target / 4))
+      nextVal = Math.min(habit.target, cur + step)
     } else {
-      nextVal = habit.target
+      nextVal = Math.min(habit.target, cur + 1)
     }
     const nextHabits = habits.map((h) =>
       h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: nextVal } } : h,
@@ -703,7 +711,7 @@ export function HabitsCard({
     const nextFullMins = Math.floor(secs / 60)
     const addedMins = Math.max(0, nextFullMins - prevFullMins)
     const cur = habit.logs[today] ?? 0
-    const nextVal = habit.unit === 'm' ? cur + addedMins : nextFullMins >= 1 ? habit.target : cur
+    const nextVal = isMinuteUnit(habit.unit) ? cur + addedMins : nextFullMins >= 1 ? habit.target : cur
     const wasDone = isHabitDoneOn(habit, today)
     onUpdateHabits(
       habits.map((h) =>
@@ -1133,7 +1141,7 @@ export function HabitsCard({
           const done = val >= habit.target
           const pct = Math.min(100, Math.round((val / Math.max(1, habit.target)) * 100))
           const streak = habitStreak(habit, today)
-          const isTimed = habit.unit === 'm'
+          const isTimed = isMinuteUnit(habit.unit)
           const timing = timerId === habit.id
           return (
             <div
@@ -1245,7 +1253,7 @@ export function HabitsCard({
                   <small>
                     {timing
                       ? `${Math.floor(timerSecs / 60)}:${String(timerSecs % 60).padStart(2, '0')} running`
-                      : habit.unit === 'm' && (habit.timerSeconds?.[today] ?? 0) % 60 > 0
+                      : isMinuteUnit(habit.unit) && (habit.timerSeconds?.[today] ?? 0) % 60 > 0
                         ? `${formatHabitValue(habit, val)} (+${(habit.timerSeconds?.[today] ?? 0) % 60}s)`
                         : formatHabitValue(habit, val)}
                   </small>
@@ -1269,7 +1277,7 @@ export function HabitsCard({
 
       {timerHabit &&
         (() => {
-          const totalSecs = timerHabit.unit === 'm' ? Math.max(1, timerHabit.target) * 60 : 0
+          const totalSecs = isMinuteUnit(timerHabit.unit) ? Math.max(1, timerHabit.target) * 60 : 0
           const remaining = Math.max(0, totalSecs - timerSecs)
           const shown = totalSecs > 0 ? remaining : timerSecs
           const mm = Math.floor(shown / 60)

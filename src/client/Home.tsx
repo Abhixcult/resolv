@@ -716,12 +716,19 @@ export function Home({
             today={today}
             appTheme={data.prefs.appTheme}
             onUpdateHabits={(habits) => {
+              const hadSleep = workspace.habits.some(
+                (h) => h.icon === 'sleep' || h.id === 'hab-sleep' || /\bsleep\b/i.test(h.title),
+              )
               const sHabit = habits.find(
                 (h) => h.icon === 'sleep' || h.id === 'hab-sleep' || /\bsleep\b/i.test(h.title),
               )
-              const nextSleepLogs = sHabit
-                ? { ...workspace.sleepLogs, [today]: Math.min(8, sHabit.logs[today] ?? 0) }
-                : workspace.sleepLogs
+              let nextSleepLogs = workspace.sleepLogs
+              if (sHabit) {
+                nextSleepLogs = { ...workspace.sleepLogs, [today]: Math.min(8, sHabit.logs[today] ?? 0) }
+              } else if (hadSleep) {
+                const { [today]: _cleared, ...rest } = workspace.sleepLogs
+                nextSleepLogs = rest
+              }
               void actions.saveWorkspace({ ...workspace, habits, sleepLogs: nextSleepLogs })
             }}
             onSyncResolutionStep={(stepId, delta) => void actions.logStep(stepId, delta)}

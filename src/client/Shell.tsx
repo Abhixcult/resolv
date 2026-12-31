@@ -1717,8 +1717,12 @@ export function Shell({
                       window.open(updateInfo.apkUrl, '_system') || (window.location.href = updateInfo.apkUrl)
                     } else {
                       const u = new URL(window.location.href)
-                      u.searchParams.set('v', updateInfo.build)
-                      window.location.replace(u.toString())
+                      u.searchParams.delete('v')
+                      if (u.toString() !== window.location.href) {
+                        window.location.replace(u.toString())
+                      } else {
+                        window.location.reload()
+                      }
                     }
                   }}
                 >

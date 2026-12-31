@@ -10308,3 +10308,32 @@ html[data-color-mode='dark'] .res-new-habit-box {
   border: 1px solid var(--line);
   font-size: 12.5px;
 }
+
+
+/* Compact, crisp delete confirmation modal */
+.modal.delete-recur-modal {
+  width: min(336px, calc(100vw - 28px)) !important;
+  max-width: 336px !important;
+  padding: 14px 16px !important;
+  gap: 8px !important;
+}
+.modal.delete-recur-modal .modal-head {
+  margin-bottom: 0;
+}
+.modal.delete-recur-modal .modal-head h2 {
+  font-size: 16.5px;
+  line-height: 1.2;
+}
+.modal.delete-recur-modal p.muted {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0;
+}
+.modal.delete-recur-modal .delete-recur-actions {
+  gap: 6px;
+  margin-top: 2px;
+}
+.modal.delete-recur-modal .delete-recur-actions button {
+  padding: 7px 12px;
+  font-size: 12.5px;
+}
