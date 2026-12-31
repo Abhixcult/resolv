@@ -100,6 +100,23 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void vibrate(long ms) {
+            long dur = Math.max(20L, Math.min(800L, ms));
+            activity.runOnUiThread(() -> {
+                try {
+                    android.os.Vibrator vib = (android.os.Vibrator) activity.getSystemService(android.content.Context.VIBRATOR_SERVICE);
+                    if (vib == null || !vib.hasVibrator()) return;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        vib.vibrate(android.os.VibrationEffect.createOneShot(dur, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                    } else {
+                        vib.vibrate(dur);
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void shareText(String title, String text, String url) {
             String body = (text == null ? "" : text.trim());
             if (url != null && !url.trim().isEmpty()) {

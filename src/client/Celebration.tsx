@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Theme } from '../shared/types'
 import { THEME_META, type Badge } from './game'
 import { BadgeArt, CheerEmblem, Confetti, Medal } from './illustrations'
@@ -36,32 +36,42 @@ export function CelebrationOverlay({
         ? 'progress'
         : data.kind
 
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+
   useEffect(() => {
     playCelebration(sound)
     buzz(
       sound === 'progress'
-        ? 35
+        ? 180
         : sound === 'resolution'
-          ? [40, 60, 40, 60, 60, 60, 120]
+          ? [120, 60, 140, 60, 200]
           : sound === 'step'
-            ? [35, 50, 35]
-            : [40, 60, 40, 60, 70],
+            ? [120, 50, 140]
+            : [120, 60, 160],
     )
-  }, [sound])
+  }, [sound, data.key])
 
-  // The cheer shows the win for a moment, then steps aside on its own.
+  // Stay visible for 1.5 seconds, then auto-dismiss cleanly without flickering.
   useEffect(() => {
-    const timer = setTimeout(onClose, data.kind === 'resolution' ? 3200 : 2400)
-    return () => clearTimeout(timer)
-  }, [onClose, data.kind])
+    const timer = window.setTimeout(() => closeRef.current(), 1500)
+    return () => window.clearTimeout(timer)
+  }, [data.key])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') closeRef.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
+
+  function handleContinue() {
+    if (window.location.hash && window.location.hash !== '#/' && window.location.hash !== '#') {
+      window.location.hash = '#/'
+    }
+    closeRef.current()
+  }
 
   const colors = [meta.accent, meta.deep, meta.soft, ...CONFETTI_EXTRA]
   const count = data.kind === 'resolution' ? 130 : data.kind === 'progress' ? 34 : 70
@@ -103,7 +113,7 @@ export function CelebrationOverlay({
             </span>
           ))}
         </div>
-        <button className="cheer-dismiss" onClick={onClose}>
+        <button className="cheer-dismiss" onClick={handleContinue}>
           Continue
         </button>
       </section>

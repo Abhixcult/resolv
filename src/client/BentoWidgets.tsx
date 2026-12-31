@@ -1729,10 +1729,10 @@ export function LibraryCard({
             </svg>
             {/* Black cat silhouette sitting flush on plank with twinkling eyes, twitching ears & wagging tail */}
             <svg className="shelf-cat-svg" width="34" height="42" viewBox="0 0 34 42" aria-hidden="true">
-              <path d="M8 42 L8 22 C8 16 11 13 14 13 L22 13 C25 13 26 17 26 23 L26 42 Z" fill="#1e1c22" />
-              <path className="lib-cat-ear l" d="M14 13 L11 6 L16 10 Z" fill="#1e1c22" />
-              <path className="lib-cat-ear r" d="M22 13 L25 6 L20 10 Z" fill="#1e1c22" />
-              <path className="lib-cat-tail" d="M26 36 C32 36 33 28 30 24" fill="none" stroke="#1e1c22" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M8 42 L8 22 C8 16 11 13 14 13 L22 13 C25 13 26 17 26 23 L26 42 Z" fill="#2d2936" />
+              <path className="lib-cat-ear l" d="M14 13 L11 6 L16 10 Z" fill="#2d2936" />
+              <path className="lib-cat-ear r" d="M22 13 L25 6 L20 10 Z" fill="#2d2936" />
+              <path className="lib-cat-tail" d="M26 36 C32 36 33 28 30 24" fill="none" stroke="#2d2936" strokeWidth="3.2" strokeLinecap="round" />
               <circle className="lib-cat-eye" cx="15" cy="16" r="1.4" fill="#ffd45e" />
               <circle className="lib-cat-eye" cx="21" cy="16" r="1.4" fill="#ffd45e" />
             </svg>
@@ -1993,13 +1993,13 @@ export function OrchardCard({
         {shakeCount > 0 && (
           <g key={shakeCount} className="orchard-burst">
             {[
-              [84, 96, '#5da65e'],
-              [118, 86, '#f8bfd0'],
-              [158, 92, '#70ba71'],
-              [188, 98, '#ffe2ec'],
-              [136, 102, '#4f9156'],
-              [104, 106, '#ffd66b'],
-            ].map(([cx, cy, fill], idx) => (
+              [84, 96, '#5da65e', -22, 76],
+              [118, 86, '#f8bfd0', -10, 84],
+              [158, 92, '#70ba71', 2, 88],
+              [188, 98, '#ffe2ec', 24, 78],
+              [136, 102, '#4f9156', 14, 82],
+              [104, 106, '#ffd66b', -18, 74],
+            ].map(([cx, cy, fill, dx, dy], idx) => (
               <ellipse
                 key={idx}
                 className="orchard-burst-leaf"
@@ -2008,7 +2008,11 @@ export function OrchardCard({
                 rx="4.5"
                 ry="2.4"
                 fill={fill as string}
-                style={{ animationDelay: `${idx * 0.08}s` }}
+                style={{
+                  animationDelay: `${idx * 0.08}s`,
+                  ['--dx' as string]: `${dx}px`,
+                  ['--dy' as string]: `${dy}px`,
+                }}
               />
             ))}
           </g>

@@ -214,12 +214,19 @@ export function tapFeedback(): void {
 }
 
 // Phone vibration for celebrations and alarms when the device supports it.
-// Strong pulses so reminders are clearly felt on mobile devices.
+// Uses native Android Vibrator bridge when running in the APK, plus navigator.vibrate on web.
 export function buzz(pattern: number | number[]): void {
   try {
+    const totalMs = Array.isArray(pattern)
+      ? Math.min(500, Math.max(180, pattern.reduce((a, b, i) => a + (i % 2 === 0 ? b : 0), 0)))
+      : Math.max(180, pattern * 2)
+    const native = (
+      window as unknown as { ResolvNative?: { vibrate?: (ms: number) => void } }
+    ).ResolvNative
+    native?.vibrate?.(totalMs)
     const scaled = Array.isArray(pattern)
-      ? pattern.map((value, i) => (i % 2 === 0 ? Math.max(120, value * 1.5) : Math.max(70, value)))
-      : Math.max(140, pattern * 1.5)
+      ? pattern.map((value, i) => (i % 2 === 0 ? Math.max(140, value * 1.8) : Math.max(70, value)))
+      : Math.max(180, pattern * 2)
     navigator.vibrate?.(scaled)
   } catch {
     // Ignore unsupported vibration.

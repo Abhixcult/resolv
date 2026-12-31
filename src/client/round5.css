@@ -9033,3 +9033,108 @@ html[data-color-mode='dark'] .page-banner-meta {
   0% { opacity: 0.95; transform: translate(0, 0) rotate(0deg); }
   100% { opacity: 0; transform: translate(12px, 78px) rotate(140deg); }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 18: Full-width uncropped + blended mobile hero, visible     */
+/*  shelf candle & cat, multi-direction tree leaves, fitted dock &    */
+/*  theme preview buttons, instant zero-lag card rendering            */
+/* ------------------------------------------------------------------ */
+
+/* Full-width uncropped + seamlessly blended mobile hero */
+@media (max-width: 760px) {
+  .hero {
+    padding: 18px 16px 168px !important;
+    min-height: 0 !important;
+  }
+  .hero-scene {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 960 / 400 !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%);
+  }
+}
+
+/* Ensure shelf candle & cat SVGs render full-height & never collapse */
+.shelf-candle-svg,
+.shelf-cat-svg {
+  display: block !important;
+  flex-shrink: 0 !important;
+  overflow: visible;
+}
+
+/* Mobile dock: fit "Resolutions" cleanly inside active pill without ellipsis */
+.mobile-dock-item {
+  padding: 6px 2px !important;
+  border-radius: 16px !important;
+}
+.mobile-dock-item span {
+  font-size: 9.5px !important;
+  letter-spacing: -0.02em;
+  text-overflow: clip !important;
+}
+
+/* Single-fold theme preview modal buttons fit cleanly on narrow phones */
+.hero-preview-card {
+  width: min(520px, calc(100vw - 24px)) !important;
+  max-height: calc(100dvh - 24px) !important;
+  overflow: hidden !important;
+}
+.hero-preview-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+.hero-preview-actions button {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 8px 10px !important;
+  font-size: 12.5px !important;
+}
+
+/* Multi-directional Banyan / Seedling leaf & blossom fall */
+@keyframes orchard-leaf-left {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(-22px, 68px) rotate(-110deg); }
+}
+@keyframes orchard-leaf-right {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(24px, 70px) rotate(120deg); }
+}
+@keyframes orchard-leaf-down {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  15% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(3px, 74px) rotate(50deg); }
+}
+.orchard-leaf.l1,
+.orchard-petal.p1 { animation-name: orchard-leaf-left !important; }
+.orchard-leaf.l2,
+.orchard-petal.p2 { animation-name: orchard-leaf-right !important; }
+.orchard-leaf.l3,
+.orchard-petal.p3 { animation-name: orchard-leaf-down !important; }
+@keyframes orchard-fall-burst {
+  0% { opacity: 0.95; transform: translate(0, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--dx, 12px), var(--dy, 78px)) rotate(140deg); }
+}
+
+/* Instant zero-lag card rendering (never start cards hidden/blank on scroll) */
+.card,
+.bento-card,
+.tile,
+.area-card,
+.hab-card,
+.history-card,
+.badge-card,
+.res-dash-card {
+  animation: none !important;
+  opacity: 1 !important;
+}
