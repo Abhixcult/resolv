@@ -6,8 +6,10 @@ import type {
   Habit,
   HabitColor,
   LifePillar,
+  Resolution,
   Theme,
   WorkspaceData,
+  YearlySnapshot,
 } from '../shared/types'
 
 /** Every habit gives the same XP, so scoring stays uniform. */
@@ -599,7 +601,7 @@ export type BookCoverStyle = {
   bg: string
   fg: string
   accent: string
-  motif: 'waves' | 'sun' | 'leaves' | 'arches' | 'stripes' | 'stars' | 'horizon' | 'grid'
+  motif: 'waves' | 'sun' | 'leaves' | 'arches' | 'stripes' | 'stars' | 'horizon' | 'grid' | 'diamonds' | 'constellation' | 'botanical' | 'minimal'
 }
 
 const BOOK_PALETTES: BookCoverStyle[] = [
@@ -611,6 +613,10 @@ const BOOK_PALETTES: BookCoverStyle[] = [
   { bg: '#b85432', fg: '#ffffff', accent: '#ffd7b8', motif: 'horizon' },
   { bg: '#e5d4b3', fg: '#231d18', accent: '#8f5f39', motif: 'stripes' },
   { bg: '#2f5d62', fg: '#ffffff', accent: '#a7d7c5', motif: 'grid' },
+  { bg: '#1e3a3a', fg: '#f6efe4', accent: '#d8b467', motif: 'diamonds' },
+  { bg: '#312b4b', fg: '#f7f4ff', accent: '#f4c977', motif: 'constellation' },
+  { bg: '#6c4f3d', fg: '#fff8ee', accent: '#c9e0b5', motif: 'botanical' },
+  { bg: '#a3485a', fg: '#fff7f8', accent: '#f7d6dc', motif: 'minimal' },
 ]
 
 export function bookCoverTheme(title: string, author = ''): BookCoverStyle {
@@ -651,4 +657,80 @@ export function journalCoverTheme(title: string, body = ''): JournalCoverStyle {
     hash = (hash * 31 + str.charCodeAt(i)) >>> 0
   }
   return JOURNAL_PALETTES[hash % JOURNAL_PALETTES.length]!
+}
+
+/** Aggregate historical activity for a given calendar year from workspace and resolutions. */
+export function computeYearSnapshot(
+  workspace: WorkspaceData,
+  resolutions: Resolution[],
+  targetYear: number,
+): YearlySnapshot {
+  const saved = workspace.yearlySnapshots?.[String(targetYear)]
+  const prefix = `${targetYear}-`
+
+  let habitsCompleted = 0
+  let stepsTaken = 0
+  for (const h of workspace.habits) {
+    const isStep = h.icon === 'steps' || h.id === 'hab-steps'
+    for (const [d, v] of Object.entries(h.logs ?? {})) {
+      if (!d.startsWith(prefix)) continue
+      if (v >= h.target) habitsCompleted += 1
+      if (isStep && v > 0) stepsTaken += v
+    }
+  }
+
+  const sleepVals = Object.entries(workspace.sleepLogs ?? {})
+    .filter(([d, v]) => d.startsWith(prefix) && v > 0)
+    .map(([, v]) => v)
+  const sleepAvgHours =
+    sleepVals.length > 0
+      ? Math.round((sleepVals.reduce((s, v) => s + v, 0) / sleepVals.length) * 10) / 10
+      : null
+
+  const booksFinished = workspace.books.filter((b) => {
+    if (b.status !== 'finished') return false
+    if (b.finishedAt) return new Date(b.finishedAt).getFullYear() === targetYear
+    return new Date(b.createdAt).getFullYear() <= targetYear
+  }).length
+
+  const yearRes = resolutions.filter((r) => {
+    const startY = Number(r.startDate?.slice(0, 4)) || new Date(r.createdAt).getFullYear()
+    const endY = Number(r.endDate?.slice(0, 4)) || startY
+    return startY <= targetYear && endY >= targetYear
+  })
+  const resolutionsAchieved = yearRes.filter(
+    (r) => r.completedAt !== null && new Date(r.completedAt).getFullYear() <= targetYear,
+  ).length
+
+  const journalCount = workspace.journal.filter((j) => j.date?.startsWith(prefix)).length
+  const breatheMinutes = workspace.breatheSessions
+    .filter((s) => s.date?.startsWith(prefix))
+    .reduce((sum, s) => sum + s.minutes, 0)
+
+  const live: YearlySnapshot = {
+    year: targetYear,
+    habitsCompleted,
+    stepsTaken,
+    booksFinished,
+    resolutionsAchieved,
+    resolutionsTotal: yearRes.length,
+    sleepAvgHours,
+    journalCount,
+    breatheMinutes,
+    capturedAt: Date.now(),
+  }
+
+  if (!saved) return live
+  return {
+    year: targetYear,
+    habitsCompleted: Math.max(saved.habitsCompleted, live.habitsCompleted),
+    stepsTaken: Math.max(saved.stepsTaken, live.stepsTaken),
+    booksFinished: Math.max(saved.booksFinished, live.booksFinished),
+    resolutionsAchieved: Math.max(saved.resolutionsAchieved, live.resolutionsAchieved),
+    resolutionsTotal: Math.max(saved.resolutionsTotal, live.resolutionsTotal),
+    sleepAvgHours: live.sleepAvgHours ?? saved.sleepAvgHours,
+    journalCount: Math.max(saved.journalCount, live.journalCount),
+    breatheMinutes: Math.max(saved.breatheMinutes, live.breatheMinutes),
+    capturedAt: Math.max(saved.capturedAt, live.capturedAt),
+  }
 }

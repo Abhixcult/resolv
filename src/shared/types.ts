@@ -219,6 +219,19 @@ export type BreatheSession = {
   at: number
 }
 
+export type YearlySnapshot = {
+  year: number
+  habitsCompleted: number
+  stepsTaken: number
+  booksFinished: number
+  resolutionsAchieved: number
+  resolutionsTotal: number
+  sleepAvgHours: number | null
+  journalCount: number
+  breatheMinutes: number
+  capturedAt: number
+}
+
 export type WorkspaceData = {
   habits: Habit[]
   tasks: DailyTask[]
@@ -230,6 +243,7 @@ export type WorkspaceData = {
   sleepLogs: Record<string, number>
   breatheSessions: BreatheSession[]
   xpBonusLogs: Record<string, number>
+  yearlySnapshots?: Record<string, YearlySnapshot>
 }
 
 export type Step = {

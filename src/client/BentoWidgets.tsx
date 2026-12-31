@@ -617,6 +617,8 @@ export function HabitsCard({
       triggerPop(targetHabit.id, HABIT_XP)
       if (isLinkedHabit(targetHabit)) syncLinkedResolution(targetHabit, 1)
       else onHabitComplete?.(targetHabit)
+      setAutoStepsOn(false)
+      setStepsModalHabit(null)
     }
   }
 
@@ -1618,6 +1620,7 @@ export function LibraryCard({
   books: Book[]
   readingGoal: number
 }) {
+  const [selectedBook, setSelectedBook] = useState<Book | null>(null)
   const reading = books.filter((b) => b.status === 'reading').slice(0, 2)
   const finished = books.filter((b) => b.status === 'finished')
   const year = new Date().getFullYear()
@@ -1663,7 +1666,19 @@ export function LibraryCard({
               reading.map((b) => {
                 const theme = bookCoverTheme(b.title, b.author)
                 return (
-                <div key={b.id} className="shelf-book-cover" onClick={() => navigate('/library')}>
+                <div
+                  key={b.id}
+                  className="shelf-book-cover"
+                  onClick={() => setSelectedBook(b)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setSelectedBook(b)
+                    }
+                  }}
+                >
                   <div className="book-cover-box" style={{ background: theme.bg, color: theme.fg }}>
                     <span className="book-ribbon" />
                     <svg className="book-cover-art" viewBox="0 0 78 108" aria-hidden="true">
@@ -1691,7 +1706,29 @@ export function LibraryCard({
                           <path d="M28 108 V72 A11 11 0 0 1 50 72 V108" fill="none" stroke={theme.accent} strokeWidth="4" opacity="0.7" />
                         </>
                       )}
-                      {(theme.motif === 'stars' || theme.motif === 'horizon' || theme.motif === 'stripes' || theme.motif === 'grid') && (
+                      {theme.motif === 'diamonds' && (
+                        <>
+                          <polygon points="39,58 55,78 39,98 23,78" fill="none" stroke={theme.accent} strokeWidth="2.5" opacity="0.6" />
+                          <polygon points="39,66 47,78 39,90 31,78" fill={theme.accent} opacity="0.38" />
+                        </>
+                      )}
+                      {theme.motif === 'constellation' && (
+                        <>
+                          <polyline points="18,86 34,70 50,78 62,62" fill="none" stroke={theme.accent} strokeWidth="1.6" opacity="0.55" />
+                          <circle cx="18" cy="86" r="2.5" fill={theme.accent} opacity="0.85" />
+                          <circle cx="34" cy="70" r="2.8" fill={theme.accent} opacity="0.85" />
+                          <circle cx="50" cy="78" r="2.2" fill={theme.accent} opacity="0.85" />
+                          <circle cx="62" cy="62" r="3" fill={theme.accent} opacity="0.85" />
+                        </>
+                      )}
+                      {theme.motif === 'botanical' && (
+                        <>
+                          <path d="M39 106 Q38 80 42 58" fill="none" stroke={theme.accent} strokeWidth="2" opacity="0.7" />
+                          <ellipse cx="30" cy="80" rx="9" ry="4.5" fill={theme.accent} opacity="0.45" transform="rotate(-28 30 80)" />
+                          <ellipse cx="48" cy="72" rx="9" ry="4.5" fill={theme.accent} opacity="0.45" transform="rotate(28 48 72)" />
+                        </>
+                      )}
+                      {(theme.motif === 'stars' || theme.motif === 'horizon' || theme.motif === 'stripes' || theme.motif === 'grid' || theme.motif === 'minimal') && (
                         <>
                           <rect x="0" y="68" width="78" height="40" fill={theme.accent} opacity="0.24" />
                           <circle cx="56" cy="84" r="10" fill={theme.accent} opacity="0.42" />
@@ -1699,12 +1736,12 @@ export function LibraryCard({
                       )}
                     </svg>
                     <div className="book-cover-text">
-                      <strong>{b.title}</strong>
-                      <small>{b.author}</small>
+                      <strong title={b.title}>{b.title}</strong>
+                      <small title={b.author}>{b.author}</small>
                     </div>
                   </div>
                   <div className="book-cover-meta">
-                    <strong>{b.title}</strong>
+                    <strong title={b.title}>{b.title}</strong>
                     <small>Page {b.currentPage} of {b.totalPages}</small>
                     <span className="book-pct-pill">{Math.round((b.currentPage / Math.max(1, b.totalPages)) * 100)}%</span>
                   </div>
@@ -1724,7 +1761,7 @@ export function LibraryCard({
                   className="book-spine"
                   style={{ background: theme.bg, color: theme.fg, height: `${94 + (i % 3) * 10}px` }}
                   title={`${b.title} — ${b.author}`}
-                  onClick={() => navigate('/library')}
+                  onClick={() => setSelectedBook(b)}
                 >
                   <i className="spine-band top" style={{ background: theme.accent }} />
                   <span>{b.title}</span>
@@ -1754,7 +1791,7 @@ export function LibraryCard({
                 className="book-spine"
                 style={{ background: theme.bg, color: theme.fg, height: `${88 + (i % 4) * 8}px` }}
                 title={`${b.title} — ${b.author}`}
-                onClick={() => navigate('/library')}
+                onClick={() => setSelectedBook(b)}
               >
                 <i className="spine-band top" style={{ background: theme.accent }} />
                 <span>{b.title}</span>
@@ -1804,6 +1841,91 @@ export function LibraryCard({
         </div>
         <div className="wooden-plank" />
       </div>
+
+      {selectedBook &&
+        (() => {
+          const theme = bookCoverTheme(selectedBook.title, selectedBook.author)
+          const total = Math.max(1, selectedBook.totalPages)
+          const pct =
+            selectedBook.status === 'finished'
+              ? 100
+              : Math.min(100, Math.round((selectedBook.currentPage / total) * 100))
+          const pagesLeft = Math.max(0, total - selectedBook.currentPage)
+          const statusLabel =
+            selectedBook.status === 'finished'
+              ? 'Finished'
+              : selectedBook.status === 'reading'
+                ? 'Currently reading'
+                : 'Want to read'
+          return createPortal(
+            <div className="modal-backdrop book-snap-pop" onClick={() => setSelectedBook(null)}>
+              <div
+                className="modal book-snap-card"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${selectedBook.title} snapshot`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="modal-head">
+                  <span className="book-snap-status">{statusLabel}</span>
+                  <button
+                    type="button"
+                    className="modal-close-btn"
+                    onClick={() => setSelectedBook(null)}
+                    aria-label="Close"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+                <div className="book-snap-hero">
+                  <div className="book-cover-box book-snap-cover" style={{ background: theme.bg, color: theme.fg }}>
+                    <span className="book-ribbon" />
+                    <div className="book-cover-text">
+                      <strong>{selectedBook.title}</strong>
+                      <small>{selectedBook.author}</small>
+                    </div>
+                  </div>
+                  <div className="book-snap-info">
+                    <h3>{selectedBook.title}</h3>
+                    <p className="muted">by {selectedBook.author || 'Unknown author'}</p>
+                    <div className="book-snap-progress">
+                      <div className="bar">
+                        <i style={{ width: `${pct}%`, background: theme.bg }} />
+                      </div>
+                      <div className="book-snap-stats">
+                        <span>
+                          <strong>{selectedBook.status === 'finished' ? total : selectedBook.currentPage}</strong> / {total} pages
+                        </span>
+                        <span><strong>{pct}%</strong></span>
+                      </div>
+                      {selectedBook.status !== 'finished' && (
+                        <small className="muted">{pagesLeft} pages left to finish</small>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="modal-actions">
+                  <button type="button" className="ghost" onClick={() => setSelectedBook(null)}>
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => {
+                      setSelectedBook(null)
+                      navigate('/library')
+                    }}
+                  >
+                    Open in Library ↗
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        })()}
     </section>
   )
 }

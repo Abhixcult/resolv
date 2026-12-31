@@ -53,9 +53,9 @@ export function CelebrationOverlay({
     )
   }, [sound, data.key])
 
-  // Stay visible for 2 seconds, then auto-dismiss cleanly without flickering.
+  // Stay visible for 4 seconds, then auto-dismiss cleanly without flickering.
   useEffect(() => {
-    const timer = window.setTimeout(() => closeRef.current(), 2000)
+    const timer = window.setTimeout(() => closeRef.current(), 4000)
     return () => window.clearTimeout(timer)
   }, [data.key])
 

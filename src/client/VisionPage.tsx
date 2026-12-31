@@ -1,8 +1,8 @@
 import type { Resolution } from '../shared/types'
-import { THEME_META, formatDate, resolutionStats } from './game'
+import { THEME_META, formatDate, formatNumber, resolutionStats } from './game'
 import { Ring } from './Ring'
 import type { AppData } from './store'
-import { dateISO, habitScheduleText } from './workspace'
+import { computeYearSnapshot, dateISO, habitScheduleText } from './workspace'
 
 export function VisionPage({
   data,
@@ -91,6 +91,49 @@ export function VisionPage({
           </div>
         </section>
       )}
+
+      {(() => {
+        const prevYear = year - 1
+        const snap = computeYearSnapshot(data.workspace, data.resolutions, prevYear)
+        const hasHistory =
+          snap.habitsCompleted > 0 ||
+          snap.stepsTaken > 0 ||
+          snap.booksFinished > 0 ||
+          snap.resolutionsTotal > 0 ||
+          snap.journalCount > 0 ||
+          snap.breatheMinutes > 0
+        if (!hasHistory) return null
+        return (
+          <section className="bento-card year-archive-section" aria-label={`${prevYear} snapshot`}>
+            <div className="hist-head">
+              <div>
+                <h2>{prevYear} Snapshot</h2>
+                <p className="muted">
+                  A saved trace of your {prevYear} books, steps, habits, and resolutions.
+                </p>
+              </div>
+            </div>
+            <div className="year-archive-grid">
+              <div className="year-archive-stat">
+                <strong>{formatNumber(snap.habitsCompleted)}</strong>
+                <span>Habits completed</span>
+              </div>
+              <div className="year-archive-stat">
+                <strong>{formatNumber(snap.stepsTaken)}</strong>
+                <span>Steps taken</span>
+              </div>
+              <div className="year-archive-stat">
+                <strong>{snap.booksFinished}</strong>
+                <span>Books finished</span>
+              </div>
+              <div className="year-archive-stat">
+                <strong>{snap.resolutionsAchieved} / {snap.resolutionsTotal}</strong>
+                <span>Resolutions achieved</span>
+              </div>
+            </div>
+          </section>
+        )
+      })()}
 
       <section aria-label="Resolutions snapshot">
         <div className="section-head vision-grid-head">

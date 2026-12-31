@@ -12,6 +12,7 @@ import {
   limit,
   writeBatch,
   serverTimestamp,
+  onSnapshot,
 } from 'firebase/firestore'
 import { db } from './firebase'
 import type {
@@ -416,6 +417,89 @@ export async function saveWorkspace(user: User, workspace: WorkspaceData): Promi
   const ref = doc(db, 'users', uid(user), 'workspace', 'main')
   await setDoc(ref, workspace)
   return workspace
+}
+
+/**
+ * Subscribe to real-time Firestore updates so changes made on Web and Android APK
+ * sync automatically without requiring a manual reload.
+ */
+export function subscribeUserData(
+  user: User,
+  handlers: {
+    onWorkspace?: (workspace: WorkspaceData) => void
+    onPrefs?: (prefs: Prefs) => void
+    onCategories?: (categories: Category[]) => void
+    onResolutions?: (resolutions: Resolution[]) => void
+    onSteps?: (steps: Step[]) => void
+  },
+): () => void {
+  const u = uid(user)
+  const unsubs: Array<() => void> = []
+
+  if (handlers.onWorkspace) {
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'users', u, 'workspace', 'main'),
+        (snap) => {
+          if (snap.metadata.hasPendingWrites || !snap.exists()) return
+          handlers.onWorkspace!({ ...EMPTY_WORKSPACE, ...(snap.data() as Partial<WorkspaceData>) })
+        },
+        () => {},
+      ),
+    )
+  }
+  if (handlers.onPrefs) {
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'users', u, 'prefs', 'main'),
+        (snap) => {
+          if (snap.metadata.hasPendingWrites || !snap.exists()) return
+          handlers.onPrefs!({ ...DEFAULT_PREFS, ...(snap.data() as Partial<Prefs>) })
+        },
+        () => {},
+      ),
+    )
+  }
+  if (handlers.onCategories) {
+    unsubs.push(
+      onSnapshot(
+        collection(db, 'users', u, 'categories'),
+        (snap) => {
+          if (snap.metadata.hasPendingWrites || snap.empty) return
+          handlers.onCategories!(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Category)))
+        },
+        () => {},
+      ),
+    )
+  }
+  if (handlers.onResolutions) {
+    unsubs.push(
+      onSnapshot(
+        collection(db, 'users', u, 'resolutions'),
+        (snap) => {
+          if (snap.metadata.hasPendingWrites) return
+          handlers.onResolutions!(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Resolution)))
+        },
+        () => {},
+      ),
+    )
+  }
+  if (handlers.onSteps) {
+    unsubs.push(
+      onSnapshot(
+        collection(db, 'users', u, 'steps'),
+        (snap) => {
+          if (snap.metadata.hasPendingWrites) return
+          handlers.onSteps!(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Step)))
+        },
+        () => {},
+      ),
+    )
+  }
+
+  return () => {
+    for (const unsub of unsubs) unsub()
+  }
 }
 
 // --- Delete Account ---

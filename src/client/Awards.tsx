@@ -5,6 +5,7 @@ import { Ring } from './Ring'
 import { Friends } from './Friends'
 import { buildDailyLog, type PublicProfile } from './social'
 import type { AppData } from './store'
+import { computeYearSnapshot } from './workspace'
 import type { User } from '../shared/types'
 
 export function Awards({
@@ -99,6 +100,60 @@ export function Awards({
       </section>
 
       <Friends user={user} me={me} />
+
+      {(() => {
+        const prevYear = new Date().getFullYear() - 1
+        const snap = computeYearSnapshot(data.workspace, data.resolutions, prevYear)
+        const hasHistory =
+          snap.habitsCompleted > 0 ||
+          snap.stepsTaken > 0 ||
+          snap.booksFinished > 0 ||
+          snap.resolutionsTotal > 0 ||
+          snap.journalCount > 0 ||
+          snap.breatheMinutes > 0
+        return (
+          <section className="section year-archive-section" aria-label={`${prevYear} year snapshot`}>
+            <div className="section-head">
+              <div>
+                <h2>{prevYear} Year in Review</h2>
+                <p>
+                  {hasHistory
+                    ? `Your recorded achievements, books, steps and habits from ${prevYear}.`
+                    : `No ${prevYear} traces were recorded yet — future years will be archived here automatically.`}
+                </p>
+              </div>
+            </div>
+            {hasHistory && (
+              <div className="year-archive-grid">
+                <div className="year-archive-stat">
+                  <strong>{formatNumber(snap.habitsCompleted)}</strong>
+                  <span>Habits completed</span>
+                </div>
+                <div className="year-archive-stat">
+                  <strong>{formatNumber(snap.stepsTaken)}</strong>
+                  <span>Steps taken</span>
+                </div>
+                <div className="year-archive-stat">
+                  <strong>{snap.booksFinished}</strong>
+                  <span>Books finished</span>
+                </div>
+                <div className="year-archive-stat">
+                  <strong>{snap.resolutionsAchieved} / {snap.resolutionsTotal}</strong>
+                  <span>Resolutions achieved</span>
+                </div>
+                <div className="year-archive-stat">
+                  <strong>{snap.sleepAvgHours !== null ? `${snap.sleepAvgHours}h` : '—'}</strong>
+                  <span>Avg sleep</span>
+                </div>
+                <div className="year-archive-stat">
+                  <strong>{snap.journalCount}</strong>
+                  <span>Journal entries</span>
+                </div>
+              </div>
+            )}
+          </section>
+        )
+      })()}
 
       {data.resolutions.length === 0 && (
         <section className="section">

@@ -28,6 +28,7 @@ import {
   deleteCategory,
   savePrefs,
   saveWorkspace,
+  subscribeUserData,
   deleteAccount,
   readDataCache,
   writeDataCache,
@@ -54,6 +55,7 @@ import { FinancePage, HistoryPage, JournalPage, LibraryPage } from './ModulesPag
 import {
   EMPTY_WORKSPACE,
   HABIT_XP,
+  computeYearSnapshot,
   isHabitScheduledOn,
   resolvedHabitTheme,
   totalWorkspaceXP,
@@ -276,6 +278,30 @@ export function Shell({
           // Keep the loaded plan if the pref cannot be saved.
         }
       }
+      // Automatically archive the previous year's snapshot if it has activity and is not yet saved.
+      const prevYear = new Date().getFullYear() - 1
+      const prevKey = String(prevYear)
+      if (!nextData.workspace.yearlySnapshots?.[prevKey]) {
+        const snap = computeYearSnapshot(nextData.workspace, nextData.resolutions, prevYear)
+        const hasHistory =
+          snap.habitsCompleted > 0 ||
+          snap.stepsTaken > 0 ||
+          snap.booksFinished > 0 ||
+          snap.resolutionsTotal > 0 ||
+          snap.journalCount > 0 ||
+          snap.breatheMinutes > 0
+        if (hasHistory) {
+          const nextWorkspace = {
+            ...nextData.workspace,
+            yearlySnapshots: {
+              ...(nextData.workspace.yearlySnapshots ?? {}),
+              [prevKey]: snap,
+            },
+          }
+          nextData = { ...nextData, workspace: nextWorkspace }
+          void saveWorkspace(user, nextWorkspace).catch(() => {})
+        }
+      }
       setData(nextData)
     } catch (e) {
       // Keep the cached view if one exists, so a slow network does not stop the app.
@@ -288,6 +314,36 @@ export function Shell({
   useEffect(() => {
     void load()
   }, [load])
+
+  // Real-time Firestore sync across Web App and Android APK + refresh on foreground/focus.
+  useEffect(() => {
+    const unsub = subscribeUserData(user, {
+      onWorkspace: (workspace) =>
+        setData((prev) => (prev ? { ...prev, workspace } : prev)),
+      onPrefs: (prefs) =>
+        setData((prev) => (prev ? { ...prev, prefs } : prev)),
+      onCategories: (categories) =>
+        setData((prev) => (prev ? { ...prev, categories } : prev)),
+      onResolutions: (resolutions) =>
+        setData((prev) => (prev ? { ...prev, resolutions } : prev)),
+      onSteps: (steps) =>
+        setData((prev) => (prev ? { ...prev, steps } : prev)),
+    })
+
+    const refreshSilent = () => {
+      if (document.visibilityState !== 'visible') return
+      void loadAllData(user)
+        .then((fresh) => setData(fresh))
+        .catch(() => {})
+    }
+    window.addEventListener('focus', refreshSilent)
+    document.addEventListener('visibilitychange', refreshSilent)
+    return () => {
+      unsub()
+      window.removeEventListener('focus', refreshSilent)
+      document.removeEventListener('visibilitychange', refreshSilent)
+    }
+  }, [user])
 
   // Keep the device cache in step with the latest changes.
   useEffect(() => {

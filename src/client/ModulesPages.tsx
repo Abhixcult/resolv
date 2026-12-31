@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
@@ -628,7 +629,7 @@ function HistoryHabitModal({
     })
   }
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <form className="modal habit-modal" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="modal-head">
@@ -744,7 +745,8 @@ function HistoryHabitModal({
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -761,6 +763,7 @@ export function HistoryPage({
 }) {
   const today = dateISO()
   const [editing, setEditing] = useState<Habit | null>(null)
+  const [deleteConfirmHabit, setDeleteConfirmHabit] = useState<Habit | null>(null)
   const [filter, setFilter] = useState<'all' | 'done' | 'open'>('all')
   const [areaFilter, setAreaFilter] = useState('')
 
@@ -790,15 +793,20 @@ export function HistoryPage({
     })
   }
 
-  function deleteHabit(habitId: string) {
-    onSaveWorkspace({
-      ...workspace,
-      habits: workspace.habits.filter((x) => x.id !== habitId),
-    })
+  function requestDeleteHabit(habit: Habit) {
+    if (habit.cadence === 'once') {
+      onSaveWorkspace({
+        ...workspace,
+        habits: workspace.habits.filter((x) => x.id !== habit.id),
+      })
+      return
+    }
+    setDeleteConfirmHabit(habit)
   }
 
   const visibleHabits = workspace.habits
     .filter((h) => {
+      if (h.excludedDates?.includes(today)) return false
       const done = isHabitDoneOn(h, today)
       if (filter === 'done' && !done) return false
       if (filter === 'open' && done) return false
@@ -946,7 +954,7 @@ export function HistoryPage({
                       type="button"
                       className="ghost small danger-text"
                       aria-label={`Delete ${h.title}`}
-                      onClick={() => deleteHabit(h.id)}
+                      onClick={() => requestDeleteHabit(h)}
                     >
                       Delete
                     </button>
@@ -967,8 +975,9 @@ export function HistoryPage({
           today={today}
           onClose={() => setEditing(null)}
           onDelete={() => {
-            deleteHabit(editing.id)
+            const target = editing
             setEditing(null)
+            requestDeleteHabit(target)
           }}
           onSave={(next) => {
             onSaveWorkspace({
@@ -979,6 +988,58 @@ export function HistoryPage({
           }}
         />
       )}
+
+      {deleteConfirmHabit &&
+        createPortal(
+          <div className="modal-backdrop" onClick={() => setDeleteConfirmHabit(null)}>
+            <div className="modal delete-recur-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-head">
+                <h2>Delete recurring habit?</h2>
+                <button type="button" className="modal-close-btn" onClick={() => setDeleteConfirmHabit(null)} aria-label="Close">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <p className="muted">
+                <strong>{deleteConfirmHabit.title}</strong> repeats {deleteConfirmHabit.cadence === 'weekly' ? 'weekly' : 'daily'}. Remove only today&apos;s occurrence or delete all recurring occurrences?
+              </p>
+              <div className="delete-recur-actions">
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    onSaveWorkspace({
+                      ...workspace,
+                      habits: workspace.habits.map((h) =>
+                        h.id === deleteConfirmHabit.id
+                          ? { ...h, excludedDates: [...(h.excludedDates ?? []), today] }
+                          : h,
+                      ),
+                    })
+                    setDeleteConfirmHabit(null)
+                  }}
+                >
+                  Delete only today
+                </button>
+                <button
+                  type="button"
+                  className="primary danger-btn"
+                  onClick={() => {
+                    onSaveWorkspace({
+                      ...workspace,
+                      habits: workspace.habits.filter((h) => h.id !== deleteConfirmHabit.id),
+                    })
+                    setDeleteConfirmHabit(null)
+                  }}
+                >
+                  Delete all recurring
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
