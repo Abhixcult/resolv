@@ -110,10 +110,10 @@ function Bird({ x, y, s = 1, color, dur = 30, path, wingDur = 2.8 }: { x: number
 
 // Scattered meadow spots for habit saplings and blooms (x, y in the 960x400 scene).
 const MEADOW_SLOTS: Array<[number, number]> = [
-  [186, 372], [236, 384], [268, 366], [376, 370],
-  [446, 382], [478, 384], [744, 364], [782, 384],
-  [818, 368], [850, 380], [410, 366], [884, 372],
-  [240, 368], [838, 366],
+  [186, 372], [220, 384], [254, 366], [282, 380],
+  [354, 370], [468, 382], [744, 364], [774, 382],
+  [804, 368], [826, 380], [916, 374], [936, 384],
+  [202, 366], [760, 374],
 ]
 const MEADOW_JITTER: Array<{ x: number; y: number }> = [
   { x: 0, y: 0 }, { x: -6, y: 2 }, { x: 8, y: -2 }, { x: 4, y: 3 },
@@ -976,11 +976,11 @@ export function HeroScene({
               <StringLights x1={-8} x2={98} y={-2} sag={6} count={12} />
               <Garland x1={14} x2={76} y={46} sag={5} count={8} />
               <StringLights x1={14} x2={76} y={-10} sag={5} count={8} />
-              <Rangoli x={45} y={72} s={0.9} />
-              <Diya x={16} y={70} s={1} />
-              <Diya x={74} y={70} s={1} />
-              <Diya x={-8} y={68} s={0.9} />
-              <Diya x={106} y={68} s={0.9} />
+              <Rangoli x={45} y={70} s={0.86} />
+              <Diya x={14} y={62} s={0.95} />
+              <Diya x={76} y={62} s={0.95} />
+              <Diya x={-10} y={60} s={0.88} />
+              <Diya x={108} y={60} s={0.88} />
             </g>
           )}
 
@@ -1375,8 +1375,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 520}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (110 + fxRand(i, 3) * 90)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 220}deg`,
-          animationDuration: `${56 + fxRand(i, 5) * 34}s`,
-          animationDelay: `${-fxRand(i, 6) * 90}s`,
+          animationDuration: `${85 + fxRand(i, 5) * 45}s`,
+          animationDelay: `${-fxRand(i, 6) * 130}s`,
         } as CSSProperties,
         SNOW_FLAKE,
       )
@@ -1399,8 +1399,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 240 : 470}px`,
           '--slant': `${-6 - fxRand(i, 5) * 22}px`,
           '--sway': `${14 + fxRand(i, 8) * 18}px`,
-          animationDuration: `${7.5 + fxRand(i, 3) * 4.5}s`,
-          animationDelay: `${-fxRand(i, 4) * 12}s`,
+          animationDuration: `${14 + fxRand(i, 3) * 8}s`,
+          animationDelay: `${-fxRand(i, 4) * 22}s`,
         } as CSSProperties,
       )
     }
@@ -1421,8 +1421,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 500}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (90 + fxRand(i, 3) * 80)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${52 + fxRand(i, 5) * 30}s`,
-          animationDelay: `${-fxRand(i, 6) * 82}s`,
+          animationDuration: `${80 + fxRand(i, 5) * 40}s`,
+          animationDelay: `${-fxRand(i, 6) * 120}s`,
         } as CSSProperties,
         petalArt(colors[i % colors.length]!),
       )
@@ -1444,8 +1444,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 520}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (100 + fxRand(i, 3) * 90)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${50 + fxRand(i, 5) * 28}s`,
-          animationDelay: `${-fxRand(i, 6) * 78}s`,
+          animationDuration: `${78 + fxRand(i, 5) * 38}s`,
+          animationDelay: `${-fxRand(i, 6) * 116}s`,
         } as CSSProperties,
         leafArt(colors[i % colors.length]!),
       )
@@ -1469,8 +1469,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 260 : 500}px`,
           '--drift': `${(i % 2 === 0 ? 1 : -1) * (100 + fxRand(i, 3) * 80)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${48 + fxRand(i, 5) * 26}s`,
-          animationDelay: `${-fxRand(i, 6) * 74}s`,
+          animationDuration: `${75 + fxRand(i, 5) * 35}s`,
+          animationDelay: `${-fxRand(i, 6) * 110}s`,
         } as CSSProperties,
         marigoldArt(colors[i % colors.length]!),
       )
@@ -1483,8 +1483,8 @@ export function HeroThemeFX({
         width: `${4 + fxRand(i, 13) * 4}px`,
         height: `${4 + fxRand(i, 13) * 4}px`,
         '--drift': `${(fxRand(i, 14) - 0.5) * 50}px`,
-        animationDuration: `${14 + fxRand(i, 15) * 10}s`,
-        animationDelay: `${-fxRand(i, 16) * 24}s`,
+        animationDuration: `${24 + fxRand(i, 15) * 14}s`,
+        animationDelay: `${-fxRand(i, 16) * 38}s`,
       } as CSSProperties)
     }
   }
@@ -1504,8 +1504,8 @@ export function HeroThemeFX({
         width: `${size}px`,
         height: `${size}px`,
         color: fwColors[i % fwColors.length],
-        animationDuration: `${8.5 + fxRand(i, 54) * 4.5}s`,
-        animationDelay: `${-fxRand(i, 55) * 12}s`,
+        animationDuration: `${14 + fxRand(i, 54) * 7}s`,
+        animationDelay: `${-fxRand(i, 55) * 20}s`,
       } as CSSProperties, fireworkArt)
     }
     const sparkColors = ['#ffd45e', '#ffb347', '#ff8fb8', '#ffe9a8', '#ff9a3c']
@@ -1519,8 +1519,8 @@ export function HeroThemeFX({
         height: `${size}px`,
         background: sparkColors[i % sparkColors.length],
         '--drift': `${(fxRand(i, 4) - 0.5) * 70}px`,
-        animationDuration: `${16 + fxRand(i, 5) * 12}s`,
-        animationDelay: `${-fxRand(i, 6) * 28}s`,
+        animationDuration: `${26 + fxRand(i, 5) * 16}s`,
+        animationDelay: `${-fxRand(i, 6) * 42}s`,
       } as CSSProperties)
     }
   }
@@ -1536,8 +1536,8 @@ export function HeroThemeFX({
         height: `${size}px`,
         background: i % 2 === 0 ? '#ffe9a8' : '#ffd45e',
         '--drift': `${(fxRand(i, 24) - 0.5) * 40}px`,
-        animationDuration: `${14 + fxRand(i, 25) * 10}s`,
-        animationDelay: `${-fxRand(i, 26) * 24}s`,
+        animationDuration: `${24 + fxRand(i, 25) * 14}s`,
+        animationDelay: `${-fxRand(i, 26) * 38}s`,
       } as CSSProperties)
     }
   }
@@ -1555,7 +1555,7 @@ export function HeroThemeFX({
           top: `${batTops[i % batTops.length]}%`,
           width: `${size}px`,
           height: `${size * 0.5}px`,
-          animationDuration: `${44 + fxRand(i, 33) * 20}s`,
+          animationDuration: `${70 + fxRand(i, 33) * 30}s`,
           animationDelay: `${-batTimes[i % batTimes.length]}s`,
         } as CSSProperties,
         batArt,

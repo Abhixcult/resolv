@@ -8473,3 +8473,55 @@ html[data-color-mode='dark'] .social-range-badge {
   color: var(--ink);
   font-size: 12.5px;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 11: restore themed bento card backgrounds (light & dark)    */
+/*  and keep falling FX steady & ultra-slow                           */
+/* ------------------------------------------------------------------ */
+.bento-card.bento-library {
+  background: linear-gradient(180deg, #664935 0%, #4d3525 100%);
+  color: #fff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-color-mode='dark'] .bento-card.bento-library {
+  background: linear-gradient(180deg, #543b2a 0%, #3d2a1d 100%);
+  color: #fff;
+}
+.bento-card.bento-sleep {
+  background: radial-gradient(circle at 50% 25%, #2f2a68 0%, #1c1946 100%);
+  color: #fff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-color-mode='dark'] .bento-card.bento-sleep {
+  background: radial-gradient(circle at 50% 25%, #2f2a68 0%, #1c1946 100%);
+  color: #fff;
+}
+.bento-card.bento-library h2,
+.bento-card.bento-library .bento-sub,
+.bento-card.bento-sleep h2,
+.bento-card.bento-sleep .bento-sub,
+html[data-color-mode='dark'] .bento-card.bento-library h2,
+html[data-color-mode='dark'] .bento-card.bento-library .bento-sub,
+html[data-color-mode='dark'] .bento-card.bento-sleep h2,
+html[data-color-mode='dark'] .bento-card.bento-sleep .bento-sub {
+  color: #fff;
+}
+.bento-card.bento-orchard {
+  background: linear-gradient(180deg, #f3f7ec 0%, #e4edd9 100%);
+}
+html[data-color-mode='dark'] .bento-card.bento-orchard {
+  background: linear-gradient(180deg, #273428 0%, #1e281f 100%);
+}
+.bento-card.bento-breathe {
+  background: linear-gradient(180deg, #eef6f7 0%, #e0eff2 100%);
+}
+html[data-color-mode='dark'] .bento-card.bento-breathe {
+  background: linear-gradient(180deg, #203138 0%, #18252b 100%);
+}
+
+.fx-leaf,
+.fx-snow {
+  animation-timing-function: linear;
+}
