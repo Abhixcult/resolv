@@ -712,6 +712,7 @@ export function Home({
             categories={data.categories}
             steps={data.steps}
             today={today}
+            appTheme={data.prefs.appTheme}
             onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
             onSyncResolutionStep={(stepId, delta) => void actions.logStep(stepId, delta)}
             onHabitComplete={(habit) => onCelebrateHabit?.(habit)}

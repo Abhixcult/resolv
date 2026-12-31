@@ -168,6 +168,8 @@ export type Book = {
   id: string
   title: string
   author: string
+  kind?: 'book' | 'article' | 'magazine'
+  url?: string
   status: 'reading' | 'finished' | 'want'
   currentPage: number
   totalPages: number

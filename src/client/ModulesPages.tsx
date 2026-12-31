@@ -39,6 +39,8 @@ export function LibraryPage({
 }) {
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
+  const [kind, setKind] = useState<'book' | 'article' | 'magazine'>('book')
+  const [url, setUrl] = useState('')
   const [totalPages, setTotalPages] = useState('250')
   const [status, setStatus] = useState<Book['status']>('reading')
   const [areaId, setAreaId] = useState('')
@@ -49,12 +51,15 @@ export function LibraryPage({
   function addBook(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim()) return
-    const total = Math.max(1, Number(totalPages) || 200)
+    const total = Math.max(1, Number(totalPages) || (kind === 'book' ? 200 : 1))
     const theme = bookCoverTheme(title.trim(), author.trim())
+    const cleanUrl = url.trim()
     const next: Book = {
       id: `book-${Date.now()}`,
       title: title.trim(),
-      author: author.trim() || 'Unknown author',
+      author: author.trim() || (kind === 'article' ? 'Web article' : 'Unknown author'),
+      kind,
+      ...(cleanUrl ? { url: /^https?:\/\//i.test(cleanUrl) ? cleanUrl : `https://${cleanUrl}` } : {}),
       status,
       currentPage: status === 'finished' ? total : 0,
       totalPages: total,
@@ -66,6 +71,7 @@ export function LibraryPage({
     onSaveWorkspace({ ...workspace, books: [next, ...workspace.books] })
     setTitle('')
     setAuthor('')
+    setUrl('')
   }
 
   function updatePage(book: Book, delta: number) {
@@ -127,9 +133,15 @@ export function LibraryPage({
       </div>
 
       <form className="bento-card mod-form" onSubmit={addBook}>
-        <input type="text" placeholder="Book title" value={title} onChange={(e) => setTitle(e.target.value)} required />
-        <input type="text" placeholder="Author" value={author} onChange={(e) => setAuthor(e.target.value)} />
-        <input type="number" min={1} placeholder="Pages" value={totalPages} onChange={(e) => setTotalPages(e.target.value)} style={{ width: 90 }} />
+        <select value={kind} onChange={(e) => setKind(e.target.value as 'book' | 'article' | 'magazine')} aria-label="Reading type">
+          <option value="book">Book</option>
+          <option value="article">Article</option>
+          <option value="magazine">Magazine</option>
+        </select>
+        <input type="text" placeholder={kind === 'book' ? 'Book title' : kind === 'article' ? 'Article title' : 'Magazine title'} value={title} onChange={(e) => setTitle(e.target.value)} required />
+        <input type="text" placeholder={kind === 'article' ? 'Source / author' : 'Author'} value={author} onChange={(e) => setAuthor(e.target.value)} />
+        <input type="url" placeholder="Reading link (optional URL)" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input type="number" min={1} placeholder="Pages" value={totalPages} onChange={(e) => setTotalPages(e.target.value)} style={{ width: 84 }} />
         <select value={status} onChange={(e) => setStatus(e.target.value as Book['status'])}>
           <option value="reading">Reading</option>
           <option value="finished">Finished</option>
@@ -141,7 +153,7 @@ export function LibraryPage({
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
-        <button type="submit" className="primary small">+ Add book</button>
+        <button type="submit" className="primary small">+ Add {kind}</button>
       </form>
 
       <div className="mod-filter-row">
@@ -207,7 +219,15 @@ export function LibraryPage({
                   </div>
                   <small className="muted">{b.author}</small>
                   <div className="mod-chip-row">
+                    {b.kind && b.kind !== 'book' && (
+                      <span className="book-kind-chip">{b.kind === 'article' ? 'Article' : 'Magazine'}</span>
+                    )}
                     <span className={`book-status-chip ${b.status}`}>{b.status === 'want' ? 'Want to read' : b.status === 'finished' ? 'Finished' : 'Reading'}</span>
+                    {b.url && (
+                      <a href={b.url} target="_blank" rel="noopener noreferrer" className="book-link-pill">
+                        Open link ↗
+                      </a>
+                    )}
                     {b.categoryId && (
                       <span className="area-link-chip">
                         <i style={{ background: THEME_DOT[categories.find((c) => c.id === b.categoryId)?.theme ?? 'mind'] }} />
@@ -656,10 +676,12 @@ function HistoryHabitModal({
           <label className="modal-field">
             <span>Life area</span>
             <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} disabled={categories.length === 0}>
-              {categories.length === 0 && <option value="">Add an area in Settings first</option>}
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>{cat.name}</option>
-              ))}
+              <option value="">Standalone (theme colour)</option>
+              {categories
+                .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
+                .map((cat) => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
             </select>
           </label>
           <label className="modal-field">
@@ -688,15 +710,6 @@ function HistoryHabitModal({
           <label className="modal-field">
             <span>Reminder time (optional)</span>
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </label>
-          <label className="modal-field">
-            <span>Alarm tone</span>
-            <select value={tone} onChange={(e) => setTone(e.target.value as AlarmTone)}>
-              <option value="chime">Gentle Chime</option>
-              <option value="bell">Classic Bell</option>
-              <option value="sunrise">Morning Sunrise</option>
-              <option value="urgent">Strong Alert</option>
-            </select>
           </label>
           <label className="modal-field full">
             <span>Supports resolution</span>

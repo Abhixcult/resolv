@@ -71,7 +71,7 @@ import { AddGoalModal, CategoryModal, ResolutionModal } from './Modals'
 import { NotFound } from './NotFound'
 import { ProfileAvatar, ThemeMark } from './illustrations'
 import { CelebrationOverlay, type CelebrationData } from './Celebration'
-import { askPermission, buzz, permissionState, playChime, showNotification, unlockAudio } from './notify'
+import { askPermission, buzz, permissionState, playChime, showNotification, tapFeedback, unlockAudio } from './notify'
 import { clearGcalToken, consumeGcalLoginFlag, getGcalToken, syncEventToGoogleCalendar } from './gcal'
 import {
   navigate,
@@ -789,10 +789,12 @@ export function Shell({
       setToast('Step added.')
     },
     async setStepDone(stepId: string, done: boolean) {
+      tapFeedback()
       const result = await setStepDone(user, stepId, done)
       commitStep(result)
     },
     async logStep(stepId: string, amount: number) {
+      tapFeedback()
       const result = await logStep(user, stepId, amount)
       commitStep(result)
     },

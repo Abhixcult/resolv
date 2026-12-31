@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type {
-  AlarmTone,
+  AppTheme,
   Book,
   Category,
   Habit,
@@ -426,12 +426,22 @@ const PRESET_HABITS: Array<{
   { title: 'Stretching', icon: 'fitness', pillar: 'body', target: 15, unit: 'm', color: 'peach', flower: 'tulip' },
 ]
 
+const STANDALONE_THEME_COLOR: Record<AppTheme, HabitColor> = {
+  paper: 'sand',
+  sage: 'sage',
+  ocean: 'sky',
+  plum: 'lavender',
+  rose: 'rose',
+  sunset: 'peach',
+}
+
 export function HabitsCard({
   habits,
   resolutions,
   categories,
   steps,
   today,
+  appTheme = 'paper',
   onUpdateHabits,
   onSyncResolutionStep,
   onHabitComplete,
@@ -441,10 +451,15 @@ export function HabitsCard({
   categories: Category[]
   steps: Step[]
   today: string
+  appTheme?: AppTheme
   onUpdateHabits: (next: Habit[]) => void
   onSyncResolutionStep?: (stepId: string, delta: number) => void
   onHabitComplete?: (habit: Habit) => void
 }) {
+  const uniqueCategories = categories.filter(
+    (c, idx, arr) =>
+      arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === idx,
+  )
   const [xpPop, setXpPop] = useState<{ id: string; xp: number } | null>(null)
   const [timerId, setTimerId] = useState<string | null>(null)
   const [timerSecs, setTimerSecs] = useState(0)
@@ -463,7 +478,6 @@ export function HabitsCard({
   const [newColor, setNewColor] = useState<HabitColor>('sage')
   const [newDays, setNewDays] = useState<number[]>([])
   const [newTime, setNewTime] = useState('')
-  const [newTone, setNewTone] = useState<AlarmTone>('chime')
   const [newResId, setNewResId] = useState('')
   const [stepsModalHabit, setStepsModalHabit] = useState<Habit | null>(null)
   const [deleteConfirmHabit, setDeleteConfirmHabit] = useState<Habit | null>(null)
@@ -605,6 +619,7 @@ export function HabitsCard({
     const curHabits = habitsRef.current
     const targetHabit = curHabits.find((h) => h.id === habitId)
     if (!targetHabit) return
+    tapFeedback()
     const cur = targetHabit.logs[today] ?? 0
     const wasDone = isHabitDoneOn(targetHabit, today)
     const nextVal = Math.max(0, cur + delta)
@@ -723,7 +738,7 @@ export function HabitsCard({
   const todayDow = new Date(`${today}T12:00:00`).getDay()
 
   function resetForm() {
-    const firstCat = categories[0]
+    const firstCat = uniqueCategories[0]
     setEditHabit(null)
     setNewTitle('')
     setNewTarget('1')
@@ -732,10 +747,9 @@ export function HabitsCard({
     setNewCategoryId(firstCat?.id ?? '')
     setNewCadence('once')
     setNewOnceDate(today)
-    setNewColor(firstCat ? habitColorForTheme(firstCat.theme) : 'sage')
+    setNewColor(firstCat ? habitColorForTheme(firstCat.theme) : STANDALONE_THEME_COLOR[appTheme])
     setNewDays([])
     setNewTime('')
-    setNewTone('chime')
     setNewResId('')
   }
 
@@ -745,16 +759,15 @@ export function HabitsCard({
     setNewTarget(String(h.target))
     setNewUnit(h.unit)
     const cat =
-      categories.find((c) => c.id === h.categoryId) ??
-      categories.find((c) => pillarForTheme(c.theme) === h.pillar)
+      uniqueCategories.find((c) => c.id === h.categoryId) ??
+      uniqueCategories.find((c) => pillarForTheme(c.theme) === h.pillar)
     setNewCategoryId(cat?.id ?? '')
     setNewPillar(cat ? pillarForTheme(cat.theme) : h.pillar)
     setNewCadence(h.cadence)
     setNewOnceDate(h.onceDate ?? today)
-    setNewColor(resolvedHabitColor(h, categories))
+    setNewColor(cat ? habitColorForTheme(cat.theme) : STANDALONE_THEME_COLOR[appTheme])
     setNewDays(h.cadence === 'daily' ? ALL_DAYS : (h.daysOfWeek ?? []))
     setNewTime(h.reminderTime ?? '')
-    setNewTone(h.alarmTone ?? 'chime')
     setNewResId(h.linkedResolutionId ?? '')
     setShowAdd(true)
     setMenuId(null)
@@ -764,7 +777,7 @@ export function HabitsCard({
     e.preventDefault()
     if (!newTitle.trim()) return
     const target = Math.max(1, Number(newTarget) || 1)
-    const area = categories.find((c) => c.id === newCategoryId)
+    const area = uniqueCategories.find((c) => c.id === newCategoryId)
     const pillar = area ? pillarForTheme(area.theme) : newPillar
     const finalDays =
       newCadence === 'daily'
@@ -781,11 +794,10 @@ export function HabitsCard({
       pillar,
       categoryId: newCategoryId || null,
       cadence: newCadence,
-      color: area ? habitColorForTheme(area.theme) : newColor,
+      color: area ? habitColorForTheme(area.theme) : STANDALONE_THEME_COLOR[appTheme],
       daysOfWeek: finalDays,
       onceDate: newCadence === 'once' ? newOnceDate || today : null,
       reminderTime: newTime || null,
-      alarmTone: newTone,
       linkedResolutionId: newResId || null,
     }
     if (editHabit) {
@@ -810,7 +822,6 @@ export function HabitsCard({
         daysOfWeek: common.daysOfWeek,
         onceDate: common.onceDate,
         reminderTime: common.reminderTime,
-        alarmTone: common.alarmTone,
         linkedResolutionId: common.linkedResolutionId,
         createdAt: Date.now(),
       }
@@ -1039,27 +1050,38 @@ export function HabitsCard({
                   onChange={(e) => setNewUnit(e.target.value)}
                 />
               </label>
-              <label className="modal-field">
+              <div className="modal-field full">
                 <span>Life area</span>
-                <select
-                  value={newCategoryId}
-                  onChange={(e) => {
-                    setNewCategoryId(e.target.value)
-                    const cat = categories.find((c) => c.id === e.target.value)
-                    if (cat) {
-                      setNewPillar(pillarForTheme(cat.theme))
-                      setNewColor(habitColorForTheme(cat.theme))
-                    }
-                  }}
-                  disabled={categories.length === 0}
-                >
-                  {categories.length === 0 && <option value="">Add an area in Settings first</option>}
-                  <option value="">No area (pick my own colour)</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                <div className="hab-area-picker" role="radiogroup" aria-label="Life area">
+                  <button
+                    type="button"
+                    className={`hab-area-chip ${newCategoryId === '' ? 'active' : ''}`}
+                    onClick={() => {
+                      setNewCategoryId('')
+                      setNewColor(STANDALONE_THEME_COLOR[appTheme])
+                    }}
+                  >
+                    <i className="hab-area-dot" />
+                    <span>Standalone</span>
+                  </button>
+                  {uniqueCategories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      data-theme={cat.theme}
+                      className={`hab-area-chip ${newCategoryId === cat.id ? 'active' : ''}`}
+                      onClick={() => {
+                        setNewCategoryId(cat.id)
+                        setNewPillar(pillarForTheme(cat.theme))
+                        setNewColor(habitColorForTheme(cat.theme))
+                      }}
+                    >
+                      <i className="hab-area-dot" />
+                      <span>{cat.name}</span>
+                    </button>
                   ))}
-                </select>
-              </label>
+                </div>
+              </div>
               <label className="modal-field">
                 <span>Occurrence</span>
                 <select
@@ -1097,32 +1119,6 @@ export function HabitsCard({
                   value={newTime}
                   onChange={(e) => setNewTime(e.target.value)}
                 />
-              </label>
-              <label className="modal-field">
-                <span>Alarm tone</span>
-                <select value={newTone} onChange={(e) => setNewTone(e.target.value as AlarmTone)}>
-                  <option value="chime">Gentle Chime</option>
-                  <option value="bell">Classic Bell</option>
-                  <option value="sunrise">Morning Sunrise</option>
-                  <option value="urgent">Strong Alert</option>
-                </select>
-              </label>
-              <label className="modal-field">
-                <span>Card color</span>
-                <select
-                  value={newColor}
-                  onChange={(e) => setNewColor(e.target.value as HabitColor)}
-                  disabled={Boolean(newCategoryId)}
-                >
-                  {COLOR_OPTIONS.map((c) => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
-                  ))}
-                </select>
-                <small className="field-hint">
-                  {newCategoryId
-                    ? 'The card uses the colour of the linked area.'
-                    : 'No area linked. Pick any colour for this habit.'}
-                </small>
               </label>
               <label className="modal-field">
                 <span>Supports resolution</span>
@@ -1910,6 +1906,16 @@ export function LibraryCard({
                   <button type="button" className="ghost" onClick={() => setSelectedBook(null)}>
                     Close
                   </button>
+                  {selectedBook.url && (
+                    <a
+                      href={selectedBook.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ghost"
+                    >
+                      Open link ↗
+                    </a>
+                  )}
                   <button
                     type="button"
                     className="primary"

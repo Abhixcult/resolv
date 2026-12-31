@@ -204,12 +204,25 @@ export function playCelebration(kind: CelebrationSound): void {
   sparkle(ctx, t + 0.95)
 }
 
-// A light tap felt on every completed habit, task or water glass.
+// A light tap + chime felt on every completed habit, task, step or water glass.
 export function tapFeedback(): void {
   try {
-    navigator.vibrate?.(10)
+    const native = (
+      window as unknown as { ResolvNative?: { vibrate?: (ms: number) => void } }
+    ).ResolvNative
+    native?.vibrate?.(45)
+    navigator.vibrate?.(40)
   } catch {
     // Ignore unsupported vibration.
+  }
+  try {
+    const ctx = audio()
+    if (ctx) {
+      const t = ctx.currentTime + 0.01
+      tone(ctx, 680, t, 0.07, 'triangle', 0.08, 920)
+    }
+  } catch {
+    // Ignore audio errors.
   }
 }
 

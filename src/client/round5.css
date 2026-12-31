@@ -9449,3 +9449,192 @@ html[data-color-mode='dark'] .year-archive-stat {
   font-size: 12px;
   color: var(--muted);
 }
+
+
+/* ------------------------------------------------------------------ */
+/*  Round 21: Text selection, realistic raindrops & Halloween bats,   */
+/*  GPU-stabilized SVG shelf/tree elements, themed area picker,       */
+/*  responsive phone/tablet/desktop cards, and library link pills     */
+/* ------------------------------------------------------------------ */
+
+/* Allow selecting text naturally across the web app */
+.page,
+.card,
+.bento-card,
+.hab-card,
+.hab-meta,
+.history-card,
+.badge-card,
+.res-dash-card,
+.tile {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+.mobile-dock-item,
+.mobile-dock-add,
+.hab-circle,
+.hab-more,
+.hab-edit-btn,
+.hab-play {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+/* Realistic delicate raindrops (no comet/meteor trail) & crisp Halloween bat flap */
+.fx-drop {
+  background: none !important;
+  border-radius: 0 !important;
+  animation-timing-function: linear !important;
+}
+.fx-drop svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fx-bat-wings {
+  animation: fx-bat-glide 0.65s ease-in-out infinite alternate !important;
+}
+
+/* Prevent WebView from dropping SVG leaves, cat, plant, or candle flame while scrolling */
+.bento-library,
+.bento-orchard,
+.bento-sleep,
+.bento-breathe,
+.shelf-stage,
+.orchard-stage,
+.shelf-plant-svg,
+.shelf-candle-svg,
+.shelf-cat-svg,
+.orchard-tree-svg {
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.shelf-plant-svg path,
+.shelf-candle-svg path,
+.shelf-cat-svg path,
+.shelf-cat-svg circle,
+.orchard-tree-svg * {
+  opacity: 1;
+}
+
+/* Smooth theme preview without heavy background repaints */
+.hero-preview-pop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(16, 20, 28, 0.72) !important;
+}
+.hero-preview-stage {
+  contain: layout paint;
+}
+
+/* Themed in-app Life Area picker inside Add/Edit Habit modal */
+.hab-area-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.hab-area-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.hab-area-chip .hab-area-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone, var(--accent));
+  flex: none;
+}
+.hab-area-chip.active {
+  background: var(--tone-soft, var(--accent-soft));
+  border-color: var(--tone, var(--accent));
+  color: var(--tone-deep, var(--accent-deep));
+}
+html[data-color-mode='dark'] .hab-area-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e6ebf4;
+}
+html[data-color-mode='dark'] .hab-area-chip.active {
+  background: color-mix(in srgb, var(--tone, var(--accent)) 28%, #1e2430);
+  border-color: var(--tone, var(--accent));
+  color: #ffffff;
+}
+
+/* Library article/magazine chips & clickable links */
+.book-kind-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.book-link-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(46, 115, 179, 0.14);
+  color: #1f5c96;
+  text-decoration: none;
+}
+html[data-color-mode='dark'] .book-link-pill {
+  background: rgba(110, 178, 240, 0.2);
+  color: #a9d5ff;
+}
+
+/* Adaptive Phone / Tablet / Desktop responsive cards & compact spacing */
+@media (max-width: 640px) {
+  .bento-card,
+  .card {
+    padding: 13px 14px;
+    border-radius: 18px;
+  }
+  .hab-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px;
+  }
+  .hab-card {
+    min-height: 108px;
+    padding: 10px 11px;
+  }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .page {
+    max-width: 920px;
+  }
+  .hab-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .bento-row-lib-sleep {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bento-row-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1025px) {
+  .page {
+    max-width: 1160px;
+  }
+  .hab-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}

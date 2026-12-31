@@ -759,7 +759,7 @@ export function HeroScene({
   const rainy = theme === 'rain' || (theme === 'auto' && (weather === 'rain' || weather === 'storm'))
   const spooky = theme === 'halloween'
   const festive = diwali || dussehra
-  const cloudy = weather === 'cloud' || weather === 'fog' || weather === 'rain' || weather === 'storm'
+  const cloudy = rainy || weather === 'cloud' || weather === 'fog' || weather === 'rain' || weather === 'storm'
   const partlyCloudy = weather === 'partly'
   const night = phase === 'night'
   const dusk = phase === 'dusk' || phase === 'dawn'
@@ -1367,13 +1367,29 @@ const sparkStarArt = (color: string) => (
 )
 
 const batArt = (
-  <svg viewBox="0 0 44 22" aria-hidden="true">
+  <svg viewBox="0 0 64 30" aria-hidden="true">
     <g className="fx-bat-wings">
       <path
-        d="M22 8c-3-5-8-6-13-5 2.4 1.6 3 3.6 2.4 6-3.4-2.2-7.4-2.2-11-1 3.4 1.8 4.6 4.4 4.6 8 3.4-2.4 7-2.4 9.6-1.2 2 1 4.2 2.8 7.4 5 3.2-2.2 5.4-4 7.4-5 2.6-1.2 6.2-1.2 9.6 1.2 0-3.6 1.2-6.2 4.6-8-3.6-1.2-7.6-1.2-11 1-.6-2.4 0-4.4 2.4-6-5-1-10 0-13 5Z"
-        fill="currentColor"
+        d="M32 13c-1.4-2.2-2.2-4.6-2-6.8.8 1.5 1.5 2.4 2 2.8.5-.4 1.2-1.3 2-2.8.2 2.2-.6 4.6-2 6.8Zm0 0c-4.5-6.2-12.5-9.5-22-7.5-3.4.7-6.4 2.3-9 4.5 4.2.5 7.4 2.4 9.5 5.6 2.8-2.2 6.2-2.6 9.5-1.2 2.4 1 4.4 2.8 6.4 5.2 1.2 1.4 2.6 2.5 5.6 2.5s4.4-1.1 5.6-2.5c2-2.4 4-4.2 6.4-5.2 3.3-1.4 6.7-1 9.5 1.2 2.1-3.2 5.3-5.1 9.5-5.6-2.6-2.2-5.6-3.8-9-4.5-9.5-2-17.5 1.3-22 7.5Z"
+        fill="#1e1b28"
       />
     </g>
+  </svg>
+)
+
+const dropArt = (
+  <svg viewBox="0 0 10 16" aria-hidden="true">
+    <path
+      d="M5 1C5 1 1.2 6.4 1.2 9.8C1.2 12.2 2.9 14.2 5 14.2C7.1 14.2 8.8 12.2 8.8 9.8C8.8 6.4 5 1 5 1Z"
+      fill="rgba(220, 240, 255, 0.85)"
+    />
+    <path
+      d="M3.6 9.4C3.6 10.9 4.2 12 5 12.4"
+      fill="none"
+      stroke="rgba(255, 255, 255, 0.7)"
+      strokeWidth="1"
+      strokeLinecap="round"
+    />
   </svg>
 )
 
@@ -1425,24 +1441,25 @@ export function HeroThemeFX({
   }
 
   if (theme === 'rain') {
-    const total = count(34)
+    const total = count(32)
     for (let i = 0; i < total; i += 1) {
-      const len = 16 + fxRand(i, 1) * 22
-      const thick = i % 4 === 0 ? 2.4 : 1.6
+      const w = 6 + fxRand(i, 1) * 4
+      const h = w * 1.55
       push(
         `drop-${i}`,
         `fx-drop w${i % 2}`,
         {
           left: `${lane(i, total, 2)}%`,
-          width: `${thick}px`,
-          height: `${len}px`,
-          '--o': 0.45 + fxRand(i, 6) * 0.45,
+          width: `${w}px`,
+          height: `${h}px`,
+          '--o': 0.5 + fxRand(i, 6) * 0.4,
           '--fall': `${preview ? 240 : 470}px`,
-          '--slant': `${-6 - fxRand(i, 5) * 22}px`,
-          '--sway': `${14 + fxRand(i, 8) * 18}px`,
-          animationDuration: `${18 + fxRand(i, 3) * 8}s`,
-          animationDelay: `${-fxRand(i, 4) * 26}s`,
+          '--slant': `${-10 - fxRand(i, 5) * 18}px`,
+          '--sway': `${8 + fxRand(i, 8) * 10}px`,
+          animationDuration: `${10 + fxRand(i, 3) * 6}s`,
+          animationDelay: `${-fxRand(i, 4) * 16}s`,
         } as CSSProperties,
+        dropArt,
       )
     }
   }
@@ -1583,19 +1600,19 @@ export function HeroThemeFX({
   }
 
   if (theme === 'halloween') {
-    const batTimes = [0, 23, 47, 71, 88]
+    const batTimes = [0, 7, 14, 21, 27]
     const batTops = [10, 20, 30, 14, 24]
     const batTotal = Math.min(5, count(5))
     for (let i = 0; i < batTotal; i += 1) {
-      const size = 30 + fxRand(i, 31) * 18
+      const size = 34 + fxRand(i, 31) * 16
       push(
         `bat-${i}`,
         'fx-bat',
         {
           top: `${batTops[i % batTops.length]}%`,
           width: `${size}px`,
-          height: `${size * 0.5}px`,
-          animationDuration: `${90 + fxRand(i, 33) * 35}s`,
+          height: `${size * 0.47}px`,
+          animationDuration: `${28 + fxRand(i, 33) * 10}s`,
           animationDelay: `${-batTimes[i % batTimes.length]}s`,
         } as CSSProperties,
         batArt,
