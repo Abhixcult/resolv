@@ -1277,17 +1277,30 @@ const leafArt = (color: string) => (
 
 const fireworkArt = (
   <svg viewBox="0 0 100 100" aria-hidden="true">
+    {/* Outer ring of long spokes with glowing tips. */}
     {Array.from({ length: 16 }).map((_, i) => {
       const angle = (i * Math.PI * 2) / 16
-      const inner = i % 2 === 0 ? 14 : 20
+      const inner = i % 2 === 0 ? 12 : 18
+      const outer = i % 2 === 0 ? 46 : 40
       return (
-        <g key={i}>
-          <line x1={50 + Math.cos(angle) * inner} y1={50 + Math.sin(angle) * inner} x2={50 + Math.cos(angle) * 44} y2={50 + Math.sin(angle) * 44} stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-          <circle cx={50 + Math.cos(angle) * 46} cy={50 + Math.sin(angle) * 46} r="2.6" fill="currentColor" />
+        <g key={`o-${i}`}>
+          <line x1={50 + Math.cos(angle) * inner} y1={50 + Math.sin(angle) * inner} x2={50 + Math.cos(angle) * outer} y2={50 + Math.sin(angle) * outer} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity="0.95" />
+          <circle cx={50 + Math.cos(angle) * (outer + 1)} cy={50 + Math.sin(angle) * (outer + 1)} r="2.5" fill="currentColor" />
         </g>
       )
     })}
-    <circle cx="50" cy="50" r="4" fill="#fffbe6" />
+    {/* Inner ring of short warm sparks. */}
+    {Array.from({ length: 8 }).map((_, i) => {
+      const angle = (i * Math.PI * 2) / 8 + Math.PI / 8
+      return (
+        <g key={`i-${i}`}>
+          <line x1={50 + Math.cos(angle) * 8} y1={50 + Math.sin(angle) * 8} x2={50 + Math.cos(angle) * 24} y2={50 + Math.sin(angle) * 24} stroke="#fff3c4" strokeWidth="1.8" strokeLinecap="round" opacity="0.85" />
+          <circle cx={50 + Math.cos(angle) * 26} cy={50 + Math.sin(angle) * 26} r="1.7" fill="#fff3c4" />
+        </g>
+      )
+    })}
+    <circle cx="50" cy="50" r="5" fill="#fffbe6" />
+    <circle cx="50" cy="50" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.5" />
   </svg>
 )
 
@@ -1343,7 +1356,7 @@ export function HeroThemeFX({
 
   if (theme === 'winter' || theme === 'christmas') {
     for (let i = 0; i < count(30); i += 1) {
-      const size = 8 + fxRand(i, 1) * 14
+      const size = 10 + fxRand(i, 1) * 15
       push(
         `snow-${i}`,
         `fx-snow w${i % 3}`,
@@ -1364,9 +1377,9 @@ export function HeroThemeFX({
   }
 
   if (theme === 'rain') {
-    for (let i = 0; i < count(34); i += 1) {
-      const len = 14 + fxRand(i, 1) * 20
-      const thick = i % 4 === 0 ? 2.2 : 1.4
+    for (let i = 0; i < count(36); i += 1) {
+      const len = 16 + fxRand(i, 1) * 22
+      const thick = i % 4 === 0 ? 2.4 : 1.6
       push(
         `drop-${i}`,
         `fx-drop w${i % 2}`,
@@ -1374,7 +1387,7 @@ export function HeroThemeFX({
           left: `${-4 + fxRand(i, 2) * 108}%`,
           width: `${thick}px`,
           height: `${len}px`,
-          '--o': 0.3 + fxRand(i, 6) * 0.45,
+          '--o': 0.45 + fxRand(i, 6) * 0.45,
           '--fall': `${preview ? 240 : 470}px`,
           '--slant': `${-8 - fxRand(i, 5) * 30}px`,
           animationDuration: `${1.3 + fxRand(i, 3) * 1.1}s`,
@@ -1385,9 +1398,9 @@ export function HeroThemeFX({
   }
 
   if (theme === 'spring') {
-    const colors = ['#ffc7dd', '#ffd9e6', '#f9a8c8', '#fff0f5', '#f7b7d2']
+    const colors = ['#ffb7d4', '#ffcfe2', '#f58fb9', '#ffe6ef', '#f29ec6']
     for (let i = 0; i < count(24); i += 1) {
-      const size = 9 + fxRand(i, 1) * 11
+      const size = 11 + fxRand(i, 1) * 12
       push(
         `petal-${i}`,
         `fx-leaf w${i % 3}`,
@@ -1408,8 +1421,8 @@ export function HeroThemeFX({
 
   if (theme === 'autumn') {
     const colors = ['#c9602b', '#e08a3c', '#b5432a', '#d9a441', '#9c4a22']
-    for (let i = 0; i < count(22); i += 1) {
-      const size = 14 + fxRand(i, 1) * 13
+    for (let i = 0; i < count(24); i += 1) {
+      const size = 16 + fxRand(i, 1) * 14
       push(
         `leaf-${i}`,
         `fx-leaf w${i % 3}`,
@@ -1428,24 +1441,7 @@ export function HeroThemeFX({
     }
   }
 
-  if (theme === 'summer') {
-    for (let i = 0; i < count(18); i += 1) {
-      const size = 4 + fxRand(i, 1) * 5
-      push(
-        `mote-${i}`,
-        'fx-mote',
-        {
-          left: `${4 + fxRand(i, 2) * 92}%`,
-          bottom: `${-6 + fxRand(i, 3) * 34}%`,
-          width: `${size}px`,
-          height: `${size}px`,
-          '--drift': `${(fxRand(i, 4) - 0.5) * 90}px`,
-          animationDuration: `${9 + fxRand(i, 5) * 8}s`,
-          animationDelay: `${-fxRand(i, 6) * 14}s`,
-        } as CSSProperties,
-      )
-    }
-  }
+  // Summer is hot and still: nothing falls from the sky.
 
   if (theme === 'dussehra') {
     const colors = ['#ffb02e', '#ff8a1f', '#ffd45e', '#f5a623']

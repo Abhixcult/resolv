@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatNumber, type Badge, type LevelInfo } from './game'
-import { BadgeArt } from './illustrations'
+import { BadgeArt, streakFlameTier } from './illustrations'
 import { Ring } from './Ring'
 import { Friends } from './Friends'
 import type { PublicProfile } from './social'
@@ -43,7 +43,7 @@ export function Awards({
   return (
     <div className="page awards-page">
       <div className="page-head">
-        <span className="eyebrow">Achievements</span>
+        <span className="eyebrow">League</span>
         <h1>The trophy shelf</h1>
         <p>Every step, streak and finished resolution adds up. Here is your year so far.</p>
       </div>
@@ -116,20 +116,27 @@ export function Awards({
       <section className="section" data-tour="badges">
         <div className="section-head">
           <div>
-            <h2>Badges</h2>
+            <h2>League</h2>
             <p>
-              {earned} of {badges.length} unlocked. Keep going to fill the shelf.
+              {earned} of {badges.length} unlocked. Each league card takes a flame colour and a harder goal.
             </p>
           </div>
         </div>
         <div className="badge-grid">
           {badges.map((badge, idx) => {
             const percent = Math.min(100, Math.round((badge.value / badge.target) * 100))
+            const tier = streakFlameTier(badge.tier)
             return (
               <button
                 key={badge.id}
                 type="button"
                 className={`badge-card badge-btn ${badge.unlocked ? 'unlocked' : 'locked'}`}
+                style={{
+                  ['--lg' as string]: tier.mid,
+                  ['--lg-soft' as string]: tier.from,
+                  ['--lg-deep' as string]: tier.to,
+                  ['--lg-glow' as string]: tier.glow,
+                }}
                 onClick={() => setSelectedBadge({ badge, index: idx + 1 })}
               >
                 <div className="badge-card-top">
@@ -160,7 +167,7 @@ export function Awards({
         <div className="modal-backdrop" onClick={() => setSelectedBadge(null)}>
           <div className="modal badge-guide-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
-              <span className="eyebrow">Badge #{selectedBadge.index} of {badges.length}</span>
+              <span className="eyebrow">League #{selectedBadge.index} of {badges.length}</span>
               <button type="button" className="modal-close-btn" onClick={() => setSelectedBadge(null)} aria-label="Close">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                   <path d="M18 6 6 18M6 6l12 12" />
@@ -173,13 +180,18 @@ export function Awards({
               </div>
               <div className="badge-guide-title">
                 <h2>{selectedBadge.badge.title}</h2>
-                <span className={`badge-status-pill ${selectedBadge.badge.unlocked ? 'earned' : ''}`}>
+                <span
+                  className={`badge-status-pill ${selectedBadge.badge.unlocked ? 'earned' : ''}`}
+                  style={{
+                    ['--lg' as string]: streakFlameTier(selectedBadge.badge.tier).mid,
+                  }}
+                >
                   {selectedBadge.badge.unlocked ? '✓ Unlocked' : 'Locked · In progress'}
                 </span>
               </div>
             </div>
             <div className="badge-guide-box">
-              <strong>How to earn this badge</strong>
+              <strong>How to earn this league card</strong>
               <p>{selectedBadge.badge.desc}</p>
             </div>
             <div className="badge-guide-prog">

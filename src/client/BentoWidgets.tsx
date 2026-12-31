@@ -8,7 +8,6 @@ import type {
   HabitColor,
   HabitIcon,
   LifePillar,
-  Prefs,
   Resolution,
   Step,
   WorkspaceData,
@@ -1252,96 +1251,6 @@ export function HabitsCard({
   )
 }
 
-export function HydrationCard({
-  habits,
-  today,
-  prefs,
-  onUpdateHabits,
-  onSavePrefs,
-  onHabitComplete,
-}: {
-  habits: Habit[]
-  today: string
-  prefs: Prefs
-  onUpdateHabits: (next: Habit[]) => void
-  onSavePrefs: (next: Prefs) => void
-  onHabitComplete?: (habit: Habit) => void
-}) {
-  const waterHabit = habits.find((h) => h.icon === 'water' || h.id === 'hab-water')
-  const goal = waterHabit?.target ?? prefs.waterGoalGlasses ?? 8
-  const current = waterHabit ? (waterHabit.logs[today] ?? 0) : 0
-  const glassMl = prefs.waterGlassMl ?? 250
-  const pct = Math.min(100, (current / Math.max(1, goal)) * 100)
-
-  function setWater(nextCount: number) {
-    tapFeedback()
-    const clamped = Math.max(0, Math.min(goal + 4, nextCount))
-    if (waterHabit) {
-      const wasDone = (waterHabit.logs[today] ?? 0) >= waterHabit.target
-      onUpdateHabits(
-        habits.map((h) =>
-          h.id === waterHabit.id ? { ...h, logs: { ...h.logs, [today]: clamped } } : h,
-        ),
-      )
-      if (!wasDone && clamped >= waterHabit.target) onHabitComplete?.(waterHabit)
-    }
-  }
-
-  function cycleGlassSize() {
-    tapFeedback()
-    const sizes = [250, 300, 500]
-    const next = sizes[(sizes.indexOf(glassMl) + 1) % sizes.length]!
-    onSavePrefs({ ...prefs, waterGlassMl: next })
-  }
-
-  return (
-    <section className="bento-card bento-water" aria-label="Drink water">
-      <div className="bento-head">
-        <div>
-          <h2>Drink water</h2>
-          <span className="bento-sub">
-            <strong>{current}</strong> of <strong>{goal}</strong> glasses · {current * glassMl} ml
-          </span>
-        </div>
-      </div>
-
-      <div className="water-simple">
-        <div className="water-bar-row">
-          <div className="water-bar" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={current} aria-label="Water goal progress">
-            <span className="water-bar-fill" style={{ width: `${pct}%` }} />
-          </div>
-          <button
-            type="button"
-            className="water-size-pill"
-            onClick={cycleGlassSize}
-            title={`Glass size: ${glassMl} ml (click to change)`}
-          >
-            {glassMl} ml
-          </button>
-        </div>
-        <span className="water-bar-note">
-          {current >= goal ? 'Daily goal reached' : `${goal - current} more to reach your goal`}
-        </span>
-      </div>
-
-      <div className="water-controls">
-        <button
-          type="button"
-          className="water-minus"
-          onClick={() => setWater(current - 1)}
-          disabled={current <= 0}
-          aria-label="Remove one glass"
-        >
-          −
-        </button>
-        <button type="button" className="water-pour-btn" onClick={() => setWater(current + 1)}>
-          + Add a glass
-        </button>
-      </div>
-    </section>
-  )
-}
-
 export function LibraryCard({
   books,
   readingGoal,
@@ -1362,11 +1271,23 @@ export function LibraryCard({
           <span className="bento-sub">{finished.length} finished this year</span>
         </div>
         <div className="lib-head-actions">
-          <button type="button" className="icon-circle-btn dark-glass" onClick={() => navigate('/library')} aria-label="Add book" title="Add book in Library">
-            +
+          <button
+            type="button"
+            className="lib-action-btn is-add"
+            onClick={() => navigate('/library')}
+            aria-label="Add book"
+            title="Add book in Library"
+          >
+            <span aria-hidden="true">+</span> Add book
           </button>
-          <button type="button" className="icon-circle-btn dark-glass" onClick={() => navigate('/library')} aria-label="Open Library" title="Open Library">
-            ↗
+          <button
+            type="button"
+            className="lib-action-btn"
+            onClick={() => navigate('/library')}
+            aria-label="Open Library"
+            title="Open Library"
+          >
+            Open <span aria-hidden="true">↗</span>
           </button>
         </div>
       </div>

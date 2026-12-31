@@ -19,13 +19,12 @@ import {
   BreatheCard,
   ConsistencyCard,
   HabitsCard,
-  HydrationCard,
   LibraryCard,
   LifeBalanceCard,
   OrchardCard,
   SleepCard,
 } from './BentoWidgets'
-import { BadgeArt, StreakFlame, ThemeMark, ThemeScene } from './illustrations'
+import { BadgeArt, StreakFlame, ThemeMark, ThemeScene, streakFlameTier } from './illustrations'
 import { tapFeedback } from './notify'
 import { Ring } from './Ring'
 import { dateISO, isHabitDoneOn, xpEarnedOnDay } from './workspace'
@@ -717,14 +716,6 @@ export function Home({
             onSyncResolutionStep={(stepId, delta) => void actions.logStep(stepId, delta)}
             onHabitComplete={(habit) => onCelebrateHabit?.(habit)}
           />
-          <HydrationCard
-            habits={workspace.habits}
-            today={today}
-            prefs={data.prefs}
-            onUpdateHabits={(habits) => void actions.saveWorkspace({ ...workspace, habits })}
-            onSavePrefs={(prefs) => void actions.savePrefs(prefs)}
-            onHabitComplete={(habit) => onCelebrateHabit?.(habit)}
-          />
         </div>
 
         <div className="bento-row-lib-sleep">
@@ -841,17 +832,24 @@ export function Home({
 
         <div className="card badges-mini">
           <div className="card-head">
-            <h2>Achievements</h2>
+            <h2>League</h2>
             <a href="#/awards" className="muted link">
               {earned} of {badges.length} unlocked →
             </a>
           </div>
           <div className="badge-mini-grid">
-            {badges.map((badge) => (
+            {badges.map((badge) => {
+              const tier = streakFlameTier(badge.tier)
+              return (
               <a
                 key={badge.id}
                 href="#/awards"
                 className={`badge-mini ${badge.unlocked ? '' : 'locked'}`}
+                style={{
+                  ['--lg' as string]: tier.mid,
+                  ['--lg-soft' as string]: tier.from,
+                  ['--lg-deep' as string]: tier.to,
+                }}
                 title={`${badge.title}: ${badge.desc}`}
               >
                 <span className="badge-art">
@@ -859,7 +857,8 @@ export function Home({
                 </span>
                 <small>{badge.title}</small>
               </a>
-            ))}
+              )
+            })}
           </div>
           <p className="muted small-note">
             Finish steps, keep streaks and complete resolutions to unlock them all.

@@ -2296,15 +2296,25 @@ export function Medal() {
   )
 }
 
-/* Flame colour grows with the streak: ember, orange, red, violet, blue, radiant gold. */
+/* Flame colour changes at every streak milestone and grows brighter and hotter.
+   Each tier lists its flame stops, glow colour and an intensity value (1-15). */
 const STREAK_FLAME_TIERS = [
-  { min: 60, from: '#fff7b8', mid: '#ffd24a', to: '#d97706', glow: '#ffd45e' },
-  { min: 30, from: '#bae6fd', mid: '#38bdf8', to: '#1d4ed8', glow: '#67e8f9' },
-  { min: 15, from: '#e9d5ff', mid: '#a855f7', to: '#5b21b6', glow: '#c084fc' },
-  { min: 7, from: '#ffb4b4', mid: '#ef4444', to: '#991b1b', glow: '#ff7a7a' },
-  { min: 3, from: '#ffd08a', mid: '#ff7a2f', to: '#c2410c', glow: '#ffa25c' },
-  { min: 1, from: '#ffe08a', mid: '#ffb347', to: '#d97706', glow: '#ffd45e' },
-]
+  { min: 365, from: '#ffffff', mid: '#fff2b0', to: '#ff8a00', glow: '#ffffff', intensity: 15 },
+  { min: 330, from: '#ffffff', mid: '#ffe9a8', to: '#e08a00', glow: '#fff3c4', intensity: 14 },
+  { min: 300, from: '#fffce0', mid: '#ffd700', to: '#b36b00', glow: '#ffe9a0', intensity: 13 },
+  { min: 270, from: '#fffbd0', mid: '#ffb21f', to: '#c2410c', glow: '#ffcb3d', intensity: 12 },
+  { min: 240, from: '#fff8c4', mid: '#ffd24a', to: '#b45309', glow: '#ffe066', intensity: 11 },
+  { min: 210, from: '#e6ffb8', mid: '#84cc16', to: '#3f6212', glow: '#b6f04a', intensity: 10 },
+  { min: 180, from: '#baf7cf', mid: '#22c55e', to: '#146c37', glow: '#6ee7a0', intensity: 9 },
+  { min: 150, from: '#c2fff4', mid: '#2dd4bf', to: '#0f6e68', glow: '#5eead4', intensity: 8 },
+  { min: 120, from: '#bae6fd', mid: '#38bdf8', to: '#1655b8', glow: '#67e8f9', intensity: 7 },
+  { min: 90, from: '#c7d2ff', mid: '#6366f1', to: '#2a2fa0', glow: '#8b9dff', intensity: 6 },
+  { min: 60, from: '#e3c8ff', mid: '#a855f7', to: '#55209a', glow: '#c084fc', intensity: 5 },
+  { min: 30, from: '#ffb8dc', mid: '#f0408c', to: '#8f0f45', glow: '#ff6fb0', intensity: 4 },
+  { min: 15, from: '#ffc0b0', mid: '#ff4d3a', to: '#9b1508', glow: '#ff6a55', intensity: 3 },
+  { min: 7, from: '#ffe0a8', mid: '#ff8a2a', to: '#b84500', glow: '#ff9a4a', intensity: 2 },
+  { min: 1, from: '#fff0b8', mid: '#ffc04d', to: '#c77700', glow: '#ffd45e', intensity: 1 },
+] as const
 
 export function streakFlameTier(streak: number) {
   return (
@@ -2324,6 +2334,8 @@ export function StreakFlame({
 }) {
   const tier = streakFlameTier(streak)
   const id = `sf-${tier.min}`
+  const glowBlur = Math.max(1.6, size * 0.1 + tier.intensity * size * 0.012)
+  const glowSpread = Math.round(Math.min(1, 0.4 + tier.intensity * 0.04) * 100)
   return (
     <svg
       className={`streak-flame ${className}`}
@@ -2332,29 +2344,33 @@ export function StreakFlame({
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
-      style={{ filter: `drop-shadow(0 0 ${Math.max(2, size * 0.18)}px ${tier.glow}99)` }}
+      style={{
+        filter: `drop-shadow(0 0 ${glowBlur}px ${tier.glow}${glowSpread.toString(16).padStart(2, '0')}) drop-shadow(0 0 ${glowBlur * 2.2}px ${tier.glow}44)`,
+        ['--sf-i' as string]: tier.intensity,
+      }}
     >
       <defs>
-        <linearGradient id={`${id}-outer`} x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`${id}-outer`} x1="12" y1="1.6" x2="12" y2="22" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor={tier.from} />
-          <stop offset="55%" stopColor={tier.mid} />
+          <stop offset="48%" stopColor={tier.mid} />
           <stop offset="100%" stopColor={tier.to} />
         </linearGradient>
-        <linearGradient id={`${id}-inner`} x1="12" y1="9" x2="12" y2="21" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#fffbe8" />
-          <stop offset="100%" stopColor={tier.from} />
+        <linearGradient id={`${id}-inner`} x1="12" y1="8" x2="12" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fffdf2" />
+          <stop offset="65%" stopColor={tier.from} />
+          <stop offset="100%" stopColor={tier.mid} />
         </linearGradient>
       </defs>
-      <circle className="sf-halo" cx="12" cy="14" r="8" fill={tier.glow} opacity="0.35" />
+      <circle className="sf-halo" cx="12" cy="14.5" r={7.4 + tier.intensity * 0.12} fill={tier.glow} fillOpacity={0.22 + tier.intensity * 0.018} />
       <g className="sf-flame">
         <path
           className="sf-outer"
-          d="M12 2.2c1.1 3.5 6.2 5.8 6.2 11.4a6.2 6.2 0 0 1-12.4 0c0-2.4 1.1-4 2.4-5.6.4 1.7 1.4 2.6 2.4 3C10.4 8 10.6 5 12 2.2Z"
+          d="M12.1 1.6c.6 2.5 2.7 4.1 4.2 6.2 1.5 2.1 2.3 4.2 2.3 6.5 0 3.8-2.9 6.5-6.6 6.5s-6.6-2.7-6.6-6.5c0-1.9.7-3.5 1.7-5 .3 1.5 1.1 2.5 2.1 3 .2-1.9.2-3.9.9-5.6.3-1.8.9-3.5 2-5.1Z"
           fill={`url(#${id}-outer)`}
         />
         <path
           className="sf-inner"
-          d="M12 11.6c.9 1.7 2.8 2.8 2.8 5a2.8 2.8 0 0 1-5.6 0c0-1.1.5-2 1.3-2.8.3.8.9 1.2 1.5 1.4-.2-1.3 0-2.6 0-3.6Z"
+          d="M12 10.6c.7 1.5 2.9 2.8 2.9 5.2a2.9 2.9 0 0 1-5.8 0c0-1.2.5-2.1 1.3-3 .2.9.8 1.4 1.5 1.6-.3-1.3-.2-2.6.1-3.8Z"
           fill={`url(#${id}-inner)`}
         />
       </g>

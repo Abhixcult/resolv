@@ -102,7 +102,7 @@ export function Completion({
 
         {unlocked.length > 0 && (
           <div className="complete-badges">
-            <h2>Achievements unlocked</h2>
+            <h2>League cards unlocked</h2>
             <div className="complete-badge-row">
               {unlocked.map((badge) => (
                 <span key={badge.id} className="complete-badge" title={badge.desc}>

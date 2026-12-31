@@ -263,7 +263,7 @@ export function Shell({
     else if (route === '/finance') title = 'Finance · Resolv'
     else if (route === '/vision') title = 'Vision Board · Resolv'
     else if (route === '/history') title = 'History · Resolv'
-    else if (route === '/awards') title = 'Achievements · Resolv'
+    else if (route === '/awards') title = 'League · Resolv'
     else if (route === '/settings') title = 'Settings · Resolv'
     else if (route.startsWith('/invite/')) title = 'Invite · Resolv'
     else if (route.startsWith('/c/')) {
@@ -987,7 +987,7 @@ export function Shell({
             { href: '#/library', r: '/library', label: 'Library', icon: 'M4 5.5h6.5A2.5 2.5 0 0 1 13 8v11a2 2 0 0 0-2-2H4V5.5ZM20 5.5h-6.5A2.5 2.5 0 0 0 11 8v11a2 2 0 0 1 2-2H20V5.5Z' },
             { href: '#/finance', r: '/finance', label: 'Finance', icon: 'M4 7h16v11H4zM15 12.5h5' },
             { href: '#/history', r: '/history', label: 'History', icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2' },
-            { href: '#/awards', r: '/awards', label: 'Achievements', icon: 'M12 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5' },
+            { href: '#/awards', r: '/awards', label: 'League', icon: 'M12 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5' },
           ].map((item) => (
             <a
               key={item.r}
@@ -1335,7 +1335,7 @@ export function Shell({
                 { href: '#/journal', label: 'Journal', emoji: '📝' },
                 { href: '#/finance', label: 'Finance', emoji: '💰' },
                 { href: '#/history', label: 'History', emoji: '📅' },
-                { href: '#/awards', label: 'Achievements', emoji: '🏆' },
+                { href: '#/awards', label: 'League', emoji: '🏆' },
                 { href: '#/settings', label: 'Settings', emoji: '⚙️' },
               ].map((m) => (
                 <a key={m.href} href={m.href} className="mobile-more-tile" onClick={() => setMoreOpen(false)}>

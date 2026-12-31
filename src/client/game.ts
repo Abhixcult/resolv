@@ -609,6 +609,8 @@ export type Badge = {
   target: number
   value: number
   unlocked: boolean
+  /** Flame tier (streak days) that sets this league card's colour. */
+  tier: number
 }
 
 export function badgesFor(stats: BadgeStats): Badge[] {
@@ -618,19 +620,20 @@ export function badgesFor(stats: BadgeStats): Badge[] {
     desc: string
     target: number
     value: number
+    tier: number
   }> = [
-    { id: 'first-step', title: 'First Step', desc: 'Finish your first step', target: 1, value: stats.stepsDone },
-    { id: 'spark', title: 'Spark', desc: 'Keep a 3-day streak', target: 3, value: stats.bestStreak },
-    { id: 'explorer', title: 'Explorer', desc: 'Add resolutions in 3 areas', target: 3, value: stats.categories },
-    { id: 'goal-getter', title: 'Goal Getter', desc: 'Complete your first resolution', target: 1, value: stats.completed },
-    { id: 'week-warrior', title: 'Week Warrior', desc: 'Keep a 7-day streak', target: 7, value: stats.bestStreak },
-    { id: 'momentum', title: 'Momentum', desc: 'Finish 10 steps', target: 10, value: stats.stepsDone },
-    { id: 'rising-star', title: 'Rising Star', desc: 'Reach level 3', target: 3, value: stats.level },
-    { id: 'hat-trick', title: 'Hat Trick', desc: 'Complete 3 resolutions', target: 3, value: stats.completed },
-    { id: 'champion', title: 'Champion', desc: 'Reach level 5', target: 5, value: stats.level },
-    { id: 'iron-will', title: 'Iron Will', desc: 'Keep a 30-day streak', target: 30, value: stats.bestStreak },
-    { id: 'unstoppable', title: 'Unstoppable', desc: 'Finish 50 steps', target: 50, value: stats.stepsDone },
-    { id: 'legend', title: 'Legend', desc: 'Complete 10 resolutions', target: 10, value: stats.completed },
+    { id: 'first-step', title: 'First Step', desc: 'Finish 5 steps', target: 5, value: stats.stepsDone, tier: 1 },
+    { id: 'spark', title: 'Spark', desc: 'Keep a 7-day streak', target: 7, value: stats.bestStreak, tier: 7 },
+    { id: 'explorer', title: 'Explorer', desc: 'Add resolutions in 4 areas', target: 4, value: stats.categories, tier: 15 },
+    { id: 'goal-getter', title: 'Goal Getter', desc: 'Complete 2 resolutions', target: 2, value: stats.completed, tier: 30 },
+    { id: 'week-warrior', title: 'Week Warrior', desc: 'Keep a 21-day streak', target: 21, value: stats.bestStreak, tier: 60 },
+    { id: 'momentum', title: 'Momentum', desc: 'Finish 30 steps', target: 30, value: stats.stepsDone, tier: 90 },
+    { id: 'rising-star', title: 'Rising Star', desc: 'Reach level 5', target: 5, value: stats.level, tier: 120 },
+    { id: 'hat-trick', title: 'Hat Trick', desc: 'Complete 6 resolutions', target: 6, value: stats.completed, tier: 150 },
+    { id: 'champion', title: 'Champion', desc: 'Reach level 10', target: 10, value: stats.level, tier: 180 },
+    { id: 'iron-will', title: 'Iron Will', desc: 'Keep a 60-day streak', target: 60, value: stats.bestStreak, tier: 240 },
+    { id: 'unstoppable', title: 'Unstoppable', desc: 'Finish 150 steps', target: 150, value: stats.stepsDone, tier: 300 },
+    { id: 'legend', title: 'Legend', desc: 'Complete 20 resolutions', target: 20, value: stats.completed, tier: 365 },
   ]
   return defs.map((badge) => ({ ...badge, unlocked: badge.value >= badge.target }))
 }

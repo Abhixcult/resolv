@@ -692,7 +692,7 @@ export function Settings({
                 [
                   { key: 'reminderDaily', label: 'Daily check-in', desc: 'One nudge each day to move a resolution forward.', icon: 'sun' },
                   { key: 'reminderResolutions', label: 'Resolution alarms', desc: 'Reminders at the time set on each resolution.', icon: 'clock' },
-                  { key: 'reminderAchievements', label: 'Win alerts', desc: 'A browser alert when you unlock a badge or level up.', icon: 'trophy' },
+                  { key: 'reminderAchievements', label: 'Win alerts', desc: 'A browser alert when you unlock a league card or level up.', icon: 'trophy' },
                 ] as const
               ).map((item) => (
                 <li key={item.key}>
