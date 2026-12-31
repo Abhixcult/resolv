@@ -9638,3 +9638,150 @@ html[data-color-mode='dark'] .book-link-pill {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* ------------------------------------------------------------------ */
+/*  Round 22: True night-time hero sky, storm lightning, wavy bats,   */
+/*  card-anchored 3-dot menu, orchard-tree GPU fix, & Library pills   */
+/* ------------------------------------------------------------------ */
+
+/* Dim night-time hero sky across every seasonal & festival theme */
+.hero[data-phase='night'],
+.hero[data-phase='night'][data-hero-theme] {
+  background: linear-gradient(180deg, #0b1024 0%, #162040 52%, #243056 100%) !important;
+  color: #f4f6ff !important;
+}
+.hero[data-phase='night'] h1 em {
+  color: #ffd98a !important;
+}
+.hero[data-phase='night'] .hero-sub {
+  color: rgba(244, 246, 255, 0.9) !important;
+}
+.hero[data-phase='night'] .glass-chip,
+.hero[data-phase='night'] .glass-btn {
+  background: rgba(12, 16, 34, 0.56) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #f4f6ff !important;
+}
+
+/* Rain thunderstorm lightning flashes */
+.hs-lightning {
+  opacity: 0;
+  animation: hs-lightning-flash 7.5s ease-in-out infinite;
+}
+.hs-lightning.l2 {
+  animation-delay: -3.6s;
+}
+@keyframes hs-lightning-flash {
+  0%, 86%, 91%, 94%, 100% { opacity: 0; }
+  88% { opacity: 0.92; }
+  92% { opacity: 0.55; }
+}
+
+/* Smooth wavy natural Halloween bat flight */
+@keyframes fx-bat-fly {
+  0% { transform: translate3d(-10vw, 4px, 0) rotate(-4deg); }
+  14% { transform: translate3d(10vw, -16px, 0) rotate(5deg); }
+  28% { transform: translate3d(28vw, 10px, 0) rotate(-5deg); }
+  44% { transform: translate3d(46vw, -18px, 0) rotate(4deg); }
+  60% { transform: translate3d(64vw, 12px, 0) rotate(-6deg); }
+  78% { transform: translate3d(84vw, -14px, 0) rotate(5deg); }
+  100% { transform: translate3d(114vw, 2px, 0) rotate(-3deg); }
+}
+
+/* Inline 3-dot habit menu anchored directly to the clicked card */
+.hab-card.menu-open {
+  overflow: visible !important;
+  z-index: 60 !important;
+}
+.hab-menu.hab-menu-inline {
+  position: absolute !important;
+  top: 32px !important;
+  right: 0 !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 80 !important;
+  width: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.36);
+}
+.hab-menu.hab-menu-inline button {
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hab-menu.hab-menu-inline button:hover {
+  background: rgba(43, 38, 34, 0.08);
+}
+html[data-color-mode='dark'] .hab-menu.hab-menu-inline {
+  background: #232836;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-color-mode='dark'] .hab-menu.hab-menu-inline button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Fix Orchard tree SVG GPU layer & multi-directional leaf/blossom fall */
+.orchard-tree {
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.orchard-tree * {
+  opacity: 1;
+}
+.orchard-burst-leaf {
+  animation: orchard-fall-burst 1.5s ease-out forwards !important;
+}
+
+/* Themed in-app Library pill pickers (replace native Android dropdowns) */
+.lib-pill-picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+}
+html[data-color-mode='dark'] .lib-pill-picker {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.lib-pill-btn {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.lib-pill-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+html[data-color-mode='dark'] .lib-pill-btn.active {
+  background: rgba(212, 132, 92, 0.25);
+  color: #ffd8c2;
+}

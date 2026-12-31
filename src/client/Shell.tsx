@@ -331,17 +331,21 @@ export function Shell({
     })
 
     const refreshSilent = () => {
-      if (document.visibilityState !== 'visible') return
       void loadAllData(user)
         .then((fresh) => setData(fresh))
         .catch(() => {})
     }
+    const onVis = () => {
+      if (document.visibilityState === 'visible') refreshSilent()
+    }
     window.addEventListener('focus', refreshSilent)
-    document.addEventListener('visibilitychange', refreshSilent)
+    document.addEventListener('visibilitychange', onVis)
+    document.addEventListener('resume', refreshSilent)
     return () => {
       unsub()
       window.removeEventListener('focus', refreshSilent)
-      document.removeEventListener('visibilitychange', refreshSilent)
+      document.removeEventListener('visibilitychange', onVis)
+      document.removeEventListener('resume', refreshSilent)
     }
   }, [user])
 

@@ -878,9 +878,32 @@ export function HeroScene({
           )}
         </g>
 
-        {/* Dusky evening haze */}
+        {/* Dusky evening haze & deep night sky scrim */}
         {phase === 'dusk' && (
           <rect x="0" y="0" width="960" height="290" fill="#3a1d28" opacity="0.16" />
+        )}
+        {night && (
+          <rect x="0" y="0" width="960" height="400" fill="#080d1e" opacity="0.46" />
+        )}
+
+        {/* Rainy thunderstorm clouds & subtle lightning */}
+        {rainy && (
+          <g className="hs-storm-clouds">
+            <g transform="translate(120 72)"><Cloud x={0} y={0} s={0.95} o={0.84} tint="#6e839a" /></g>
+            <g transform="translate(340 62)"><Cloud x={0} y={0} s={1.05} o={0.88} tint="#5f748c" /></g>
+            <g transform="translate(590 70)"><Cloud x={0} y={0} s={0.98} o={0.86} tint="#687d95" /></g>
+            <g transform="translate(810 64)"><Cloud x={0} y={0} s={0.9} o={0.82} tint="#62778f" /></g>
+            <path
+              className="hs-lightning"
+              d="M362 96 L348 134 L364 134 L350 172 L378 126 L360 126 Z"
+              fill="#ffe89a"
+            />
+            <path
+              className="hs-lightning l2"
+              d="M668 98 L656 130 L670 130 L658 164 L682 122 L666 122 Z"
+              fill="#ffe89a"
+            />
+          </g>
         )}
 
         {/* Dynamic sky clouds from present location weather */}
@@ -1441,23 +1464,24 @@ export function HeroThemeFX({
   }
 
   if (theme === 'rain') {
-    const total = count(32)
+    const total = count(34)
     for (let i = 0; i < total; i += 1) {
-      const w = 6 + fxRand(i, 1) * 4
+      const w = 6 + fxRand(i, 1) * 3.5
       const h = w * 1.55
       push(
         `drop-${i}`,
         `fx-drop w${i % 2}`,
         {
           left: `${lane(i, total, 2)}%`,
+          top: `${16 + fxRand(i, 9) * 8}%`,
           width: `${w}px`,
           height: `${h}px`,
-          '--o': 0.5 + fxRand(i, 6) * 0.4,
-          '--fall': `${preview ? 240 : 470}px`,
+          '--o': 0.55 + fxRand(i, 6) * 0.4,
+          '--fall': `${preview ? 200 : 380}px`,
           '--slant': `${-10 - fxRand(i, 5) * 18}px`,
           '--sway': `${8 + fxRand(i, 8) * 10}px`,
-          animationDuration: `${10 + fxRand(i, 3) * 6}s`,
-          animationDelay: `${-fxRand(i, 4) * 16}s`,
+          animationDuration: `${9 + fxRand(i, 3) * 5}s`,
+          animationDelay: `${-fxRand(i, 4) * 14}s`,
         } as CSSProperties,
         dropArt,
       )

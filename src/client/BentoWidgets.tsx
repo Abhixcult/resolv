@@ -465,7 +465,6 @@ export function HabitsCard({
   const [timerSecs, setTimerSecs] = useState(0)
   const [timerPaused, setTimerPaused] = useState(false)
   const [menuId, setMenuId] = useState<string | null>(null)
-  const [menuAnchor, setMenuAnchor] = useState({ x: 0, y: 0 })
   const [editHabit, setEditHabit] = useState<Habit | null>(null)
   const [showAdd, setShowAdd] = useState(false)
   const [newTitle, setNewTitle] = useState('')
@@ -541,7 +540,7 @@ export function HabitsCard({
     if (!menuId) return
     const onDown = (e: PointerEvent) => {
       const el = e.target as HTMLElement | null
-      if (el?.closest('.hab-menu-portal') || el?.closest('.hab-more')) return
+      if (el?.closest('.hab-menu-inline') || el?.closest('.hab-more')) return
       setMenuId(null)
     }
     const onKey = (e: KeyboardEvent) => {
@@ -950,76 +949,6 @@ export function HabitsCard({
               </button>
             </div>
 
-            {!editHabit && (
-              <div className="hab-presets-row">
-                <small>Quick-add preset:</small>
-                {PRESET_HABITS.filter(
-                  (p) => !habits.some((h) => h.title.toLowerCase() === p.title.toLowerCase()),
-                ).map((preset) => (
-                  <button
-                    key={preset.title}
-                    type="button"
-                    className="ghost small"
-                    onClick={() => {
-                      addPresetHabit(preset)
-                      setShowAdd(false)
-                    }}
-                  >
-                    + {preset.title}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {!editHabit && (categories.length > 0 || resolutions.length > 0) && (
-              <div className="hab-suggest">
-                {categories.length > 0 && (
-                  <div className="hab-suggest-row">
-                    <small>Suggested areas</small>
-                    <div className="hab-suggest-chips">
-                      {categories.map((cat) => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          className={`ghost small ${newCategoryId === cat.id ? 'active' : ''}`}
-                          onClick={() => {
-                            setNewCategoryId(cat.id)
-                            setNewPillar(pillarForTheme(cat.theme))
-                          }}
-                        >
-                          {cat.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {resolutions.length > 0 && (
-                  <div className="hab-suggest-row">
-                    <small>Suggested resolutions</small>
-                    <div className="hab-suggest-chips">
-                      {resolutions.slice(0, 8).map((r) => (
-                        <button
-                          key={r.id}
-                          type="button"
-                          className={`ghost small ${newResId === r.id ? 'active' : ''}`}
-                          onClick={() => {
-                            setNewResId(r.id)
-                            const cat = categories.find((c) => c.id === r.categoryId)
-                            if (cat) {
-                              setNewCategoryId(cat.id)
-                              setNewPillar(pillarForTheme(cat.theme))
-                            }
-                          }}
-                        >
-                          {r.title}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
             <div className="modal-grid">
               <label className="modal-field full">
                 <span>Habit name</span>
@@ -1053,17 +982,6 @@ export function HabitsCard({
               <div className="modal-field full">
                 <span>Life area</span>
                 <div className="hab-area-picker" role="radiogroup" aria-label="Life area">
-                  <button
-                    type="button"
-                    className={`hab-area-chip ${newCategoryId === '' ? 'active' : ''}`}
-                    onClick={() => {
-                      setNewCategoryId('')
-                      setNewColor(STANDALONE_THEME_COLOR[appTheme])
-                    }}
-                  >
-                    <i className="hab-area-dot" />
-                    <span>Standalone</span>
-                  </button>
                   {uniqueCategories.map((cat) => (
                     <button
                       key={cat.id}
@@ -1290,20 +1208,94 @@ export function HabitsCard({
                   <button
                     type="button"
                     className="hab-more"
-                    onClick={(e) => {
-                      if (menuId === habit.id) {
-                        setMenuId(null)
-                        return
-                      }
-                      const rect = e.currentTarget.getBoundingClientRect()
-                      setMenuAnchor({ x: rect.right, y: rect.bottom })
-                      setMenuId(habit.id)
+                    onClick={() => {
+                      setMenuId(menuId === habit.id ? null : habit.id)
                     }}
                     aria-label="Habit options"
                     aria-expanded={menuId === habit.id}
                   >
                     ···
                   </button>
+                  {menuId === habit.id && (
+                    <div
+                      className="hab-menu hab-menu-inline"
+                      role="menu"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          completeHabitNow(habit)
+                          setMenuId(null)
+                        }}
+                      >
+                        {done ? '↺ Reset today' : '✓ Mark done'}
+                      </button>
+                      {!done && val > 0 && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            onUpdateHabits(
+                              habits.map((h) =>
+                                h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: 0 } } : h,
+                              ),
+                            )
+                            setMenuId(null)
+                          }}
+                        >
+                          ↺ Reset progress
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => openEditHabit(habit)}
+                      >
+                        ✎ Edit habit
+                      </button>
+                      {resolutions.length > 0 && (
+                        <label className="hab-menu-link">
+                          <span>Supports resolution</span>
+                          <select
+                            className="hab-menu-select"
+                            value={
+                              resolutions.find(
+                                (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+                              )?.id ?? ''
+                            }
+                            onChange={(e) => {
+                              const nextResId = e.target.value || null
+                              onUpdateHabits(
+                                habits.map((h) =>
+                                  h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
+                                ),
+                              )
+                              setMenuId(null)
+                            }}
+                          >
+                            <option value="">Individual habit</option>
+                            {resolutions.map((r) => (
+                              <option key={r.id} value={r.id}>{r.title}</option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="danger-text"
+                        onClick={() => {
+                          setMenuId(null)
+                          requestDeleteHabit(habit)
+                        }}
+                      >
+                        🗑 Delete habit
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1466,97 +1458,6 @@ export function HabitsCard({
         </div>,
         document.body,
       )}
-
-      {menuId && (() => {
-        const habit = habits.find((h) => h.id === menuId)
-        if (!habit) return null
-        const done = isHabitDoneOn(habit, today)
-        const val = habitValueOn(habit, today)
-        const menuWidth = 196
-        const left = Math.max(8, Math.min(menuAnchor.x - menuWidth, window.innerWidth - menuWidth - 8))
-        const top = Math.max(8, Math.min(menuAnchor.y + 6, window.innerHeight - 300))
-        const linkedRes = resolutions.find(
-          (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
-        )
-        return createPortal(
-          <div
-            className="hab-menu hab-menu-portal"
-            role="menu"
-            style={{ left, top, width: menuWidth }}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                completeHabitNow(habit)
-                setMenuId(null)
-              }}
-            >
-              {done ? '↺ Reset today' : '✓ Mark done'}
-            </button>
-            {!done && val > 0 && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onUpdateHabits(
-                    habits.map((h) =>
-                      h.id === habit.id ? { ...h, logs: { ...h.logs, [today]: 0 } } : h,
-                    ),
-                  )
-                  setMenuId(null)
-                }}
-              >
-                ↺ Reset progress
-              </button>
-            )}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => openEditHabit(habit)}
-            >
-              ✎ Edit habit
-            </button>
-            {resolutions.length > 0 && (
-              <label className="hab-menu-link">
-                <span>Supports resolution</span>
-                <select
-                  className="hab-menu-select"
-                  value={linkedRes?.id ?? ''}
-                  onChange={(e) => {
-                    const nextResId = e.target.value || null
-                    onUpdateHabits(
-                      habits.map((h) =>
-                        h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
-                      ),
-                    )
-                    setMenuId(null)
-                  }}
-                >
-                  <option value="">Individual habit</option>
-                  {resolutions.map((r) => (
-                    <option key={r.id} value={r.id}>{r.title}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <button
-              type="button"
-              role="menuitem"
-              className="danger-text"
-              onClick={() => {
-                setMenuId(null)
-                requestDeleteHabit(habit)
-              }}
-            >
-              🗑 Delete habit
-            </button>
-          </div>,
-          document.body,
-        )
-      })()}
 
       {deleteConfirmHabit &&
         createPortal(
@@ -1824,14 +1725,14 @@ export function LibraryCard({
               <rect x="7" y="14" width="10" height="26" rx="2" fill="#f5eee4" />
               <rect x="7" y="19" width="10" height="4" fill="#d96b52" />
             </svg>
-            {/* Black cat silhouette sitting flush on plank with twinkling eyes, twitching ears & wagging tail */}
+            {/* Cat silhouette sitting flush on plank with twinkling eyes, twitching ears & wagging tail */}
             <svg className="shelf-cat-svg" width="34" height="42" viewBox="0 0 34 42" aria-hidden="true">
-              <path d="M8 42 L8 22 C8 16 11 13 14 13 L22 13 C25 13 26 17 26 23 L26 42 Z" fill="#2d2936" />
-              <path className="lib-cat-ear l" d="M14 13 L11 6 L16 10 Z" fill="#2d2936" />
-              <path className="lib-cat-ear r" d="M22 13 L25 6 L20 10 Z" fill="#2d2936" />
-              <path className="lib-cat-tail" d="M26 36 C32 36 33 28 30 24" fill="none" stroke="#2d2936" strokeWidth="3.2" strokeLinecap="round" />
-              <circle className="lib-cat-eye" cx="15" cy="16" r="1.4" fill="#ffd45e" />
-              <circle className="lib-cat-eye" cx="21" cy="16" r="1.4" fill="#ffd45e" />
+              <path d="M8 42 L8 22 C8 16 11 13 14 13 L22 13 C25 13 26 17 26 23 L26 42 Z" fill="#3f384d" stroke="rgba(255, 244, 224, 0.35)" strokeWidth="0.9" />
+              <path className="lib-cat-ear l" d="M14 13 L11 6 L16 10 Z" fill="#3f384d" stroke="rgba(255, 244, 224, 0.35)" strokeWidth="0.8" />
+              <path className="lib-cat-ear r" d="M22 13 L25 6 L20 10 Z" fill="#3f384d" stroke="rgba(255, 244, 224, 0.35)" strokeWidth="0.8" />
+              <path className="lib-cat-tail" d="M26 36 C32 36 33 28 30 24" fill="none" stroke="#3f384d" strokeWidth="3.2" strokeLinecap="round" />
+              <circle className="lib-cat-eye" cx="15" cy="16" r="1.5" fill="#ffd45e" />
+              <circle className="lib-cat-eye" cx="21" cy="16" r="1.5" fill="#ffd45e" />
             </svg>
           </div>
         </div>

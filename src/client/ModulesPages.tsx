@@ -39,7 +39,7 @@ export function LibraryPage({
 }) {
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
-  const [kind, setKind] = useState<'book' | 'article' | 'magazine'>('book')
+  const [kind, setKind] = useState<'book' | 'article' | 'video'>('book')
   const [url, setUrl] = useState('')
   const [totalPages, setTotalPages] = useState('250')
   const [status, setStatus] = useState<Book['status']>('reading')
@@ -133,27 +133,55 @@ export function LibraryPage({
       </div>
 
       <form className="bento-card mod-form" onSubmit={addBook}>
-        <select value={kind} onChange={(e) => setKind(e.target.value as 'book' | 'article' | 'magazine')} aria-label="Reading type">
-          <option value="book">Book</option>
-          <option value="article">Article</option>
-          <option value="magazine">Magazine</option>
-        </select>
-        <input type="text" placeholder={kind === 'book' ? 'Book title' : kind === 'article' ? 'Article title' : 'Magazine title'} value={title} onChange={(e) => setTitle(e.target.value)} required />
-        <input type="text" placeholder={kind === 'article' ? 'Source / author' : 'Author'} value={author} onChange={(e) => setAuthor(e.target.value)} />
-        <input type="url" placeholder="Reading link (optional URL)" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <input type="number" min={1} placeholder="Pages" value={totalPages} onChange={(e) => setTotalPages(e.target.value)} style={{ width: 84 }} />
-        <select value={status} onChange={(e) => setStatus(e.target.value as Book['status'])}>
-          <option value="reading">Reading</option>
-          <option value="finished">Finished</option>
-          <option value="want">Want to read</option>
-        </select>
+        <div className="lib-pill-picker" role="radiogroup" aria-label="Reading type">
+          {(
+            [
+              ['book', 'Book'],
+              ['article', 'Article'],
+              ['video', 'Video / Course'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`lib-pill-btn ${kind === id ? 'active' : ''}`}
+              onClick={() => setKind(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <input type="text" placeholder={kind === 'book' ? 'Book title' : kind === 'article' ? 'Article title' : 'Video / course title'} value={title} onChange={(e) => setTitle(e.target.value)} required />
+        <input type="text" placeholder={kind === 'article' ? 'Source / author' : kind === 'video' ? 'Creator / channel' : 'Author'} value={author} onChange={(e) => setAuthor(e.target.value)} />
+        <input type="url" placeholder="Reading / video link (optional URL)" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input type="number" min={1} placeholder="Pages / lessons" value={totalPages} onChange={(e) => setTotalPages(e.target.value)} style={{ width: 96 }} />
+        <div className="lib-pill-picker" role="radiogroup" aria-label="Status">
+          {(
+            [
+              ['reading', 'In progress'],
+              ['finished', 'Finished'],
+              ['want', 'Saved'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`lib-pill-btn ${status === id ? 'active' : ''}`}
+              onClick={() => setStatus(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <select value={areaId} onChange={(e) => setAreaId(e.target.value)} title="Link to an area">
           <option value="">No area</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
+          {categories
+            .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
+            .map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
         </select>
-        <button type="submit" className="primary small">+ Add {kind}</button>
+        <button type="submit" className="primary small">+ Add {kind === 'video' ? 'video' : kind}</button>
       </form>
 
       <div className="mod-filter-row">
@@ -220,7 +248,7 @@ export function LibraryPage({
                   <small className="muted">{b.author}</small>
                   <div className="mod-chip-row">
                     {b.kind && b.kind !== 'book' && (
-                      <span className="book-kind-chip">{b.kind === 'article' ? 'Article' : 'Magazine'}</span>
+                      <span className="book-kind-chip">{b.kind === 'article' ? 'Article' : 'Video / Course'}</span>
                     )}
                     <span className={`book-status-chip ${b.status}`}>{b.status === 'want' ? 'Want to read' : b.status === 'finished' ? 'Finished' : 'Reading'}</span>
                     {b.url && (
