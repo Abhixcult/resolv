@@ -1353,23 +1353,30 @@ export function HeroThemeFX({
     )
   }
   const count = (base: number) => (preview ? Math.max(6, Math.round(base * 0.55)) : base)
+  // Even lanes keep falling items apart so they never bunch into each other.
+  const lane = (index: number, total: number, seed: number) => {
+    const width = 100 / total
+    const jitter = (fxRand(index, seed) - 0.5) * width * 0.55
+    return 1.5 + (index + 0.5) * width + jitter
+  }
 
   if (theme === 'winter' || theme === 'christmas') {
-    for (let i = 0; i < count(30); i += 1) {
+    const total = count(26)
+    for (let i = 0; i < total; i += 1) {
       const size = 10 + fxRand(i, 1) * 15
       push(
         `snow-${i}`,
         `fx-snow w${i % 3}`,
         {
-          left: `${-2 + fxRand(i, 2) * 104}%`,
+          left: `${lane(i, total, 2)}%`,
           width: `${size}px`,
           height: `${size}px`,
           '--o': 0.55 + fxRand(i, 7) * 0.4,
           '--fall': `${preview ? 260 : 520}px`,
-          '--drift': `${(fxRand(i, 3) - 0.5) * 240}px`,
+          '--drift': `${(i % 2 === 0 ? 1 : -1) * (110 + fxRand(i, 3) * 90)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 220}deg`,
-          animationDuration: `${18 + fxRand(i, 5) * 16}s`,
-          animationDelay: `${-fxRand(i, 6) * 34}s`,
+          animationDuration: `${34 + fxRand(i, 5) * 24}s`,
+          animationDelay: `${-fxRand(i, 6) * 58}s`,
         } as CSSProperties,
         SNOW_FLAKE,
       )
@@ -1377,21 +1384,23 @@ export function HeroThemeFX({
   }
 
   if (theme === 'rain') {
-    for (let i = 0; i < count(36); i += 1) {
+    const total = count(34)
+    for (let i = 0; i < total; i += 1) {
       const len = 16 + fxRand(i, 1) * 22
       const thick = i % 4 === 0 ? 2.4 : 1.6
       push(
         `drop-${i}`,
         `fx-drop w${i % 2}`,
         {
-          left: `${-4 + fxRand(i, 2) * 108}%`,
+          left: `${lane(i, total, 2)}%`,
           width: `${thick}px`,
           height: `${len}px`,
           '--o': 0.45 + fxRand(i, 6) * 0.45,
           '--fall': `${preview ? 240 : 470}px`,
           '--slant': `${-8 - fxRand(i, 5) * 30}px`,
-          animationDuration: `${1.3 + fxRand(i, 3) * 1.1}s`,
-          animationDelay: `${-fxRand(i, 4) * 2.4}s`,
+          '--sway': `${10 + fxRand(i, 8) * 18}px`,
+          animationDuration: `${3.4 + fxRand(i, 3) * 2.2}s`,
+          animationDelay: `${-fxRand(i, 4) * 5.6}s`,
         } as CSSProperties,
       )
     }
@@ -1399,20 +1408,21 @@ export function HeroThemeFX({
 
   if (theme === 'spring') {
     const colors = ['#ffb7d4', '#ffcfe2', '#f58fb9', '#ffe6ef', '#f29ec6']
-    for (let i = 0; i < count(24); i += 1) {
+    const total = count(20)
+    for (let i = 0; i < total; i += 1) {
       const size = 11 + fxRand(i, 1) * 12
       push(
         `petal-${i}`,
         `fx-leaf w${i % 3}`,
         {
-          left: `${-2 + fxRand(i, 2) * 104}%`,
+          left: `${lane(i, total, 2)}%`,
           width: `${size}px`,
           height: `${size}px`,
           '--fall': `${preview ? 260 : 500}px`,
-          '--drift': `${(fxRand(i, 3) - 0.5) * 220}px`,
+          '--drift': `${(i % 2 === 0 ? 1 : -1) * (90 + fxRand(i, 3) * 80)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${16 + fxRand(i, 5) * 13}s`,
-          animationDelay: `${-fxRand(i, 6) * 32}s`,
+          animationDuration: `${32 + fxRand(i, 5) * 22}s`,
+          animationDelay: `${-fxRand(i, 6) * 54}s`,
         } as CSSProperties,
         petalArt(colors[i % colors.length]!),
       )
@@ -1421,20 +1431,21 @@ export function HeroThemeFX({
 
   if (theme === 'autumn') {
     const colors = ['#c9602b', '#e08a3c', '#b5432a', '#d9a441', '#9c4a22']
-    for (let i = 0; i < count(24); i += 1) {
+    const total = count(20)
+    for (let i = 0; i < total; i += 1) {
       const size = 16 + fxRand(i, 1) * 14
       push(
         `leaf-${i}`,
         `fx-leaf w${i % 3}`,
         {
-          left: `${-2 + fxRand(i, 2) * 104}%`,
+          left: `${lane(i, total, 2)}%`,
           width: `${size}px`,
           height: `${size}px`,
           '--fall': `${preview ? 260 : 520}px`,
-          '--drift': `${(fxRand(i, 3) - 0.5) * 240}px`,
+          '--drift': `${(i % 2 === 0 ? 1 : -1) * (100 + fxRand(i, 3) * 90)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${14 + fxRand(i, 5) * 13}s`,
-          animationDelay: `${-fxRand(i, 6) * 32}s`,
+          animationDuration: `${30 + fxRand(i, 5) * 20}s`,
+          animationDelay: `${-fxRand(i, 6) * 50}s`,
         } as CSSProperties,
         leafArt(colors[i % colors.length]!),
       )
@@ -1445,110 +1456,122 @@ export function HeroThemeFX({
 
   if (theme === 'dussehra') {
     const colors = ['#ffb02e', '#ff8a1f', '#ffd45e', '#f5a623']
-    for (let i = 0; i < count(16); i += 1) {
+    const total = count(14)
+    for (let i = 0; i < total; i += 1) {
       const size = 12 + fxRand(i, 1) * 10
       push(
         `marigold-${i}`,
         `fx-leaf w${i % 3}`,
         {
-          left: `${-2 + fxRand(i, 2) * 104}%`,
+          left: `${lane(i, total, 2)}%`,
           width: `${size}px`,
           height: `${size}px`,
           '--fall': `${preview ? 260 : 500}px`,
-          '--drift': `${(fxRand(i, 3) - 0.5) * 220}px`,
+          '--drift': `${(i % 2 === 0 ? 1 : -1) * (100 + fxRand(i, 3) * 80)}px`,
           '--spin': `${(fxRand(i, 4) - 0.5) * 420}deg`,
-          animationDuration: `${14 + fxRand(i, 5) * 11}s`,
-          animationDelay: `${-fxRand(i, 6) * 30}s`,
+          animationDuration: `${28 + fxRand(i, 5) * 18}s`,
+          animationDelay: `${-fxRand(i, 6) * 46}s`,
         } as CSSProperties,
         marigoldArt(colors[i % colors.length]!),
       )
     }
-    for (let i = 0; i < count(8); i += 1) {
+    const sparkTotal = count(8)
+    for (let i = 0; i < sparkTotal; i += 1) {
       push(`dussehra-spark-${i}`, 'fx-spark', {
-        left: `${6 + fxRand(i, 11) * 88}%`,
-        bottom: `${4 + fxRand(i, 12) * 30}%`,
+        left: `${lane(i, sparkTotal, 11)}%`,
+        bottom: `${6 + fxRand(i, 12) * 28}%`,
         width: `${4 + fxRand(i, 13) * 4}px`,
         height: `${4 + fxRand(i, 13) * 4}px`,
         '--drift': `${(fxRand(i, 14) - 0.5) * 50}px`,
-        animationDuration: `${5 + fxRand(i, 15) * 5}s`,
-        animationDelay: `${-fxRand(i, 16) * 8}s`,
+        animationDuration: `${7 + fxRand(i, 15) * 6}s`,
+        animationDelay: `${-fxRand(i, 16) * 12}s`,
       } as CSSProperties)
     }
   }
 
   if (theme === 'diwali') {
-    // Fireworks burst in the sky while diyas glow on the ground in the scene.
+    // Fireworks burst in the sky away from the sun (the sun sits at 50-74%
+    // across the scene) while diyas glow on the ground.
     const fwColors = ['#ffd45e', '#ff8fb8', '#7fd6ff', '#ffb347', '#c8a2ff']
-    for (let i = 0; i < count(5); i += 1) {
+    const fwSlots: Array<[number, number]> = [[2, 6], [11, 15], [21, 26], [79, 9], [90, 19]]
+    const fwTotal = Math.min(5, count(5))
+    for (let i = 0; i < fwTotal; i += 1) {
       const size = 42 + fxRand(i, 51) * 34
+      const slot = fwSlots[i % fwSlots.length]!
       push(`firework-${i}`, `fx-firework f${i % 3}`, {
-        left: `${6 + fxRand(i, 52) * 80}%`,
-        top: `${4 + fxRand(i, 53) * 32}%`,
+        left: `${slot[0]}%`,
+        top: `${slot[1]}%`,
         width: `${size}px`,
         height: `${size}px`,
         color: fwColors[i % fwColors.length],
-        animationDuration: `${3.4 + fxRand(i, 54) * 2.6}s`,
-        animationDelay: `${-fxRand(i, 55) * 5}s`,
+        animationDuration: `${4.6 + fxRand(i, 54) * 2.8}s`,
+        animationDelay: `${-fxRand(i, 55) * 6}s`,
       } as CSSProperties, fireworkArt)
     }
     const sparkColors = ['#ffd45e', '#ffb347', '#ff8fb8', '#ffe9a8', '#ff9a3c']
-    for (let i = 0; i < count(16); i += 1) {
+    const sparkTotal = count(16)
+    for (let i = 0; i < sparkTotal; i += 1) {
       const size = 4 + fxRand(i, 1) * 5
       push(`diwali-spark-${i}`, 'fx-spark', {
-        left: `${4 + fxRand(i, 2) * 92}%`,
-        bottom: `${8 + fxRand(i, 3) * 40}%`,
+        left: `${lane(i, sparkTotal, 2)}%`,
+        bottom: `${8 + fxRand(i, 3) * 34}%`,
         width: `${size}px`,
         height: `${size}px`,
         background: sparkColors[i % sparkColors.length],
         '--drift': `${(fxRand(i, 4) - 0.5) * 70}px`,
-        animationDuration: `${6 + fxRand(i, 5) * 6}s`,
-        animationDelay: `${-fxRand(i, 6) * 10}s`,
+        animationDuration: `${9 + fxRand(i, 5) * 8}s`,
+        animationDelay: `${-fxRand(i, 6) * 16}s`,
       } as CSSProperties)
     }
   }
 
   if (theme === 'christmas') {
-    for (let i = 0; i < count(10); i += 1) {
+    const total = count(10)
+    for (let i = 0; i < total; i += 1) {
       const size = 5 + fxRand(i, 21) * 6
       push(`xmas-spark-${i}`, 'fx-spark', {
-        left: `${5 + fxRand(i, 22) * 90}%`,
-        bottom: `${10 + fxRand(i, 23) * 60}%`,
+        left: `${lane(i, total, 22)}%`,
+        bottom: `${10 + fxRand(i, 23) * 56}%`,
         width: `${size}px`,
         height: `${size}px`,
         background: i % 2 === 0 ? '#ffe9a8' : '#ffd45e',
         '--drift': `${(fxRand(i, 24) - 0.5) * 40}px`,
-        animationDuration: `${4 + fxRand(i, 25) * 4}s`,
-        animationDelay: `${-fxRand(i, 26) * 6}s`,
+        animationDuration: `${6 + fxRand(i, 25) * 6}s`,
+        animationDelay: `${-fxRand(i, 26) * 10}s`,
       } as CSSProperties)
     }
   }
 
   if (theme === 'halloween') {
-    for (let i = 0; i < count(5); i += 1) {
+    const batTimes = [0, 23, 47, 71, 88]
+    const batTops = [10, 20, 30, 14, 24]
+    const batTotal = Math.min(5, count(5))
+    for (let i = 0; i < batTotal; i += 1) {
       const size = 30 + fxRand(i, 31) * 18
       push(
         `bat-${i}`,
         'fx-bat',
         {
-          top: `${10 + fxRand(i, 32) * 30}%`,
+          top: `${batTops[i % batTops.length]}%`,
           width: `${size}px`,
           height: `${size * 0.5}px`,
-          animationDuration: `${15 + fxRand(i, 33) * 10}s`,
-          animationDelay: `${-fxRand(i, 34) * 20}s`,
+          animationDuration: `${26 + fxRand(i, 33) * 14}s`,
+          animationDelay: `${-batTimes[i % batTimes.length]}s`,
         } as CSSProperties,
         batArt,
       )
     }
-    for (let i = 0; i < count(12); i += 1) {
+    const emberTotal = count(12)
+    for (let i = 0; i < emberTotal; i += 1) {
       const size = 4 + fxRand(i, 41) * 5
       push(`ember-${i}`, 'fx-mote ember', {
-        left: `${5 + fxRand(i, 42) * 90}%`,
-        bottom: `${-4 + fxRand(i, 43) * 40}%`,
+        left: `${lane(i, emberTotal, 42)}%`,
+        bottom: `${-4 + fxRand(i, 43) * 34}%`,
         width: `${size}px`,
         height: `${size}px`,
         '--drift': `${(fxRand(i, 44) - 0.5) * 70}px`,
-        animationDuration: `${7 + fxRand(i, 45) * 7}s`,
-        animationDelay: `${-fxRand(i, 46) * 12}s`,
+        animationDuration: `${10 + fxRand(i, 45) * 10}s`,
+        animationDelay: `${-fxRand(i, 46) * 18}s`,
       } as CSSProperties)
     }
   }

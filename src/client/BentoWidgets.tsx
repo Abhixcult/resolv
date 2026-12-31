@@ -220,6 +220,111 @@ function formatHabitValue(habit: Habit, val: number): string {
   return `${val.toLocaleString()} / ${habit.target.toLocaleString()} ${habit.unit}`.trim()
 }
 
+type TimerSceneKind = 'meditation' | 'gym' | 'study'
+
+const HABIT_TONE_VARS: Record<HabitColor, { tone: string; soft: string; deep: string; light: string }> = {
+  sky: { tone: '#3f77a8', soft: '#d3e6f6', deep: '#234b6e', light: '#eef6fc' },
+  coral: { tone: '#a9533b', soft: '#f6ddd2', deep: '#6b2f1f', light: '#fcf1ec' },
+  lavender: { tone: '#5e4a9c', soft: '#e6def7', deep: '#392b67', light: '#f4f0fc' },
+  sage: { tone: '#3f6e4f', soft: '#d8eadc', deep: '#23452f', light: '#eff7f1' },
+  sand: { tone: '#9a7449', soft: '#f2e4d2', deep: '#5d4326', light: '#fbf5ec' },
+  peach: { tone: '#c06a45', soft: '#f7dfd0', deep: '#7a3a20', light: '#fdf3ec' },
+  plum: { tone: '#88548a', soft: '#ebd7ea', deep: '#532c55', light: '#f8f0f8' },
+  mint: { tone: '#238d7c', soft: '#dcebe2', deep: '#0f5348', light: '#eef8f5' },
+  rose: { tone: '#a65474', soft: '#f5dce4', deep: '#672b43', light: '#fcf1f5' },
+  butter: { tone: '#9d8236', soft: '#f5ecd2', deep: '#5f4c14', light: '#fbf7e8' },
+}
+
+function timerSceneKind(habit: Habit): TimerSceneKind {
+  const t = `${habit.title} ${habit.icon}`.toLowerCase()
+  if (habit.icon === 'meditation' || /meditat|breath|yoga|calm|mind/.test(t)) return 'meditation'
+  if (habit.icon === 'fitness' || /gym|workout|exercise|stretch|run|fit|cardio/.test(t)) return 'gym'
+  return 'study'
+}
+
+/** Large scene art shown in the focus timer card. */
+function TimerScene({ kind }: { kind: TimerSceneKind }) {
+  if (kind === 'meditation') {
+    return (
+      <svg className="focus-art focus-art-meditation" viewBox="0 0 280 170" aria-hidden="true">
+        <ellipse className="tm-ripple r1" cx="140" cy="148" rx="96" ry="14" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <ellipse className="tm-ripple r2" cx="140" cy="148" rx="64" ry="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <ellipse cx="140" cy="146" rx="42" ry="7" fill="currentColor" opacity="0.18" />
+        <g className="tm-lotus">
+          <ellipse className="tm-petal pl" cx="140" cy="128" rx="13" ry="34" fill="currentColor" opacity="0.28" />
+          <ellipse className="tm-petal pr" cx="140" cy="128" rx="13" ry="34" fill="currentColor" opacity="0.28" />
+          <ellipse className="tm-petal pl2" cx="140" cy="132" rx="12" ry="28" fill="currentColor" opacity="0.4" />
+          <ellipse className="tm-petal pr2" cx="140" cy="132" rx="12" ry="28" fill="currentColor" opacity="0.4" />
+          <ellipse className="tm-petal pc" cx="140" cy="128" rx="16" ry="38" fill="currentColor" opacity="0.55" />
+        </g>
+        <g className="tm-meditator" fill="currentColor">
+          <circle cx="140" cy="74" r="13" />
+          <path d="M118 112c0-16 10-27 22-27s22 11 22 27c0 6-10 10-22 10s-22-4-22-10Z" />
+          <path d="M104 122c8-10 20-12 36-12s28 2 36 12c-8 8-22 10-36 10s-28-2-36-10Z" opacity="0.85" />
+        </g>
+        <g className="tm-breath" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.5">
+          <circle cx="140" cy="100" r="58" />
+        </g>
+      </svg>
+    )
+  }
+  if (kind === 'gym') {
+    return (
+      <svg className="focus-art focus-art-gym" viewBox="0 0 280 170" aria-hidden="true">
+        <rect x="24" y="138" width="232" height="12" rx="6" fill="currentColor" opacity="0.22" />
+        <g className="tm-dumbbell" fill="currentColor">
+          <rect x="86" y="76" width="108" height="10" rx="5" opacity="0.7" />
+          <rect x="74" y="60" width="16" height="42" rx="6" />
+          <rect x="58" y="66" width="12" height="30" rx="5" opacity="0.85" />
+          <rect x="190" y="60" width="16" height="42" rx="6" />
+          <rect x="210" y="66" width="12" height="30" rx="5" opacity="0.85" />
+        </g>
+        <g className="tm-kettlebell">
+          <path d="M40 92a14 14 0 0 1 28 0" fill="none" stroke="currentColor" strokeWidth="5" />
+          <circle cx="54" cy="116" r="22" fill="currentColor" />
+          <circle cx="54" cy="116" r="13" fill="#fff" opacity="0.2" />
+        </g>
+        <g className="tm-bottle">
+          <rect x="232" y="92" width="18" height="44" rx="6" fill="currentColor" opacity="0.85" />
+          <rect x="237" y="82" width="8" height="12" rx="3" fill="currentColor" />
+        </g>
+        <g className="tm-towel">
+          <rect x="94" y="110" width="92" height="9" rx="4" fill="currentColor" opacity="0.4" />
+          <rect x="104" y="120" width="72" height="8" rx="4" fill="currentColor" opacity="0.3" />
+        </g>
+      </svg>
+    )
+  }
+  return (
+    <svg className="focus-art focus-art-study" viewBox="0 0 280 170" aria-hidden="true">
+      <rect x="26" y="128" width="228" height="10" rx="5" fill="currentColor" opacity="0.3" />
+      <rect x="52" y="128" width="8" height="30" rx="3" fill="currentColor" opacity="0.22" />
+      <rect x="220" y="128" width="8" height="30" rx="3" fill="currentColor" opacity="0.22" />
+      <g className="tm-laptop">
+        <rect x="100" y="62" width="98" height="60" rx="7" fill="currentColor" />
+        <rect x="107" y="69" width="84" height="44" rx="4" fill="#fff" opacity="0.65" />
+        <rect x="86" y="122" width="126" height="7" rx="3.5" fill="currentColor" opacity="0.7" />
+        <path d="M118 82h34M118 92h52M118 102h24" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
+      </g>
+      <g className="tm-lamp">
+        <path d="M60 128V84l26-20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+        <path d="M76 56l30 10-14 22-28-12Z" fill="currentColor" />
+        <circle className="tm-lamp-glow" cx="94" cy="76" r="20" fill="currentColor" opacity="0.16" />
+      </g>
+      <g className="tm-books">
+        <rect x="208" y="110" width="36" height="9" rx="3" fill="currentColor" opacity="0.55" />
+        <rect x="212" y="119" width="30" height="9" rx="3" fill="currentColor" opacity="0.4" />
+        <rect x="216" y="101" width="28" height="9" rx="3" fill="currentColor" opacity="0.7" />
+      </g>
+      <g className="tm-mug">
+        <rect x="52" y="108" width="22" height="20" rx="4" fill="currentColor" opacity="0.7" />
+        <path d="M74 113h6a6 6 0 0 1 0 12h-6" fill="none" stroke="currentColor" strokeWidth="3" />
+        <path className="tm-steam" d="M58 102c-3-5 3-8 0-13M67 102c-3-5 3-8 0-13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.4" />
+      </g>
+    </svg>
+  )
+}
+
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 const PRESET_HABITS: Array<{
@@ -264,6 +369,7 @@ export function HabitsCard({
   const [xpPop, setXpPop] = useState<{ id: string; xp: number } | null>(null)
   const [timerId, setTimerId] = useState<string | null>(null)
   const [timerSecs, setTimerSecs] = useState(0)
+  const [timerPaused, setTimerPaused] = useState(false)
   const [menuId, setMenuId] = useState<string | null>(null)
   const [menuAnchor, setMenuAnchor] = useState({ x: 0, y: 0 })
   const [editHabit, setEditHabit] = useState<Habit | null>(null)
@@ -307,10 +413,19 @@ export function HabitsCard({
   }, [autoStepsOn])
 
   useEffect(() => {
-    if (!timerId) return
+    if (!timerId || timerPaused) return
     const t = setInterval(() => setTimerSecs((s) => s + 1), 1000)
     return () => clearInterval(t)
-  }, [timerId])
+  }, [timerId, timerPaused])
+
+  const timerHabit = timerId ? habits.find((h) => h.id === timerId) ?? null : null
+
+  // Finish the session automatically when the countdown reaches zero.
+  useEffect(() => {
+    if (!timerId || !timerHabit || timerHabit.unit !== 'm') return
+    if (timerSecs >= Math.max(1, timerHabit.target) * 60) finishTimer(timerHabit, timerSecs)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timerId, timerSecs, habits])
 
   // Close the portal habit menu on outside tap, Escape, scroll or resize.
   useEffect(() => {
@@ -445,35 +560,42 @@ export function HabitsCard({
     }
   }
 
+  function finishTimer(habit: Habit, secs: number) {
+    const prevSecs = habit.timerSeconds?.[today] ?? 0
+    const prevFullMins = Math.floor(prevSecs / 60)
+    const nextFullMins = Math.floor(secs / 60)
+    const addedMins = Math.max(0, nextFullMins - prevFullMins)
+    const cur = habit.logs[today] ?? 0
+    const nextVal = habit.unit === 'm' ? cur + addedMins : nextFullMins >= 1 ? habit.target : cur
+    const wasDone = isHabitDoneOn(habit, today)
+    onUpdateHabits(
+      habits.map((h) =>
+        h.id === habit.id
+          ? {
+              ...h,
+              logs: { ...h.logs, [today]: nextVal },
+              timerSeconds: { ...(h.timerSeconds ?? {}), [today]: secs },
+            }
+          : h,
+      ),
+    )
+    if (!wasDone && nextVal >= habit.target) {
+      triggerPop(habit.id, HABIT_XP)
+      if (isLinkedHabit(habit)) syncLinkedResolution(habit, 1)
+      else onHabitComplete?.(habit)
+    }
+    setTimerId(null)
+    setTimerSecs(0)
+    setTimerPaused(false)
+  }
+
   function toggleTimer(habit: Habit) {
     if (timerId === habit.id) {
-      const prevSecs = habit.timerSeconds?.[today] ?? 0
-      const prevFullMins = Math.floor(prevSecs / 60)
-      const nextFullMins = Math.floor(timerSecs / 60)
-      const addedMins = Math.max(0, nextFullMins - prevFullMins)
-      const cur = habit.logs[today] ?? 0
-      const nextVal = habit.unit === 'm' ? cur + addedMins : nextFullMins >= 1 ? habit.target : cur
-      const wasDone = isHabitDoneOn(habit, today)
-      onUpdateHabits(
-        habits.map((h) =>
-          h.id === habit.id
-            ? {
-                ...h,
-                logs: { ...h.logs, [today]: nextVal },
-                timerSeconds: { ...(h.timerSeconds ?? {}), [today]: timerSecs },
-              }
-            : h,
-        ),
-      )
-      if (!wasDone && nextVal >= habit.target) {
-        triggerPop(habit.id, HABIT_XP)
-        syncLinkedResolution(habit, 1)
-      }
-      setTimerId(null)
-      setTimerSecs(0)
+      finishTimer(habit, timerSecs)
     } else {
       setTimerId(habit.id)
       setTimerSecs(habit.timerSeconds?.[today] ?? 0)
+      setTimerPaused(false)
     }
   }
 
@@ -1096,6 +1218,74 @@ export function HabitsCard({
           )
         })}
       </div>
+
+      {timerHabit &&
+        (() => {
+          const totalSecs = timerHabit.unit === 'm' ? Math.max(1, timerHabit.target) * 60 : 0
+          const remaining = Math.max(0, totalSecs - timerSecs)
+          const shown = totalSecs > 0 ? remaining : timerSecs
+          const mm = Math.floor(shown / 60)
+          const ss = shown % 60
+          const donePct = totalSecs > 0 ? Math.min(100, Math.round((timerSecs / totalSecs) * 100)) : 0
+          const sceneKind = timerSceneKind(timerHabit)
+          const tone = HABIT_TONE_VARS[resolvedHabitColor(timerHabit, categories)]
+          return createPortal(
+            <div className="focus-pop" role="dialog" aria-modal="true" aria-label={`${timerHabit.title} timer`}>
+              <div
+                className={`focus-card ${timerPaused ? 'is-paused' : ''}`}
+                style={{
+                  ['--tone' as string]: tone.tone,
+                  ['--tone-soft' as string]: tone.soft,
+                  ['--tone-deep' as string]: tone.deep,
+                  ['--tone-light' as string]: tone.light,
+                }}
+              >
+                <div className="focus-head">
+                  <div>
+                    <span className="focus-eyebrow">{timerPaused ? 'Paused' : 'In session'}</span>
+                    <h2>{timerHabit.title}</h2>
+                  </div>
+                  <span className="focus-target">
+                    Goal · {Math.max(1, timerHabit.target)} {timerHabit.unit || 'min'}
+                  </span>
+                </div>
+                <div className="focus-stage">
+                  <TimerScene kind={sceneKind} />
+                </div>
+                <div className="focus-time" aria-live="polite">
+                  {String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}
+                </div>
+                <div className="focus-progress">
+                  <span style={{ width: `${donePct}%` }} />
+                </div>
+                <small className="focus-note">
+                  {timerPaused
+                    ? 'Timer is paused. Resume when you are ready.'
+                    : totalSecs > 0
+                      ? `${donePct}% complete · ${Math.floor(timerSecs / 60)} min logged this session`
+                      : 'Timer running'}
+                </small>
+                <div className="focus-actions">
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => setTimerPaused((v) => !v)}
+                  >
+                    {timerPaused ? '▶ Resume' : '❚❚ Pause'}
+                  </button>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => finishTimer(timerHabit, timerSecs)}
+                  >
+                    ✓ Finish &amp; save
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        })()}
 
       {stepsModalHabit && (
         <div className="modal-backdrop" onClick={() => { flushPendingSteps(); setStepsModalHabit(null) }}>

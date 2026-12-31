@@ -2299,21 +2299,21 @@ export function Medal() {
 /* Flame colour changes at every streak milestone and grows brighter and hotter.
    Each tier lists its flame stops, glow colour and an intensity value (1-15). */
 const STREAK_FLAME_TIERS = [
-  { min: 365, from: '#ffffff', mid: '#fff2b0', to: '#ff8a00', glow: '#ffffff', intensity: 15 },
-  { min: 330, from: '#ffffff', mid: '#ffe9a8', to: '#e08a00', glow: '#fff3c4', intensity: 14 },
-  { min: 300, from: '#fffce0', mid: '#ffd700', to: '#b36b00', glow: '#ffe9a0', intensity: 13 },
-  { min: 270, from: '#fffbd0', mid: '#ffb21f', to: '#c2410c', glow: '#ffcb3d', intensity: 12 },
-  { min: 240, from: '#fff8c4', mid: '#ffd24a', to: '#b45309', glow: '#ffe066', intensity: 11 },
-  { min: 210, from: '#e6ffb8', mid: '#84cc16', to: '#3f6212', glow: '#b6f04a', intensity: 10 },
-  { min: 180, from: '#baf7cf', mid: '#22c55e', to: '#146c37', glow: '#6ee7a0', intensity: 9 },
-  { min: 150, from: '#c2fff4', mid: '#2dd4bf', to: '#0f6e68', glow: '#5eead4', intensity: 8 },
-  { min: 120, from: '#bae6fd', mid: '#38bdf8', to: '#1655b8', glow: '#67e8f9', intensity: 7 },
-  { min: 90, from: '#c7d2ff', mid: '#6366f1', to: '#2a2fa0', glow: '#8b9dff', intensity: 6 },
-  { min: 60, from: '#e3c8ff', mid: '#a855f7', to: '#55209a', glow: '#c084fc', intensity: 5 },
-  { min: 30, from: '#ffb8dc', mid: '#f0408c', to: '#8f0f45', glow: '#ff6fb0', intensity: 4 },
-  { min: 15, from: '#ffc0b0', mid: '#ff4d3a', to: '#9b1508', glow: '#ff6a55', intensity: 3 },
-  { min: 7, from: '#ffe0a8', mid: '#ff8a2a', to: '#b84500', glow: '#ff9a4a', intensity: 2 },
-  { min: 1, from: '#fff0b8', mid: '#ffc04d', to: '#c77700', glow: '#ffd45e', intensity: 1 },
+  { min: 365, from: '#ffffff', mid: '#fff3b8', to: '#ffb81f', glow: '#fff6d0', intensity: 15 },
+  { min: 330, from: '#d8fff0', mid: '#22d39b', to: '#0a6f52', glow: '#5cf2c0', intensity: 14 },
+  { min: 300, from: '#c8f4ff', mid: '#1fb4ee', to: '#0b5c94', glow: '#66d8ff', intensity: 13 },
+  { min: 270, from: '#c9d8ff', mid: '#3f6ef0', to: '#16308f', glow: '#7a9bff', intensity: 12 },
+  { min: 240, from: '#d4c4ff', mid: '#7a4df0', to: '#341d8f', glow: '#a88cff', intensity: 11 },
+  { min: 210, from: '#e8b8ff', mid: '#b02ee0', to: '#571a86', glow: '#d06bff', intensity: 10 },
+  { min: 180, from: '#ffb8da', mid: '#e0338d', to: '#7a1155', glow: '#ff6fb0', intensity: 9 },
+  { min: 150, from: '#ffb0b6', mid: '#e8224a', to: '#7d0d24', glow: '#ff5670', intensity: 8 },
+  { min: 120, from: '#ffbe9e', mid: '#ff4d2e', to: '#8f1d0a', glow: '#ff6f52', intensity: 7 },
+  { min: 90, from: '#ffcd98', mid: '#ff6a1f', to: '#8a2a05', glow: '#ff8040', intensity: 6 },
+  { min: 60, from: '#ffdca6', mid: '#ff8a1f', to: '#9c3d04', glow: '#ff9e48', intensity: 5 },
+  { min: 30, from: '#ffe9b0', mid: '#ffa62b', to: '#b85c06', glow: '#ffb85a', intensity: 4 },
+  { min: 15, from: '#fff4c2', mid: '#ffc23d', to: '#c97a10', glow: '#ffd86a', intensity: 3 },
+  { min: 7, from: '#fff9d8', mid: '#ffd766', to: '#d99a1f', glow: '#ffe88a', intensity: 2 },
+  { min: 1, from: '#fffdf0', mid: '#ffe9a8', to: '#e8b84a', glow: '#fff0b8', intensity: 1 },
 ] as const
 
 export function streakFlameTier(streak: number) {

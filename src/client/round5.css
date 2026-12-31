@@ -7785,3 +7785,433 @@ html[data-color-mode='dark'] .badge-mini small {
   0%, 100% { opacity: 0.24; transform: scale(0.9); }
   50% { opacity: 0.52; transform: scale(1.14); }
 }
+/* ------------------------------------------------------------------ */
+/*  Round 9: slow wavy weather effects, layered glass cards,           */
+/*  clean League cards, uniform dock icons, focus timer pop-up card     */
+/* ------------------------------------------------------------------ */
+
+/* --- Falling effects: above the scene, never hidden behind sun/flowers --- */
+.hero .hero-scene { z-index: 0; }
+.hero .hero-theme-fx { z-index: 2; }
+.hero[data-hero-theme] .hero-content,
+.hero[data-hero-theme] .hero-right-col,
+.hero[data-hero-theme] .hero-dial { z-index: 3; }
+.hero-live-preview .hero-theme-fx { z-index: 1; }
+
+/* Rain: slow drops that sway side to side as they fall. */
+@keyframes fx-rain-fall {
+  0% { transform: translate3d(0, -30px, 0) rotate(8deg); opacity: 0; }
+  10% { opacity: var(--o, 0.6); }
+  20% { transform: translate3d(calc(var(--slant, 20px) * 0.2 + var(--sway, 14px)), calc(var(--fall, 420px) * 0.2), 0) rotate(8deg); }
+  35% { transform: translate3d(calc(var(--slant, 20px) * 0.35 - var(--sway, 14px)), calc(var(--fall, 420px) * 0.35), 0) rotate(8deg); }
+  50% { transform: translate3d(calc(var(--slant, 20px) * 0.5 + var(--sway, 14px) * 0.9), calc(var(--fall, 420px) * 0.5), 0) rotate(8deg); }
+  65% { transform: translate3d(calc(var(--slant, 20px) * 0.65 - var(--sway, 14px) * 0.8), calc(var(--fall, 420px) * 0.65), 0) rotate(8deg); }
+  80% { transform: translate3d(calc(var(--slant, 20px) * 0.8 + var(--sway, 14px) * 0.6), calc(var(--fall, 420px) * 0.8), 0) rotate(8deg); }
+  90% { opacity: var(--o, 0.6); }
+  100% { transform: translate3d(var(--slant, 20px), var(--fall, 420px), 0) rotate(8deg); opacity: 0; }
+}
+@keyframes fx-rain-fall-b {
+  0% { transform: translate3d(0, -30px, 0) rotate(8deg); opacity: 0; }
+  10% { opacity: var(--o, 0.6); }
+  22% { transform: translate3d(calc(var(--slant, 20px) * 0.22 - var(--sway, 14px)), calc(var(--fall, 420px) * 0.22), 0) rotate(8deg); }
+  38% { transform: translate3d(calc(var(--slant, 20px) * 0.38 + var(--sway, 14px)), calc(var(--fall, 420px) * 0.38), 0) rotate(8deg); }
+  54% { transform: translate3d(calc(var(--slant, 20px) * 0.54 - var(--sway, 14px) * 0.9), calc(var(--fall, 420px) * 0.54), 0) rotate(8deg); }
+  70% { transform: translate3d(calc(var(--slant, 20px) * 0.7 + var(--sway, 14px) * 0.8), calc(var(--fall, 420px) * 0.7), 0) rotate(8deg); }
+  86% { transform: translate3d(calc(var(--slant, 20px) * 0.86 - var(--sway, 14px) * 0.5), calc(var(--fall, 420px) * 0.86), 0) rotate(8deg); }
+  90% { opacity: var(--o, 0.6); }
+  100% { transform: translate3d(var(--slant, 20px), var(--fall, 420px), 0) rotate(8deg); opacity: 0; }
+}
+
+/* --- Glass layered card UI --- */
+:root {
+  --glass-fill: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 253, 248, 0.58) 58%, rgba(255, 249, 240, 0.66) 100%);
+  --glass-edge: rgba(255, 255, 255, 0.72);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 0 rgba(255, 255, 255, 0.75),
+    0 8px 0 -3px rgba(255, 255, 255, 0.42),
+    0 18px 36px -22px rgba(76, 56, 30, 0.42),
+    0 4px 10px -6px rgba(76, 56, 30, 0.22);
+}
+html[data-color-mode='dark'] {
+  --glass-fill: linear-gradient(155deg, rgba(56, 62, 78, 0.86) 0%, rgba(32, 37, 49, 0.78) 100%);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 0 -3px rgba(255, 255, 255, 0.04),
+    0 18px 38px -22px rgba(0, 0, 0, 0.8),
+    0 4px 10px -6px rgba(0, 0, 0, 0.5);
+}
+.card,
+.bento-card,
+.tile,
+.area-card,
+.res-dash-card {
+  position: relative;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(1.18);
+  -webkit-backdrop-filter: blur(16px) saturate(1.18);
+}
+html[data-color-mode='dark'] .card,
+html[data-color-mode='dark'] .bento-card,
+html[data-color-mode='dark'] .tile,
+html[data-color-mode='dark'] .area-card,
+html[data-color-mode='dark'] .res-dash-card {
+  background: var(--glass-fill);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+/* --- League cards: no coloured outlines, only a soft tinted fill --- */
+.badge-card,
+.badge-card.unlocked,
+.badge-card.locked {
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 24px -20px rgba(43, 38, 34, 0.45);
+  backdrop-filter: blur(12px) saturate(1.12);
+  -webkit-backdrop-filter: blur(12px) saturate(1.12);
+}
+.badge-card::before {
+  content: none;
+  display: none;
+}
+.badge-card-icon {
+  border: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.badge-status-pill {
+  border: 0;
+}
+.badge-mini {
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 14px -12px rgba(43, 38, 34, 0.35);
+}
+html[data-color-mode='dark'] .badge-card,
+html[data-color-mode='dark'] .badge-card.unlocked {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 28px -20px rgba(0, 0, 0, 0.75);
+}
+html[data-color-mode='dark'] .badge-mini {
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 6px 14px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* --- Dock: one icon language across web and Android --- */
+.mobile-dock-item {
+  color: color-mix(in srgb, var(--muted) 82%, var(--ink));
+}
+.mobile-dock-item svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: inherit;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.mobile-dock-item.active {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.mobile-dock-item.active svg {
+  color: var(--accent-deep);
+}
+.mobile-dock-add {
+  color: var(--muted);
+}
+.mobile-dock-add-circle {
+  width: 36px;
+  height: 36px;
+  margin-top: -14px;
+  background: linear-gradient(180deg, var(--accent, #b4532a), var(--accent-deep, #8a3d1e));
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 18px -8px rgba(180, 83, 42, 0.7);
+}
+.mobile-dock-add-circle svg {
+  color: #fff;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  fill: none;
+}
+html[data-color-mode='dark'] .mobile-dock-item {
+  color: color-mix(in srgb, var(--muted) 60%, #fff);
+}
+html[data-color-mode='dark'] .mobile-dock-item.active {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: #ffd7bf;
+}
+html[data-color-mode='dark'] .mobile-dock-item.active svg {
+  color: #ffd7bf;
+}
+html[data-color-mode='dark'] .mobile-dock-add-circle {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+/* --- Focus timer pop-up card: shown for the full session --- */
+.focus-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tone, #b4532a) 24%, transparent) 0%, transparent 60%), rgba(18, 14, 10, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: focus-fade 0.25s ease both;
+}
+@keyframes focus-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.focus-card {
+  width: min(430px, 100%);
+  max-height: 94vh;
+  overflow: auto;
+  padding: 20px 20px 18px;
+  border-radius: 28px;
+  color: var(--ink, #2b2622);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, color-mix(in srgb, var(--tone-light, #fdf0e2) 78%, #fff) 55%, color-mix(in srgb, var(--tone-soft, #f7ddc6) 55%, #fff) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 0 -4px rgba(255, 255, 255, 0.35),
+    0 30px 70px -22px rgba(0, 0, 0, 0.6),
+    0 0 0 5px color-mix(in srgb, var(--tone, #b4532a) 16%, transparent);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  animation: focus-in 0.34s cubic-bezier(0.2, 1.25, 0.32, 1) both;
+}
+@keyframes focus-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+html[data-color-mode='dark'] .focus-card {
+  background: linear-gradient(160deg, rgba(52, 58, 74, 0.94) 0%, color-mix(in srgb, var(--tone-deep, #2b2622) 42%, #1d212b) 100%);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #eef2f8;
+}
+.focus-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.focus-eyebrow {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tone-deep, #8a3d1e);
+  background: color-mix(in srgb, var(--tone, #b4532a) 14%, transparent);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+html[data-color-mode='dark'] .focus-eyebrow {
+  color: color-mix(in srgb, var(--tone, #b4532a) 45%, #fff);
+}
+.focus-head h2 {
+  margin-top: 6px;
+  font-size: 23px;
+  line-height: 1.1;
+}
+.focus-target {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--tone-deep, #8a3d1e);
+  background: rgba(255, 255, 255, 0.6);
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+html[data-color-mode='dark'] .focus-target {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e6ecf6;
+}
+.focus-stage {
+  margin: 14px 0 6px;
+  padding: 10px 8px 4px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.62), color-mix(in srgb, var(--tone-soft, #f7ddc6) 40%, transparent));
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.5);
+}
+html[data-color-mode='dark'] .focus-stage {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.focus-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 178px;
+  color: var(--tone, #b4532a);
+  overflow: visible;
+}
+.focus-time {
+  margin-top: 4px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: clamp(46px, 13vw, 62px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  color: var(--tone-deep, #8a3d1e);
+}
+html[data-color-mode='dark'] .focus-time {
+  color: #fff;
+}
+.focus-card.is-paused .focus-time {
+  opacity: 0.6;
+}
+.focus-progress {
+  margin: 10px 0 8px;
+  height: 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone, #b4532a) 15%, rgba(43, 38, 34, 0.08));
+  overflow: hidden;
+}
+.focus-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--tone-soft, #f7ddc6), var(--tone, #b4532a));
+  transition: width 0.5s ease;
+}
+.focus-note {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted, #857a6d);
+}
+html[data-color-mode='dark'] .focus-note {
+  color: #b3bccd;
+}
+.focus-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.focus-actions button {
+  flex: 1 1 0;
+  min-height: 44px;
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.focus-actions button.primary {
+  background: linear-gradient(180deg, var(--tone, #b4532a), var(--tone-deep, #8a3d1e));
+  color: #fff;
+  border: 0;
+  box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--tone, #b4532a) 80%, transparent);
+}
+.focus-actions button.ghost {
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--tone-deep, #8a3d1e);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+html[data-color-mode='dark'] .focus-actions button.ghost {
+  background: rgba(255, 255, 255, 0.1);
+  color: #eef2f8;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Timer scene animations */
+.tm-petal {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tm-bloom 5.6s ease-in-out infinite;
+}
+.tm-petal.pl { --r: -38deg; }
+.tm-petal.pr { --r: 38deg; }
+.tm-petal.pl2 { --r: -22deg; animation-delay: -1.4s; }
+.tm-petal.pr2 { --r: 22deg; animation-delay: -1.4s; }
+@keyframes tm-bloom {
+  0%, 100% { transform: scale(0.92) rotate(var(--r, 0deg)); }
+  50% { transform: scale(1.06, 1.1) rotate(var(--r, 0deg)); }
+}
+.tm-meditator {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tm-breathe 5.2s ease-in-out infinite;
+}
+@keyframes tm-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.015); }
+}
+.tm-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tm-ripple 5.2s ease-out infinite;
+  opacity: 0.35;
+}
+.tm-ripple.r2 { animation-delay: -2.6s; }
+@keyframes tm-ripple {
+  0% { transform: scale(0.7); opacity: 0.5; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+.tm-breath {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tm-ring 5.2s ease-in-out infinite;
+}
+@keyframes tm-ring {
+  0%, 100% { transform: scale(0.86); opacity: 0.25; }
+  50% { transform: scale(1.12); opacity: 0.55; }
+}
+.tm-dumbbell {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tm-lift 3.2s ease-in-out infinite;
+}
+@keyframes tm-lift {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-9px) rotate(3deg); }
+}
+.tm-kettlebell { transform-origin: 54px 130px; animation: tm-kettle 2.8s ease-in-out infinite; }
+@keyframes tm-kettle {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.tm-bottle { animation: tm-bottle 3.4s ease-in-out infinite; }
+@keyframes tm-bottle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.tm-laptop { animation: tm-typing 3.6s ease-in-out infinite; }
+@keyframes tm-typing {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.6px); }
+}
+.tm-lamp-glow { animation: tm-glow 3.4s ease-in-out infinite; }
+@keyframes tm-glow {
+  0%, 100% { opacity: 0.12; transform: scale(0.96); transform-origin: 94px 76px; }
+  50% { opacity: 0.3; transform: scale(1.1); transform-origin: 94px 76px; }
+}
+.tm-steam { animation: tm-steam 3.2s ease-in-out infinite; }
+@keyframes tm-steam {
+  0%, 100% { opacity: 0.15; transform: translateY(0); }
+  50% { opacity: 0.5; transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-art *,
+  .focus-pop,
+  .focus-card {
+    animation-duration: 0.001s !important;
+  }
+}

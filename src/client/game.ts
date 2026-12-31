@@ -633,7 +633,6 @@ export function badgesFor(stats: BadgeStats): Badge[] {
     { id: 'champion', title: 'Champion', desc: 'Reach level 10', target: 10, value: stats.level, tier: 180 },
     { id: 'iron-will', title: 'Iron Will', desc: 'Keep a 60-day streak', target: 60, value: stats.bestStreak, tier: 240 },
     { id: 'unstoppable', title: 'Unstoppable', desc: 'Finish 150 steps', target: 150, value: stats.stepsDone, tier: 300 },
-    { id: 'legend', title: 'Legend', desc: 'Complete 20 resolutions', target: 20, value: stats.completed, tier: 365 },
-  ]
+    { id: 'legend', title: 'Legend', desc: 'Complete 20 resolutions', target: 20, value: stats.completed, tier: 365 },  ]
   return defs.map((badge) => ({ ...badge, unlocked: badge.value >= badge.target }))
 }
