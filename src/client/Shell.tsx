@@ -56,7 +56,9 @@ import {
   EMPTY_WORKSPACE,
   HABIT_XP,
   computeYearSnapshot,
+  habitColorForTheme,
   isHabitScheduledOn,
+  pillarForTheme,
   resolvedHabitTheme,
   totalWorkspaceXP,
 } from './workspace'
@@ -690,13 +692,39 @@ export function Shell({
               }
             : previous,
         )
-        if (draft.linkedHabitIds && data) {
-          const linkedSet = new Set(draft.linkedHabitIds)
-          const nextHabits = data.workspace.habits.map((h) => {
-            if (linkedSet.has(h.id)) return { ...h, linkedResolutionId: id }
-            if (h.linkedResolutionId === id) return { ...h, linkedResolutionId: null }
-            return h
-          })
+        if ((draft.linkedHabitIds || (draft.newHabits && draft.newHabits.length > 0)) && data) {
+          const linkedSet = new Set(draft.linkedHabitIds ?? [])
+          const cat = data.categories.find((c) => c.id === result.categoryId)
+          const pillar = cat ? pillarForTheme(cat.theme) : 'life'
+          const color = cat ? habitColorForTheme(cat.theme) : 'sage'
+          const todayStr = todayISO()
+          const createdHabits = (draft.newHabits ?? []).map((nh, i) => ({
+            id: `hab-${Date.now()}-${i}`,
+            title: nh.title,
+            icon: (pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness') as 'meditation' | 'work' | 'fitness',
+            pillar,
+            categoryId: result.categoryId || null,
+            cadence: nh.cadence,
+            target: nh.target,
+            unit: nh.unit,
+            color,
+            xp: HABIT_XP,
+            flower: (['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower'] as const)[i % 6]!,
+            logs: {},
+            daysOfWeek: nh.cadence === 'daily' || nh.cadence === 'weekly' ? [0, 1, 2, 3, 4, 5, 6] : [],
+            onceDate: nh.cadence === 'once' ? todayStr : null,
+            reminderTime: null,
+            linkedResolutionId: id,
+            createdAt: Date.now() + i,
+          }))
+          const nextHabits = [
+            ...data.workspace.habits.map((h) => {
+              if (linkedSet.has(h.id)) return { ...h, linkedResolutionId: id }
+              if (h.linkedResolutionId === id) return { ...h, linkedResolutionId: null }
+              return h
+            }),
+            ...createdHabits,
+          ]
           void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
         }
         setToast('Resolution updated.')
@@ -710,11 +738,37 @@ export function Shell({
           reminderTime: draft.reminderTime,
           steps: draft.steps,
         })
-        if (draft.linkedHabitIds && draft.linkedHabitIds.length > 0 && data) {
-          const linkedSet = new Set(draft.linkedHabitIds)
-          const nextHabits = data.workspace.habits.map((h) =>
-            linkedSet.has(h.id) ? { ...h, linkedResolutionId: result.resolution.id } : h,
-          )
+        if (((draft.linkedHabitIds && draft.linkedHabitIds.length > 0) || (draft.newHabits && draft.newHabits.length > 0)) && data) {
+          const linkedSet = new Set(draft.linkedHabitIds ?? [])
+          const cat = data.categories.find((c) => c.id === result.resolution.categoryId)
+          const pillar = cat ? pillarForTheme(cat.theme) : 'life'
+          const color = cat ? habitColorForTheme(cat.theme) : 'sage'
+          const todayStr = todayISO()
+          const createdHabits = (draft.newHabits ?? []).map((nh, i) => ({
+            id: `hab-${Date.now()}-${i}`,
+            title: nh.title,
+            icon: (pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness') as 'meditation' | 'work' | 'fitness',
+            pillar,
+            categoryId: result.resolution.categoryId || null,
+            cadence: nh.cadence,
+            target: nh.target,
+            unit: nh.unit,
+            color,
+            xp: HABIT_XP,
+            flower: (['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower'] as const)[i % 6]!,
+            logs: {},
+            daysOfWeek: nh.cadence === 'daily' || nh.cadence === 'weekly' ? [0, 1, 2, 3, 4, 5, 6] : [],
+            onceDate: nh.cadence === 'once' ? todayStr : null,
+            reminderTime: null,
+            linkedResolutionId: result.resolution.id,
+            createdAt: Date.now() + i,
+          }))
+          const nextHabits = [
+            ...data.workspace.habits.map((h) =>
+              linkedSet.has(h.id) ? { ...h, linkedResolutionId: result.resolution.id } : h,
+            ),
+            ...createdHabits,
+          ]
           void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
         }
         const bookStep = result.steps.find((s) => /book/i.test(s.unit) || /book/i.test(s.title))

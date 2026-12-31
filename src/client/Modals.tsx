@@ -16,7 +16,7 @@ import {
   type TemplateStep,
 } from './game'
 import { ThemeMark, ThemeScene } from './illustrations'
-import type { CategoryDraft, ResolutionDraft } from './store'
+import type { CategoryDraft, NewHabitDraft, ResolutionDraft } from './store'
 
 export function Modal({
   title,
@@ -96,6 +96,11 @@ export function ResolutionModal({
       ? habits.filter((h) => h.linkedResolutionId === resolution.id).map((h) => h.id)
       : [],
   )
+  const [newHabits, setNewHabits] = useState<NewHabitDraft[]>([])
+  const [nhTitle, setNhTitle] = useState('')
+  const [nhTarget, setNhTarget] = useState('1')
+  const [nhUnit, setNhUnit] = useState('')
+  const [nhCadence, setNhCadence] = useState<'once' | 'daily' | 'weekly'>('daily')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const category = categories.find((item) => item.id === categoryId)
@@ -128,6 +133,7 @@ export function ResolutionModal({
         endDate,
         reminderTime: reminder || null,
         linkedHabitIds,
+        newHabits,
       })
       onClose()
     } catch (e) {
@@ -227,30 +233,105 @@ export function ResolutionModal({
 
         <div className="res-form-col res-form-steps">
           <div className="field">
-            <span>Link habits ({linkedHabitIds.length} selected)</span>
-            {habits.length === 0 ? (
-              <p className="hint">No habits yet. Create habits on Today and link them here anytime.</p>
-            ) : (
-              <div className="res-habit-picker">
-                {habits.map((h) => {
-                  const checked = linkedHabitIds.includes(h.id)
-                  return (
-                    <button
-                      key={h.id}
-                      type="button"
-                      className={`res-habit-chip ${checked ? 'active' : ''}`}
-                      onClick={() =>
-                        setLinkedHabitIds((prev) =>
-                          prev.includes(h.id) ? prev.filter((x) => x !== h.id) : [...prev, h.id],
-                        )
-                      }
-                    >
-                      <span className="res-habit-check" aria-hidden="true">{checked ? '✓' : '+'}</span>
-                      <span>{h.title}</span>
-                    </button>
-                  )
-                })}
+            <span>Habits for this resolution ({linkedHabitIds.length + newHabits.length})</span>
+            <div className="res-new-habit-box">
+              <div className="res-new-habit-row">
+                <input
+                  type="text"
+                  placeholder="New habit (e.g. Read 10 pages, Watch 1 video)"
+                  value={nhTitle}
+                  onChange={(e) => setNhTitle(e.target.value)}
+                />
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Target"
+                  value={nhTarget}
+                  onChange={(e) => setNhTarget(e.target.value)}
+                  style={{ width: 68 }}
+                />
+                <input
+                  type="text"
+                  placeholder="Unit"
+                  value={nhUnit}
+                  onChange={(e) => setNhUnit(e.target.value)}
+                  style={{ width: 82 }}
+                />
+                <AppSelect
+                  value={nhCadence}
+                  onChange={(v) => setNhCadence(v as 'once' | 'daily' | 'weekly')}
+                  options={[
+                    { value: 'daily', label: 'Daily' },
+                    { value: 'weekly', label: 'Weekly' },
+                    { value: 'once', label: 'One time' },
+                  ]}
+                />
+                <button
+                  type="button"
+                  className="primary small"
+                  onClick={() => {
+                    if (!nhTitle.trim()) return
+                    setNewHabits((prev) => [
+                      ...prev,
+                      {
+                        title: nhTitle.trim(),
+                        target: Math.max(1, Number(nhTarget) || 1),
+                        unit: nhUnit.trim(),
+                        cadence: nhCadence,
+                      },
+                    ])
+                    setNhTitle('')
+                    setNhTarget('1')
+                    setNhUnit('')
+                  }}
+                >
+                  + Add habit
+                </button>
               </div>
+              {newHabits.length > 0 && (
+                <div className="res-new-habit-list">
+                  {newHabits.map((nh, idx) => (
+                    <div key={idx} className="res-new-habit-item">
+                      <span>
+                        <strong>{nh.title}</strong> · {nh.target}{nh.unit ? ` ${nh.unit}` : ''} ({nh.cadence})
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="Remove new habit"
+                        onClick={() => setNewHabits((prev) => prev.filter((_, i) => i !== idx))}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {habits.length > 0 && (
+              <>
+                <small className="hint" style={{ marginTop: 6 }}>Or link existing habits:</small>
+                <div className="res-habit-picker">
+                  {habits.map((h) => {
+                    const checked = linkedHabitIds.includes(h.id)
+                    return (
+                      <button
+                        key={h.id}
+                        type="button"
+                        className={`res-habit-chip ${checked ? 'active' : ''}`}
+                        onClick={() =>
+                          setLinkedHabitIds((prev) =>
+                            prev.includes(h.id) ? prev.filter((x) => x !== h.id) : [...prev, h.id],
+                          )
+                        }
+                      >
+                        <span className="res-habit-check" aria-hidden="true">{checked ? '✓' : '+'}</span>
+                        <span>{h.title}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
             )}
             <small className="hint">
               Completing linked habits on Today automatically pushes this resolution forward.

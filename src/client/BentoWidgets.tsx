@@ -511,7 +511,7 @@ export function HabitsCard({
     if (!habitId || delta <= 0) return
     pendingStepsRef.current = { habitId: '', delta: 0 }
     setPendingSteps(0)
-    addStepsAmountById(habitId, delta)
+    addStepsAmountById(habitId, delta, true)
   }
 
   useEffect(() => {
@@ -617,11 +617,11 @@ export function HabitsCard({
     }
   }
 
-  function addStepsAmountById(habitId: string, delta: number) {
+  function addStepsAmountById(habitId: string, delta: number, silent = false) {
     const curHabits = habitsRef.current
     const targetHabit = curHabits.find((h) => h.id === habitId)
     if (!targetHabit) return
-    tapFeedback()
+    if (!silent) tapFeedback()
     const cur = targetHabit.logs[today] ?? 0
     const wasDone = isHabitDoneOn(targetHabit, today)
     const nextVal = Math.max(0, cur + delta)
@@ -1763,42 +1763,30 @@ export function LibraryCard({
               <rect x="7" y="14" width="10" height="26" rx="2" fill="#f5eee4" />
               <rect x="7" y="19" width="10" height="4" fill="#d96b52" />
             </svg>
-            {/* Natural curled seated cat silhouette with soft shading, whiskers, tucked paws & graceful tail */}
+            {/* Natural curled seated cat silhouette (solid fills so WebView never drops gradients) */}
             <svg className="shelf-cat-svg" width="42" height="44" viewBox="0 0 42 44" aria-hidden="true">
-              <defs>
-                <linearGradient id="catFur" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4c435c" />
-                  <stop offset="100%" stopColor="#2c2638" />
-                </linearGradient>
-              </defs>
               <path
                 className="lib-cat-tail"
                 d="M28 39 C36 39, 39 33, 36 27 C34 23, 37 20, 39 22"
                 fill="none"
-                stroke="#3a3248"
+                stroke="#3b334a"
                 strokeWidth="3.4"
                 strokeLinecap="round"
               />
-              {/* Seated rounded body & haunch */}
               <path
                 d="M11 42 C9 35, 10 26, 14 21 C15 19, 23 19, 25 22 C29 27, 30 35, 28 42 Z"
-                fill="url(#catFur)"
-                stroke="rgba(255, 244, 224, 0.25)"
+                fill="#3b334a"
+                stroke="rgba(255, 244, 224, 0.3)"
                 strokeWidth="0.8"
               />
-              {/* Tucked front paws */}
               <ellipse cx="15" cy="41.5" rx="3.2" ry="1.8" fill="#554b66" />
               <ellipse cx="22" cy="41.5" rx="3.2" ry="1.8" fill="#554b66" />
-              {/* Soft chest tuft */}
               <path d="M16 25 Q18.5 31 21 25" fill="none" stroke="rgba(255,244,224,0.22)" strokeWidth="1.3" strokeLinecap="round" />
-              {/* Head */}
-              <circle cx="18.5" cy="15.5" r="6.6" fill="url(#catFur)" stroke="rgba(255, 244, 224, 0.25)" strokeWidth="0.8" />
-              {/* Natural ears with inner pink */}
+              <circle cx="18.5" cy="15.5" r="6.6" fill="#3b334a" stroke="rgba(255, 244, 224, 0.3)" strokeWidth="0.8" />
               <path className="lib-cat-ear l" d="M13.2 12 L11.5 5.2 L16.8 9.6 Z" fill="#3f374f" />
               <path d="M13.5 10.8 L12.5 6.8 L15.8 9.5 Z" fill="#c98895" opacity="0.7" />
               <path className="lib-cat-ear r" d="M23.8 12 L25.5 5.2 L20.2 9.6 Z" fill="#3f374f" />
               <path d="M23.5 10.8 L24.5 6.8 L21.2 9.5 Z" fill="#c98895" opacity="0.7" />
-              {/* Eyes, nose & subtle whiskers */}
               <ellipse className="lib-cat-eye" cx="16.2" cy="15" rx="1.25" ry="1.45" fill="#ffd970" />
               <ellipse className="lib-cat-eye" cx="20.8" cy="15" rx="1.25" ry="1.45" fill="#ffd970" />
               <polygon points="18.5,17.8 17.7,16.8 19.3,16.8" fill="#e59aa8" />

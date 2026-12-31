@@ -10239,3 +10239,72 @@ html[data-color-mode='dark'] .res-habit-chip.active {
   88% { opacity: var(--o, 0.6); }
   100% { transform: translate3d(var(--slant, 20px), var(--fall, 260px), 0) rotate(8deg); opacity: 0; }
 }
+
+
+/* ------------------------------------------------------------------ */
+/*  Round 26: Fix Android WebView child-layer culling on .hab-card    */
+/*  & Library/Orchard SVGs + ResolutionModal inline new-habit builder */
+/* ------------------------------------------------------------------ */
+
+.hab-card {
+  transform: none !important;
+  overflow: visible !important;
+}
+.bento-library,
+.bento-orchard,
+.bento-sleep,
+.bento-breathe,
+.shelf-stage,
+.orchard-stage,
+.shelf-plant-svg,
+.shelf-candle-svg,
+.shelf-cat-svg,
+.orchard-tree {
+  transform: none !important;
+  -webkit-backface-visibility: visible !important;
+  backface-visibility: visible !important;
+}
+
+.res-new-habit-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 13px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+}
+html[data-color-mode='dark'] .res-new-habit-box {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.res-new-habit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.res-new-habit-row input[type='text'] {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.res-new-habit-row .app-select-btn {
+  width: auto;
+  min-width: 102px;
+}
+.res-new-habit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.res-new-habit-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+}

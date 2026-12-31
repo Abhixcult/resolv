@@ -11,6 +11,13 @@ export type AppData = {
 
 export type StepDraft = { title: string; unit: string; target: number | null }
 
+export type NewHabitDraft = {
+  title: string
+  target: number
+  unit: string
+  cadence: 'once' | 'daily' | 'weekly'
+}
+
 export type ResolutionDraft = {
   categoryId: string
   title: string
@@ -21,6 +28,7 @@ export type ResolutionDraft = {
   steps?: StepDraft[]
   linkedHabitId?: string | null
   linkedHabitIds?: string[]
+  newHabits?: NewHabitDraft[]
   pillar?: LifePillar
 }
 
