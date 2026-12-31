@@ -8726,3 +8726,88 @@ html[data-color-mode='dark'] .global-mode-bar {
 html[data-color-mode='dark'] .share-note {
   color: #9ae6b4;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 16: Keep hero text visible on hover, remove icon tilt,      */
+/*  remove heavy blur on scrolling cards (60fps smooth scroll),       */
+/*  and size mobile hero landscape for clear readability              */
+/* ------------------------------------------------------------------ */
+
+/* Never change heading colour on hover/click (prevents text disappearing) */
+h1:hover,
+h2:hover,
+h3:hover,
+.hero h1:hover,
+.hero[data-phase='night'] h1:hover,
+.hero[data-hero-theme] h1:hover {
+  color: inherit;
+}
+.hero h1 em:hover,
+.complete-card h1 em:hover {
+  transform: none !important;
+}
+
+/* Ensure high contrast on every hero theme & phase */
+.hero[data-hero-theme] .hero-content h1,
+.hero[data-hero-theme] .hero-sub {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.22);
+}
+.hero[data-hero-theme='winter'] .hero-content h1,
+.hero[data-hero-theme='winter'] .hero-sub,
+.hero[data-hero-theme='spring'] .hero-content h1,
+.hero[data-hero-theme='spring'] .hero-sub,
+.hero[data-hero-theme='summer'] .hero-content h1,
+.hero[data-hero-theme='summer'] .hero-sub,
+.hero[data-hero-theme='autumn'] .hero-content h1,
+.hero[data-hero-theme='autumn'] .hero-sub {
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.45);
+}
+
+/* Remove tilt/wiggle hover effects on dashboard icons and badges */
+.tile:hover .tile-art:not(.flame) svg,
+.area-card:hover .area-badge svg,
+.template-card:hover .template-mark svg,
+.badge-mini:hover span {
+  transform: none !important;
+  animation: none !important;
+}
+
+/* Eliminate scrolling lag / blank tile drops by removing backdrop-filter from scrolling cards */
+.card,
+.bento-card,
+.tile,
+.area-card,
+.res-dash-card,
+.badge-card,
+.badge-card.unlocked,
+.badge-card.locked,
+.history-card,
+.global-mode-bar,
+.mobile-dock {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.card,
+.bento-card:not(.bento-library):not(.bento-sleep):not(.bento-orchard):not(.bento-breathe),
+.tile,
+.area-card,
+.res-dash-card {
+  background: var(--card, #fffdf8);
+}
+html[data-color-mode='dark'] .card,
+html[data-color-mode='dark'] .bento-card:not(.bento-library):not(.bento-sleep):not(.bento-orchard):not(.bento-breathe),
+html[data-color-mode='dark'] .tile,
+html[data-color-mode='dark'] .area-card,
+html[data-color-mode='dark'] .res-dash-card {
+  background: #232834;
+}
+
+/* Mobile hero landscape: large enough to clearly recognize cottage, people & flowers */
+@media (max-width: 760px) {
+  .hero-scene {
+    height: 205px !important;
+    aspect-ratio: auto !important;
+    object-fit: cover !important;
+    object-position: 62% bottom !important;
+  }
+}

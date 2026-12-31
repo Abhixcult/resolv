@@ -21,7 +21,7 @@ public class MainActivity extends BridgeActivity {
             // Stop the Android top and bottom stretch/glow effect in the app.
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
             // Let the web app read an invite code from a link that opened the app.
-            webView.addJavascriptInterface(new InviteBridge(), "ResolvNative");
+            webView.addJavascriptInterface(new InviteBridge(this), "ResolvNative");
         }
 
         // Read an invite link on a cold start.
@@ -79,8 +79,14 @@ public class MainActivity extends BridgeActivity {
         return true;
     }
 
-    /** Bridge the web app uses to collect the invite code once. */
+    /** Bridge the web app uses to collect the invite code and share via Android sheet. */
     private static class InviteBridge {
+        private final android.app.Activity activity;
+
+        InviteBridge(android.app.Activity activity) {
+            this.activity = activity;
+        }
+
         @JavascriptInterface
         public String getInviteCode() {
             return pendingInviteCode == null ? "" : pendingInviteCode;
@@ -91,6 +97,24 @@ public class MainActivity extends BridgeActivity {
             String code = pendingInviteCode == null ? "" : pendingInviteCode;
             pendingInviteCode = null;
             return code;
+        }
+
+        @JavascriptInterface
+        public void shareText(String title, String text, String url) {
+            String body = (text == null ? "" : text.trim());
+            if (url != null && !url.trim().isEmpty()) {
+                body = body.isEmpty() ? url.trim() : body + "\n" + url.trim();
+            }
+            final String finalBody = body;
+            final String finalTitle = (title == null || title.trim().isEmpty()) ? "Share Resolv" : title.trim();
+            activity.runOnUiThread(() -> {
+                Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                sendIntent.setType("text/plain");
+                sendIntent.putExtra(Intent.EXTRA_SUBJECT, finalTitle);
+                sendIntent.putExtra(Intent.EXTRA_TEXT, finalBody);
+                Intent chooser = Intent.createChooser(sendIntent, finalTitle);
+                activity.startActivity(chooser);
+            });
         }
     }
 

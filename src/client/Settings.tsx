@@ -235,6 +235,16 @@ export function Settings({
       text: 'Plan your year around what truly matters with Resolv (Web & Android APK).',
       url: WEB_URL,
     }
+    const native = (
+      window as unknown as {
+        ResolvNative?: { shareText?: (title: string, text: string, url: string) => void }
+      }
+    ).ResolvNative
+    if (native?.shareText) {
+      native.shareText(shareData.title, shareData.text, shareData.url)
+      setShareNote('Share sheet opened!')
+      return
+    }
     try {
       if (navigator.share) {
         await navigator.share(shareData)
