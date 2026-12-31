@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { HeroTheme } from '../shared/types'
 import type { Phase } from './game'
+import type { WeatherIcon } from './weather'
 
 function Cloud({ x, y, s = 1, o = 0.92, tint = '#ffffff' }: { x: number; y: number; s?: number; o?: number; tint?: string }) {
   return (
@@ -62,7 +63,7 @@ function Flower({ x, y, color, s = 1, delay = 0 }: { x: number; y: number; color
   )
 }
 
-function Butterfly({ color, dur = 40 }: { color: string; dur?: number }) {
+function Butterfly({ color, dur = 58 }: { color: string; dur?: number }) {
   return (
     <g className="hs-butterfly">
       {/* Drifts from flower to flower along a smooth loop and pauses at each bloom. */}
@@ -91,7 +92,7 @@ function Butterfly({ color, dur = 40 }: { color: string; dur?: number }) {
 }
 
 /** A distant bird with slow, uneven wing beats. */
-function Bird({ x, y, s = 1, color, dur = 30, path, wingDur = 2.8 }: { x: number; y: number; s?: number; color: string; dur?: number; path: string; wingDur?: number }) {
+function Bird({ x, y, s = 1, color, dur = 58, path, wingDur = 3.6 }: { x: number; y: number; s?: number; color: string; dur?: number; path: string; wingDur?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`} opacity="0.8">
       <animateMotion dur={`${dur}s`} repeatCount="indefinite" path={path} />
@@ -720,7 +721,7 @@ function HotBalloon() {
   return (
     <g className="hs-balloon">
       <animateMotion
-        dur="26s"
+        dur="44s"
         repeatCount="indefinite"
         path="M700 205 C 720 215 735 215 750 205 C 735 195 720 195 700 205"
       />
@@ -743,19 +744,23 @@ export function HeroScene({
   bloomCount = 0,
   bloomTotal = 0,
   theme = 'auto',
+  weather,
 }: {
   phase: Phase
   bloomCount?: number
   bloomTotal?: number
   theme?: HeroTheme
+  weather?: WeatherIcon
 }) {
   const diwali = theme === 'diwali'
   const dussehra = theme === 'dussehra'
   const xmas = theme === 'christmas'
   const wintery = theme === 'winter' || xmas
-  const rainy = theme === 'rain'
+  const rainy = theme === 'rain' || (theme === 'auto' && (weather === 'rain' || weather === 'storm'))
   const spooky = theme === 'halloween'
   const festive = diwali || dussehra
+  const cloudy = weather === 'cloud' || weather === 'fog' || weather === 'rain' || weather === 'storm'
+  const partlyCloudy = weather === 'partly'
   const night = phase === 'night'
   const dusk = phase === 'dusk' || phase === 'dawn'
   const dawn = phase === 'dawn'
@@ -763,29 +768,34 @@ export function HeroScene({
   const afternoon = phase === 'afternoon'
   const rayColor = night
     ? '#cdd9ff'
-    : dusk
-      ? '#ffe1b0'
-      : morning
-        ? '#ffe0a8'
-        : '#ffe391'
+    : phase === 'dusk'
+      ? '#f0985c'
+      : dawn
+        ? '#ffd699'
+        : morning
+          ? '#ffe0a8'
+          : '#fff0a6'
   const cloudTint = night
     ? '#9aa5cc'
-    : dusk
-      ? '#ffe6d2'
-      : morning
-        ? '#fff2e2'
-        : '#ffffff'
+    : phase === 'dusk'
+      ? '#e8c4b4'
+      : dawn
+        ? '#ffe6d2'
+        : morning
+          ? '#fff2e2'
+          : '#ffffff'
   const birdColor = night ? '#8e9ac4' : '#4a4238'
   const lightsOn = night || phase === 'dusk' || dawn
-  const sun = phase === 'dawn'
-    ? { x: 520, y: 205 }
+  const sun = dawn
+    ? { x: 520, y: 215, r: 28, core: '#ffb86c', glowR: 98, glowOp: 0.72, rayOp: 0.56, rayLen: 52 }
     : morning
-      ? { x: 540, y: 150 }
+      ? { x: 540, y: 158, r: 30, core: '#ffd45e', glowR: 115, glowOp: 0.88, rayOp: 0.76, rayLen: 58 }
       : afternoon
-        ? { x: 600, y: 130 }
+        ? { x: 600, y: 120, r: 34, core: '#ffe678', glowR: 146, glowOp: 1, rayOp: 0.96, rayLen: 68 }
         : phase === 'dusk'
-          ? { x: 520, y: 200 }
-          : { x: 560, y: 150 }
+          ? { x: 510, y: 210, r: 27, core: '#e67e45', glowR: 92, glowOp: 0.52, rayOp: 0.34, rayLen: 48 }
+          : { x: 560, y: 150, r: 30, core: '#f6f2df', glowR: 108, glowOp: 0.85, rayOp: 0, rayLen: 54 }
+  const cloudDim = cloudy ? 0.62 : partlyCloudy ? 0.86 : 1
   const skyStars: Array<[number, number, number]> = [
     [120, 150, 1.4], [190, 190, 1.1], [260, 150, 1.6], [330, 184, 1.2],
     [400, 148, 1.3], [470, 196, 1.0], [660, 152, 1.4], [720, 118, 1.2],
@@ -836,18 +846,18 @@ export function HeroScene({
           {dawn && (
             <path d="M-170 52 H 170" stroke="#ffd9a8" strokeWidth="2" opacity="0.55" strokeLinecap="round" />
           )}
-          <circle r="112" fill="url(#hsGlow)" />
+          <circle r={sun.glowR} fill="url(#hsGlow)" opacity={sun.glowOp * cloudDim} />
           {!night && (
-            <g className="hs-rays" stroke={rayColor} strokeWidth="4" strokeLinecap="round" opacity="0.8">
+            <g className="hs-rays" stroke={rayColor} strokeWidth={afternoon ? 4.6 : 3.8} strokeLinecap="round" opacity={sun.rayOp * cloudDim}>
               {Array.from({ length: 12 }).map((_, index) => {
                 const angle = (index * Math.PI) / 6
                 return (
                   <line
                     key={index}
-                    x1={Math.cos(angle) * 46}
-                    y1={Math.sin(angle) * 46}
-                    x2={Math.cos(angle) * 60}
-                    y2={Math.sin(angle) * 60}
+                    x1={Math.cos(angle) * (sun.r + 14)}
+                    y1={Math.sin(angle) * (sun.r + 14)}
+                    x2={Math.cos(angle) * sun.rayLen}
+                    y2={Math.sin(angle) * sun.rayLen}
                   />
                 )
               })}
@@ -861,16 +871,38 @@ export function HeroScene({
               <circle cx="12" cy="-12" r="3.6" fill="#e3ddc4" />
             </g>
           ) : (
-            <circle r="30" fill={dusk ? '#ffa64f' : '#ffd45e'} />
+            <g>
+              <circle r={sun.r} fill={sun.core} />
+              {afternoon && <circle r={sun.r * 0.62} fill="#fff8d6" opacity="0.65" />}
+            </g>
           )}
         </g>
 
-        {/* one soft cloud, kept high and faint behind the greeting */}
-        <g transform="translate(350 136)">
-          <g className="hs-cloud c1"><Cloud x={0} y={0} s={0.36} o={night ? 0.18 : 0.5} tint={cloudTint} /></g>
-        </g>
+        {/* Dusky evening haze */}
+        {phase === 'dusk' && (
+          <rect x="0" y="0" width="960" height="290" fill="#3a1d28" opacity="0.16" />
+        )}
 
-        {/* a small pair of birds, gliding during daylight hours */}
+        {/* Dynamic sky clouds from present location weather */}
+        {cloudy ? (
+          <>
+            <g transform="translate(230 118)"><g className="hs-cloud c1"><Cloud x={0} y={0} s={0.78} o={night ? 0.28 : 0.72} tint={cloudTint} /></g></g>
+            <g transform="translate(380 142)"><g className="hs-cloud c2"><Cloud x={0} y={0} s={0.62} o={night ? 0.24 : 0.64} tint={cloudTint} /></g></g>
+            <g transform="translate(560 112)"><g className="hs-cloud c1"><Cloud x={0} y={0} s={0.72} o={night ? 0.26 : 0.68} tint={cloudTint} /></g></g>
+            <g transform="translate(740 136)"><g className="hs-cloud c2"><Cloud x={0} y={0} s={0.65} o={night ? 0.22 : 0.62} tint={cloudTint} /></g></g>
+          </>
+        ) : partlyCloudy ? (
+          <>
+            <g transform="translate(330 132)"><g className="hs-cloud c1"><Cloud x={0} y={0} s={0.5} o={night ? 0.2 : 0.54} tint={cloudTint} /></g></g>
+            <g transform="translate(690 120)"><g className="hs-cloud c2"><Cloud x={0} y={0} s={0.44} o={night ? 0.18 : 0.46} tint={cloudTint} /></g></g>
+          </>
+        ) : (
+          <g transform="translate(350 136)">
+            <g className="hs-cloud c1"><Cloud x={0} y={0} s={0.32} o={night ? 0.14 : 0.34} tint={cloudTint} /></g>
+          </g>
+        )}
+
+        {/* a small pair of birds, gliding slowly during daylight hours */}
         {!night && (
           <>
             <Bird
@@ -878,8 +910,8 @@ export function HeroScene({
               y={0}
               s={1}
               color={birdColor}
-              dur={38}
-              wingDur={2.6}
+              dur={58}
+              wingDur={3.6}
               path="M300 196 C 380 176 460 202 540 184 C 590 172 630 178 664 170"
             />
             <Bird
@@ -887,8 +919,8 @@ export function HeroScene({
               y={0}
               s={0.74}
               color={birdColor}
-              dur={44}
-              wingDur={2.9}
+              dur={68}
+              wingDur={4.0}
               path="M270 214 C 350 198 430 220 512 202 C 566 190 608 194 640 186"
             />
           </>
@@ -1185,7 +1217,7 @@ export function HeroScene({
         )}
 
         {/* butterfly only visits flower beds during daytime hours */}
-        {!night && <Butterfly color="#f2a0b8" dur={36} />}
+        {!night && <Butterfly color="#f2a0b8" dur={54} />}
 
         {/* Living meadow blooms: each habit starts as a sapling and blooms when completed.
             They sit in scattered spots (never a straight row) and sway in the breeze. */}
@@ -1399,8 +1431,8 @@ export function HeroThemeFX({
           '--fall': `${preview ? 240 : 470}px`,
           '--slant': `${-6 - fxRand(i, 5) * 22}px`,
           '--sway': `${14 + fxRand(i, 8) * 18}px`,
-          animationDuration: `${14 + fxRand(i, 3) * 8}s`,
-          animationDelay: `${-fxRand(i, 4) * 22}s`,
+          animationDuration: `${16 + fxRand(i, 3) * 8}s`,
+          animationDelay: `${-fxRand(i, 4) * 24}s`,
         } as CSSProperties,
       )
     }
@@ -1555,7 +1587,7 @@ export function HeroThemeFX({
           top: `${batTops[i % batTops.length]}%`,
           width: `${size}px`,
           height: `${size * 0.5}px`,
-          animationDuration: `${70 + fxRand(i, 33) * 30}s`,
+          animationDuration: `${78 + fxRand(i, 33) * 32}s`,
           animationDelay: `${-batTimes[i % batTimes.length]}s`,
         } as CSSProperties,
         batArt,

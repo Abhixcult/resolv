@@ -8525,3 +8525,49 @@ html[data-color-mode='dark'] .bento-card.bento-breathe {
 .fx-snow {
   animation-timing-function: linear;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 12: Mobile hero non-overlapping layout, slow bat wings,     */
+/*  and in-app update modal                                           */
+/* ------------------------------------------------------------------ */
+.fx-bat-wings {
+  animation-duration: 1.8s;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    min-height: 0;
+    padding: 20px 18px 168px;
+  }
+  .hero-right-col {
+    position: static !important;
+    align-items: flex-start;
+    justify-content: flex-start;
+    margin-top: 2px;
+    z-index: 4;
+  }
+  .hero-top-pills {
+    justify-content: flex-start;
+  }
+}
+
+.update-card {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.update-card h2 {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.update-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}

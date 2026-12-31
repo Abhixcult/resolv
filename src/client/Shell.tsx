@@ -176,7 +176,39 @@ export function Shell({
   const [alarm, setAlarm] = useState<Alarm | null>(null)
   const [celebration, setCelebration] = useState<CelebrationData | null>(null)
   const [replayTour, setReplayTour] = useState(false)
+  const [updateInfo, setUpdateInfo] = useState<{ version: string; build: string; apkUrl: string; notes?: string } | null>(null)
   const cheerSeq = useRef(0)
+
+  // Check for a newer published build (web & Android APK) when logged in and on foreground.
+  useEffect(() => {
+    const currentBuild = typeof __APP_BUILD__ === 'string' ? __APP_BUILD__ : ''
+    if (!currentBuild) return
+    const check = async () => {
+      try {
+        const res = await fetch(`https://abhixcult.github.io/resolv/version.json?t=${Date.now()}`, {
+          cache: 'no-store',
+        })
+        if (!res.ok) return
+        const remote = (await res.json()) as { version?: string; build?: string; apkUrl?: string; notes?: string }
+        if (!remote.build || remote.build === currentBuild) return
+        if (window.sessionStorage.getItem('resolv:dismiss-update') === remote.build) return
+        setUpdateInfo({
+          version: remote.version ?? remote.build,
+          build: remote.build,
+          apkUrl: remote.apkUrl ?? 'https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk',
+          notes: remote.notes,
+        })
+      } catch {
+        // Offline or blocked; ignore quietly.
+      }
+    }
+    void check()
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void check()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
 
   const openCelebration = useCallback((input: Omit<CelebrationData, 'key'>) => {
     cheerSeq.current += 1
@@ -1494,6 +1526,64 @@ export function Shell({
           onClose={closeCelebration}
         />
       )}
+      {updateInfo && (() => {
+        const isNative = Boolean(
+          (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
+        )
+        return (
+          <div className="modal-backdrop update-pop" role="dialog" aria-modal="true" aria-label="App update available">
+            <div className="modal update-card" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-head">
+                <span className="eyebrow">Update available · v{updateInfo.version}</span>
+                <button
+                  type="button"
+                  className="modal-close-btn"
+                  aria-label="Dismiss update"
+                  onClick={() => {
+                    try { window.sessionStorage.setItem('resolv:dismiss-update', updateInfo.build) } catch {}
+                    setUpdateInfo(null)
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <h2>A newer version of Resolv is ready</h2>
+              <p className="muted">
+                {updateInfo.notes || 'New improvements, visual polish, and fixes are live.'}
+              </p>
+              <div className="update-actions">
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    try { window.sessionStorage.setItem('resolv:dismiss-update', updateInfo.build) } catch {}
+                    setUpdateInfo(null)
+                  }}
+                >
+                  Later
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    if (isNative) {
+                      window.open(updateInfo.apkUrl, '_system') || (window.location.href = updateInfo.apkUrl)
+                    } else {
+                      const u = new URL(window.location.href)
+                      u.searchParams.set('v', updateInfo.build)
+                      window.location.replace(u.toString())
+                    }
+                  }}
+                >
+                  {isNative ? 'Download & Update APK' : 'Refresh to Update'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
       {(!data.prefs.tourDone || replayTour) && !inviteCode && (
         <Tour
           key={replayTour ? 'replay' : 'first'}

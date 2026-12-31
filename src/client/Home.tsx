@@ -431,7 +431,7 @@ export function Home({
         onPointerMove={moveHero}
         onPointerLeave={resetHero}
       >
-        <HeroScene phase={phase} bloomCount={bloomCount} bloomTotal={bloomTotal} theme={heroTheme} />
+        <HeroScene phase={phase} bloomCount={bloomCount} bloomTotal={bloomTotal} theme={heroTheme} weather={weather?.icon} />
         <HeroThemeFX theme={heroTheme} />
         <div className="hero-content">
           <div className="hero-chips">
