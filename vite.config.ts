@@ -52,6 +52,7 @@ export default defineConfig({
   ],
   define: {
     __APP_BUILD__: JSON.stringify(buildId),
+    __APP_BUILT_AT__: JSON.stringify(Date.now()),
   },
   base: './',
 })

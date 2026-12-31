@@ -225,6 +225,42 @@ export function Settings({
     </div>
   )
 
+  const [shareNote, setShareNote] = useState('')
+  const WEB_URL = 'https://abhixcult.github.io/resolv/'
+  const APK_URL = 'https://github.com/Abhixcult/resolv/releases/tag/latest'
+
+  async function shareResolv() {
+    const shareData = {
+      title: 'Resolv — Plan your year',
+      text: 'Plan your year around what truly matters with Resolv (Web & Android APK).',
+      url: WEB_URL,
+    }
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData)
+        setShareNote('Shared!')
+        return
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return
+    }
+    try {
+      await navigator.clipboard.writeText(`${shareData.text} ${WEB_URL}`)
+      setShareNote('Link copied to clipboard!')
+    } catch {
+      setShareNote(WEB_URL)
+    }
+  }
+
+  async function copyAppLink(url: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(url)
+      setShareNote(`${label} copied!`)
+    } catch {
+      setShareNote(url)
+    }
+  }
+
   return (
     <div className="page settings-page">
       <div className="page-head">
@@ -235,7 +271,7 @@ export function Settings({
 
       <section className="brand-card" aria-label="About Resolv">
         <div className="brand-resolv">
-          <ResolvLogo size={58} variant="icon" />
+          <ResolvLogo size={58} variant="icon" animated />
           <div className="brand-resolv-text">
             <strong>Resolv</strong>
             <span>Plan your year around what truly matters.</span>
@@ -247,6 +283,29 @@ export function Settings({
             <img src={bbhAttrixLogo} alt="BBH Attrix logo" />
             <strong>BBH Attrix</strong>
           </span>
+        </div>
+      </section>
+
+      <section className="card settings-card share-app-card" aria-label="Share Resolv">
+        <div className="setting-row">
+          <div>
+            <h2>Share Resolv with friends</h2>
+            <p>
+              Send Resolv to anyone via WhatsApp, Instagram, Telegram, or copy the web/APK link.
+            </p>
+            {shareNote && <small className="share-note">{shareNote}</small>}
+          </div>
+          <div className="share-app-actions">
+            <button type="button" className="primary small" onClick={() => void shareResolv()}>
+              Share app
+            </button>
+            <button type="button" className="ghost small" onClick={() => void copyAppLink(WEB_URL, 'Web link')}>
+              Copy web link
+            </button>
+            <button type="button" className="ghost small" onClick={() => void copyAppLink(APK_URL, 'APK link')}>
+              Copy APK link
+            </button>
+          </div>
         </div>
       </section>
 

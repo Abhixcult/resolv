@@ -1,7 +1,7 @@
 {
   "version": "1.0.1",
-  "build": "1.0.1-85731f9b",
-  "publishedAt": "2026-12-31T12:00:09.348Z",
+  "build": "1.0.1-3866b36d",
+  "publishedAt": "2026-12-31T12:14:39.443Z",
   "apkUrl": "https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk",
   "notes": "Dynamic sun & sky weather, ultra-slow hero motion, and light/dark UI fixes."
 }

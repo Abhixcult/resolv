@@ -182,6 +182,7 @@ export function Shell({
   // Check for a newer published build (web & Android APK) when logged in and on foreground.
   useEffect(() => {
     const currentBuild = typeof __APP_BUILD__ === 'string' ? __APP_BUILD__ : ''
+    const builtAt = typeof __APP_BUILT_AT__ === 'number' ? __APP_BUILT_AT__ : 0
     if (!currentBuild) return
     const check = async () => {
       try {
@@ -189,9 +190,19 @@ export function Shell({
           cache: 'no-store',
         })
         if (!res.ok) return
-        const remote = (await res.json()) as { version?: string; build?: string; apkUrl?: string; notes?: string }
+        const remote = (await res.json()) as {
+          version?: string
+          build?: string
+          publishedAt?: string
+          apkUrl?: string
+          notes?: string
+        }
         if (!remote.build || remote.build === currentBuild) return
-        if (window.sessionStorage.getItem('resolv:dismiss-update') === remote.build) return
+        const remoteTime = remote.publishedAt ? Date.parse(remote.publishedAt) : 0
+        if (builtAt && remoteTime && remoteTime <= builtAt) return
+        try {
+          if (window.localStorage.getItem('resolv:dismiss-update') === remote.build) return
+        } catch {}
         setUpdateInfo({
           version: remote.version ?? remote.build,
           build: remote.build,
@@ -1540,7 +1551,7 @@ export function Shell({
                   className="modal-close-btn"
                   aria-label="Dismiss update"
                   onClick={() => {
-                    try { window.sessionStorage.setItem('resolv:dismiss-update', updateInfo.build) } catch {}
+                    try { window.localStorage.setItem('resolv:dismiss-update', updateInfo.build) } catch {}
                     setUpdateInfo(null)
                   }}
                 >
@@ -1558,7 +1569,7 @@ export function Shell({
                   type="button"
                   className="ghost"
                   onClick={() => {
-                    try { window.sessionStorage.setItem('resolv:dismiss-update', updateInfo.build) } catch {}
+                    try { window.localStorage.setItem('resolv:dismiss-update', updateInfo.build) } catch {}
                     setUpdateInfo(null)
                   }}
                 >
@@ -1568,6 +1579,7 @@ export function Shell({
                   type="button"
                   className="primary"
                   onClick={() => {
+                    try { window.localStorage.setItem('resolv:dismiss-update', updateInfo.build) } catch {}
                     if (isNative) {
                       window.open(updateInfo.apkUrl, '_system') || (window.location.href = updateInfo.apkUrl)
                     } else {

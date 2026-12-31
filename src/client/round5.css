@@ -8624,3 +8624,105 @@ html[data-color-mode='dark'] .bento-card.bento-breathe {
 .hs-cracker-burst { animation-duration: 6.5s; }
 .hs-diya-flame,
 .fx-diya-flame { animation-duration: 2.6s; }
+
+/* ------------------------------------------------------------------ */
+/*  Round 15: Clean card shadows (no shelf bar), sticky top mode bar, */
+/*  uncropped mobile hero landscape, clean dock tap, and share card   */
+/* ------------------------------------------------------------------ */
+
+/* Remove the hard shelf shadow (`0 8px 0 -3px`) from all cards */
+:root {
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 12px 28px -18px rgba(76, 56, 30, 0.24),
+    0 3px 10px -6px rgba(76, 56, 30, 0.14);
+}
+html[data-color-mode='dark'] {
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 14px 32px -18px rgba(0, 0, 0, 0.65),
+    0 4px 10px -6px rgba(0, 0, 0, 0.4);
+}
+
+/* Sticky universal year & Light/Dark/Device bar across all pages */
+.global-mode-bar {
+  position: sticky;
+  top: max(6px, env(safe-area-inset-top));
+  z-index: 45;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card, #fffdf8) 82%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: 0 8px 22px -14px rgba(43, 38, 34, 0.28);
+  width: fit-content;
+  margin-left: auto;
+}
+html[data-color-mode='dark'] .global-mode-bar {
+  background: rgba(28, 33, 44, 0.82);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Mobile hero banner: fit the entire 960x400 scene horizontally with zero cropping */
+@media (max-width: 760px) {
+  .hero {
+    padding: 18px 16px 0 !important;
+    gap: 10px;
+    min-height: 0 !important;
+  }
+  .hero-scene {
+    position: relative !important;
+    inset: auto !important;
+    order: 3;
+    width: calc(100% + 32px) !important;
+    height: auto !important;
+    aspect-ratio: 960 / 400;
+    margin: 4px -16px 0 !important;
+    object-fit: contain !important;
+    display: block;
+  }
+  .hero-content {
+    order: 1;
+  }
+  .hero-right-col {
+    order: 2;
+  }
+}
+
+/* Clean mobile dock tap/click behaviour (no weird highlight or bounce) */
+.mobile-dock-item,
+.mobile-dock-add,
+.mobile-dock-add-circle {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  outline: none;
+}
+.mobile-dock-item:active,
+.mobile-dock-add:active,
+.mobile-dock-add:active .mobile-dock-add-circle {
+  transform: none !important;
+  opacity: 0.84;
+}
+.mobile-dock-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Settings Share Resolv card */
+.share-app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-note {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-deep, #2f7d5a);
+}
+html[data-color-mode='dark'] .share-note {
+  color: #9ae6b4;
+}
