@@ -1,10 +1,32 @@
-import { readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version: string }
 const appVersion = pkg.version || '1.0.1'
+
+function hashDir(dir: string, hash: ReturnType<typeof createHash>) {
+  for (const name of readdirSync(dir).sort()) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) {
+      hashDir(full, hash)
+    } else {
+      hash.update(name)
+      hash.update(readFileSync(full))
+    }
+  }
+}
+
+function resolveBuildId(): string {
+  const hash = createHash('sha256')
+  hash.update(appVersion)
+  hashDir(resolve(__dirname, 'src'), hash)
+  return `${appVersion}-${hash.digest('hex').slice(0, 8)}`
+}
+
+const buildId = resolveBuildId()
 
 export default defineConfig({
   plugins: [
@@ -15,7 +37,7 @@ export default defineConfig({
         const outDir = resolve(__dirname, 'dist')
         const manifest = {
           version: appVersion,
-          build: appVersion,
+          build: buildId,
           publishedAt: new Date().toISOString(),
           apkUrl: 'https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk',
           notes: 'Dynamic sun & sky weather, ultra-slow hero motion, and light/dark UI fixes.',
@@ -29,7 +51,7 @@ export default defineConfig({
     },
   ],
   define: {
-    __APP_BUILD__: JSON.stringify(appVersion),
+    __APP_BUILD__: JSON.stringify(buildId),
   },
   base: './',
 })

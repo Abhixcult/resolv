@@ -8571,3 +8571,40 @@ html[data-color-mode='dark'] .bento-card.bento-breathe {
   gap: 10px;
   margin-top: 8px;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 13: Clear star sparkles (no blurry dots) & smooth bat glide */
+/* ------------------------------------------------------------------ */
+.fx-spark.is-star {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0;
+}
+.fx-spark.is-star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 4px rgba(255, 224, 138, 0.7));
+}
+.fx-bat {
+  animation-timing-function: linear;
+}
+.fx-bat-wings {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-bat-glide 2.8s ease-in-out infinite alternate;
+}
+@keyframes fx-bat-glide {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.76); }
+}
+@keyframes fx-bat-fly {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(28vw, -12px, 0); }
+  50% { transform: translate3d(56vw, 8px, 0); }
+  75% { transform: translate3d(84vw, -10px, 0); }
+  100% { transform: translate3d(116vw, 0, 0); }
+}
+.hs-cracker-burst {
+  animation-duration: 5.5s;
+}

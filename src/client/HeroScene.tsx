@@ -1357,6 +1357,15 @@ const diyaArt = (
   </svg>
 )
 
+const sparkStarArt = (color: string) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M12 1.5 14.3 9.7 22.5 12 14.3 14.3 12 22.5 9.7 14.3 1.5 12 9.7 9.7Z"
+      fill={color}
+    />
+  </svg>
+)
+
 const batArt = (
   <svg viewBox="0 0 44 22" aria-hidden="true">
     <g className="fx-bat-wings">
@@ -1509,15 +1518,16 @@ export function HeroThemeFX({
     }
     const sparkTotal = count(8)
     for (let i = 0; i < sparkTotal; i += 1) {
-      push(`dussehra-spark-${i}`, 'fx-spark', {
+      const size = 10 + fxRand(i, 13) * 5
+      push(`dussehra-spark-${i}`, 'fx-spark is-star', {
         left: `${lane(i, sparkTotal, 11)}%`,
         bottom: `${6 + fxRand(i, 12) * 28}%`,
-        width: `${4 + fxRand(i, 13) * 4}px`,
-        height: `${4 + fxRand(i, 13) * 4}px`,
+        width: `${size}px`,
+        height: `${size}px`,
         '--drift': `${(fxRand(i, 14) - 0.5) * 50}px`,
-        animationDuration: `${24 + fxRand(i, 15) * 14}s`,
-        animationDelay: `${-fxRand(i, 16) * 38}s`,
-      } as CSSProperties)
+        animationDuration: `${26 + fxRand(i, 15) * 14}s`,
+        animationDelay: `${-fxRand(i, 16) * 40}s`,
+      } as CSSProperties, sparkStarArt(colors[i % colors.length]!))
     }
   }
 
@@ -1541,36 +1551,34 @@ export function HeroThemeFX({
       } as CSSProperties, fireworkArt)
     }
     const sparkColors = ['#ffd45e', '#ffb347', '#ff8fb8', '#ffe9a8', '#ff9a3c']
-    const sparkTotal = count(16)
+    const sparkTotal = count(12)
     for (let i = 0; i < sparkTotal; i += 1) {
-      const size = 4 + fxRand(i, 1) * 5
-      push(`diwali-spark-${i}`, 'fx-spark', {
+      const size = 10 + fxRand(i, 1) * 6
+      push(`diwali-spark-${i}`, 'fx-spark is-star', {
         left: `${lane(i, sparkTotal, 2)}%`,
         bottom: `${8 + fxRand(i, 3) * 34}%`,
         width: `${size}px`,
         height: `${size}px`,
-        background: sparkColors[i % sparkColors.length],
         '--drift': `${(fxRand(i, 4) - 0.5) * 70}px`,
-        animationDuration: `${26 + fxRand(i, 5) * 16}s`,
-        animationDelay: `${-fxRand(i, 6) * 42}s`,
-      } as CSSProperties)
+        animationDuration: `${28 + fxRand(i, 5) * 16}s`,
+        animationDelay: `${-fxRand(i, 6) * 44}s`,
+      } as CSSProperties, sparkStarArt(sparkColors[i % sparkColors.length]!))
     }
   }
 
   if (theme === 'christmas') {
     const total = count(10)
     for (let i = 0; i < total; i += 1) {
-      const size = 5 + fxRand(i, 21) * 6
-      push(`xmas-spark-${i}`, 'fx-spark', {
+      const size = 10 + fxRand(i, 21) * 6
+      push(`xmas-spark-${i}`, 'fx-spark is-star', {
         left: `${lane(i, total, 22)}%`,
         bottom: `${10 + fxRand(i, 23) * 56}%`,
         width: `${size}px`,
         height: `${size}px`,
-        background: i % 2 === 0 ? '#ffe9a8' : '#ffd45e',
         '--drift': `${(fxRand(i, 24) - 0.5) * 40}px`,
-        animationDuration: `${24 + fxRand(i, 25) * 14}s`,
-        animationDelay: `${-fxRand(i, 26) * 38}s`,
-      } as CSSProperties)
+        animationDuration: `${28 + fxRand(i, 25) * 14}s`,
+        animationDelay: `${-fxRand(i, 26) * 42}s`,
+      } as CSSProperties, sparkStarArt(i % 2 === 0 ? '#ffe9a8' : '#ffd45e'))
     }
   }
 
@@ -1587,24 +1595,26 @@ export function HeroThemeFX({
           top: `${batTops[i % batTops.length]}%`,
           width: `${size}px`,
           height: `${size * 0.5}px`,
-          animationDuration: `${78 + fxRand(i, 33) * 32}s`,
+          animationDuration: `${84 + fxRand(i, 33) * 32}s`,
           animationDelay: `${-batTimes[i % batTimes.length]}s`,
         } as CSSProperties,
         batArt,
       )
     }
-    const emberTotal = count(12)
-    for (let i = 0; i < emberTotal; i += 1) {
-      const size = 4 + fxRand(i, 41) * 5
-      push(`ember-${i}`, 'fx-mote ember', {
-        left: `${lane(i, emberTotal, 42)}%`,
-        bottom: `${-4 + fxRand(i, 43) * 34}%`,
+    const leafColors = ['#c9602b', '#e08a3c', '#9c4a22', '#b5432a']
+    const leafTotal = count(10)
+    for (let i = 0; i < leafTotal; i += 1) {
+      const size = 13 + fxRand(i, 41) * 10
+      push(`spooky-leaf-${i}`, `fx-leaf w${i % 3}`, {
+        left: `${lane(i, leafTotal, 42)}%`,
         width: `${size}px`,
         height: `${size}px`,
-        '--drift': `${(fxRand(i, 44) - 0.5) * 70}px`,
-        animationDuration: `${10 + fxRand(i, 45) * 10}s`,
-        animationDelay: `${-fxRand(i, 46) * 18}s`,
-      } as CSSProperties)
+        '--fall': `${preview ? 260 : 500}px`,
+        '--drift': `${(i % 2 === 0 ? 1 : -1) * (90 + fxRand(i, 43) * 80)}px`,
+        '--spin': `${(fxRand(i, 44) - 0.5) * 380}deg`,
+        animationDuration: `${54 + fxRand(i, 45) * 26}s`,
+        animationDelay: `${-fxRand(i, 46) * 80}s`,
+      } as CSSProperties, leafArt(leafColors[i % leafColors.length]!))
     }
   }
 
