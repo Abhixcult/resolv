@@ -298,10 +298,11 @@ export function CalendarPage({
 
   return (
     <div className="page calendar-page" data-tour="calendar">
-      <div className="cal-top">
-        <div>
+      <div className="page-banner banner-calendar">
+        <div className="page-banner-copy">
           <span className="eyebrow">Calendar</span>
           <h1>{headerTitle}</h1>
+          <p>Plan your days, schedule timed habits, and sync events with Google Calendar.</p>
         </div>
 
         <div className="cal-controls">

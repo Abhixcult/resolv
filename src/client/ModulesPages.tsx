@@ -102,13 +102,16 @@ export function LibraryPage({
 
   return (
     <div className="page module-page" data-tour="library">
-      <div className="goals-top">
-        <div>
+      <div className="page-banner banner-library">
+        <div className="page-banner-copy">
           <span className="eyebrow">Library</span>
           <h1>Your bookshelf</h1>
-          <p className="muted">{finishedCount} of {goal} books finished this year</p>
+          <p>
+            Track books you are reading, want to read, or finished. Link each book to an area and log pages as you go.
+          </p>
+          <span className="page-banner-meta">{finishedCount} of {goal} books finished in {new Date().getFullYear()}</span>
         </div>
-        <div className="goals-top-actions">
+        <div className="page-banner-actions">
           <label className="inline-goal-edit">
             <span>Goal</span>
             <input
@@ -463,20 +466,25 @@ export function FinancePage({
 
   return (
     <div className="page module-page" data-tour="finance">
-      <div className="goals-top">
-        <div>
+      <div className="page-banner banner-finance">
+        <div className="page-banner-copy">
           <span className="eyebrow">Finance</span>
           <h1>Mindful money</h1>
+          <p>
+            Log daily spending, income, and savings against your monthly budget, and connect entries to your life areas.
+          </p>
         </div>
-        <label className="inline-goal-edit">
-          <span>Monthly budget</span>
-          <input
-            type="number"
-            min={1}
-            value={budget}
-            onChange={(e) => onSavePrefs({ ...prefs, monthlyBudget: Math.max(1, Number(e.target.value) || 1500) })}
-          />
-        </label>
+        <div className="page-banner-actions">
+          <label className="inline-goal-edit">
+            <span>Monthly budget</span>
+            <input
+              type="number"
+              min={1}
+              value={budget}
+              onChange={(e) => onSavePrefs({ ...prefs, monthlyBudget: Math.max(1, Number(e.target.value) || 1500) })}
+            />
+          </label>
+        </div>
       </div>
 
       <div className="bento-row-two">

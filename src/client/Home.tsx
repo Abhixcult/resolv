@@ -768,7 +768,13 @@ export function Home({
               })
             }}
           />
-          <LifeBalanceCard workspace={workspace} today={today} />
+          <LifeBalanceCard
+            workspace={workspace}
+            today={today}
+            categories={data.categories}
+            resolutions={data.resolutions}
+            steps={data.steps}
+          />
         </div>
 
         <ConsistencyCard workspace={workspace} today={today} />

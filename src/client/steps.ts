@@ -5,7 +5,8 @@ type StepCallback = (deltaSteps: number) => void
 
 let listening = false
 let lastPeakAt = 0
-let prevMag = 9.8
+let avgMag = 9.81
+let prevDelta = 0
 let handlerRef: ((e: DeviceMotionEvent) => void) | null = null
 
 export function isMotionSupported(): boolean {
@@ -25,6 +26,8 @@ export async function startAutoSteps(onStep: StepCallback): Promise<boolean> {
   }
   if (listening) return true
   listening = true
+  avgMag = 9.81
+  prevDelta = 0
   handlerRef = (event: DeviceMotionEvent) => {
     const acc = event.accelerationIncludingGravity ?? event.acceleration
     if (!acc) return
@@ -32,15 +35,17 @@ export async function startAutoSteps(onStep: StepCallback): Promise<boolean> {
     const y = acc.y ?? 0
     const z = acc.z ?? 0
     const mag = Math.sqrt(x * x + y * y + z * z)
+    // Adaptive low-pass baseline + high-pass delta so walking registers cleanly on any phone.
+    avgMag = avgMag * 0.88 + mag * 0.12
+    const delta = mag - avgMag
     const now = Date.now()
-    // Peak detection with ~320ms debounce for walking cadence
-    if (prevMag <= 11.4 && mag > 11.4 && now - lastPeakAt > 320) {
+    if (prevDelta <= 0.85 && delta > 0.85 && now - lastPeakAt > 260) {
       lastPeakAt = now
       onStep(1)
     }
-    prevMag = mag
+    prevDelta = delta
   }
-  window.addEventListener('devicemotion', handlerRef)
+  window.addEventListener('devicemotion', handlerRef, { passive: true })
   return true
 }
 

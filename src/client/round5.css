@@ -8811,3 +8811,225 @@ html[data-color-mode='dark'] .res-dash-card {
     object-position: 62% bottom !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 17: Seamless mobile hero blend, page banners, dock pill fit,*/
+/*  single-fold theme preview, animated library decor, tree shake     */
+/* ------------------------------------------------------------------ */
+
+/* Seamless blended mobile hero banner (no horizontal partition) */
+@media (max-width: 760px) {
+  .hero {
+    position: relative;
+    padding: 18px 16px 186px !important;
+    min-height: 440px !important;
+    gap: 10px;
+  }
+  .hero-scene {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    object-fit: cover !important;
+    object-position: 62% bottom !important;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, #000 38%, #000 100%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, #000 38%, #000 100%);
+  }
+  .hero-content,
+  .hero-right-col {
+    position: relative;
+    z-index: 3;
+  }
+}
+
+/* Mobile dock active pill fits "Resolutions" cleanly inside the pill */
+.mobile-dock {
+  gap: 2px;
+  padding: 6px 8px;
+}
+.mobile-dock-item {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 16px;
+}
+.mobile-dock-item span {
+  font-size: 10px;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Single-fold hero theme preview modal (no vertical scroll) */
+.hero-preview-pop {
+  padding: 12px;
+  overflow: hidden;
+}
+.hero-preview-card {
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  gap: 8px;
+}
+.hero-preview-head {
+  margin-bottom: 0;
+}
+.hero-preview-stage {
+  max-height: 36vh;
+  min-height: 150px;
+  flex: 0 1 auto;
+}
+.hero-preview-hint {
+  margin: 2px 0 4px;
+  font-size: 12.5px;
+}
+.hero-preview-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.hero-preview-actions button {
+  min-height: 38px;
+}
+
+/* Page banners across Resolutions, Library, Finance, Vision Board, Calendar */
+.page-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #b4532a) 13%, var(--card)) 0%, var(--card) 70%);
+  box-shadow: var(--glass-shadow);
+}
+.page-banner-copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.page-banner-copy h1 {
+  margin: 2px 0 4px;
+  font-size: clamp(22px, 3vw, 30px);
+}
+.page-banner-copy p {
+  font-size: 13.5px;
+  color: var(--muted);
+  max-width: 62ch;
+}
+.page-banner-meta {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent, #b4532a) 14%, transparent);
+  color: var(--accent-deep, var(--ink));
+}
+.page-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+html[data-color-mode='dark'] .page-banner {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #b4532a) 22%, #232834) 0%, #232834 72%);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-color-mode='dark'] .page-banner-meta {
+  color: #ffd7bf;
+}
+
+/* Home Library decor animations: plant leaves, candle flame, cat eyes/ears/tail */
+.lib-leaf {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: lib-plant-sway 4.4s ease-in-out infinite;
+}
+.lib-leaf.l2 { animation-delay: -1.4s; animation-duration: 5.1s; }
+.lib-leaf.l3 { animation-delay: -2.6s; animation-duration: 4.8s; }
+@keyframes lib-plant-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(3deg); }
+}
+.lib-candle-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: lib-flame-sway 2.1s ease-in-out infinite;
+}
+.lib-candle-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lib-glow-pulse 2.4s ease-in-out infinite;
+}
+@keyframes lib-flame-sway {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25% { transform: scale(0.94, 1.07) skewX(-5deg); }
+  55% { transform: scale(1.05, 0.95) skewX(4deg); }
+  80% { transform: scale(0.97, 1.04) skewX(-2deg); }
+}
+@keyframes lib-glow-pulse {
+  0%, 100% { opacity: 0.28; transform: scale(0.94); }
+  50% { opacity: 0.48; transform: scale(1.1); }
+}
+.lib-cat-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lib-cat-blink 4.8s ease-in-out infinite;
+}
+@keyframes lib-cat-blink {
+  0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); opacity: 1; }
+  46%, 94% { transform: scaleY(0.15); opacity: 0.7; }
+}
+.lib-cat-ear.l {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: lib-ear-twitch 5.6s ease-in-out infinite;
+}
+.lib-cat-ear.r {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: lib-ear-twitch 5.6s ease-in-out 0.4s infinite;
+}
+@keyframes lib-ear-twitch {
+  0%, 82%, 90%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(-9deg); }
+}
+.lib-cat-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: lib-tail-sway 3.6s ease-in-out infinite;
+}
+@keyframes lib-tail-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(8deg); }
+}
+
+/* Interactive Banyan tree shake & burst leaves */
+.bento-orchard {
+  cursor: pointer;
+}
+.bento-orchard.is-shaking .orchard-canopy {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: orchard-shake 0.7s ease-in-out 2;
+}
+@keyframes orchard-shake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2.5deg); }
+  75% { transform: rotate(2.5deg); }
+}
+.orchard-burst-leaf {
+  animation: orchard-fall-burst 1.4s ease-out forwards;
+}
+@keyframes orchard-fall-burst {
+  0% { opacity: 0.95; transform: translate(0, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate(12px, 78px) rotate(140deg); }
+}

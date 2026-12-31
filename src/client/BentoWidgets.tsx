@@ -220,7 +220,7 @@ function formatHabitValue(habit: Habit, val: number): string {
   return `${val.toLocaleString()} / ${habit.target.toLocaleString()} ${habit.unit}`.trim()
 }
 
-type TimerSceneKind = 'meditation' | 'gym' | 'study'
+type TimerSceneKind = 'meditation' | 'gym' | 'study' | 'reading' | 'walk' | 'music' | 'cooking' | 'art'
 
 const HABIT_TONE_VARS: Record<HabitColor, { tone: string; soft: string; deep: string; light: string }> = {
   sky: { tone: '#3f77a8', soft: '#d3e6f6', deep: '#234b6e', light: '#eef6fc' },
@@ -237,8 +237,13 @@ const HABIT_TONE_VARS: Record<HabitColor, { tone: string; soft: string; deep: st
 
 function timerSceneKind(habit: Habit): TimerSceneKind {
   const t = `${habit.title} ${habit.icon}`.toLowerCase()
-  if (habit.icon === 'meditation' || /meditat|breath|yoga|calm|mind/.test(t)) return 'meditation'
-  if (habit.icon === 'fitness' || /gym|workout|exercise|stretch|run|fit|cardio/.test(t)) return 'gym'
+  if (habit.icon === 'meditation' || /meditat|breath|yoga|calm|mind|pray/.test(t)) return 'meditation'
+  if (habit.icon === 'fitness' || /gym|workout|exercise|stretch|fit|cardio|lift|pushup/.test(t)) return 'gym'
+  if (habit.icon === 'steps' || /walk|run|jog|hike|cycling|bike/.test(t)) return 'walk'
+  if (habit.icon === 'read' || /read|book|novel|pages/.test(t)) return 'reading'
+  if (/music|guitar|piano|sing|practice|violin|drum/.test(t)) return 'music'
+  if (/cook|bake|meal|kitchen|tea|coffee/.test(t)) return 'cooking'
+  if (/draw|paint|sketch|art|design|craft/.test(t)) return 'art'
   return 'study'
 }
 
@@ -247,24 +252,19 @@ function TimerScene({ kind }: { kind: TimerSceneKind; pct?: number }) {
   if (kind === 'meditation') {
     return (
       <svg className="focus-art focus-art-meditation" viewBox="0 0 280 170" aria-hidden="true">
-        {/* Tatami / floor mat */}
         <rect x="26" y="138" width="228" height="14" rx="7" fill="currentColor" opacity="0.16" />
         <ellipse cx="140" cy="141" rx="74" ry="8" fill="currentColor" opacity="0.18" />
-        {/* Woven meditation cushion */}
         <ellipse cx="140" cy="133" rx="46" ry="11" fill="currentColor" opacity="0.34" />
         <ellipse cx="140" cy="129" rx="44" ry="9" fill="currentColor" opacity="0.22" />
-        {/* Calm seated meditator */}
         <g className="tm-meditator" fill="currentColor">
           <circle cx="140" cy="64" r="12" />
           <path d="M120 105c0-16 9-26 20-26s20 10 20 26c0 6-9 10-20 10s-20-4-20-10Z" />
           <path d="M104 123c9-11 21-14 36-14s27 3 36 14c-8 7-22 9-36 9s-28-2-36-9Z" opacity="0.88" />
         </g>
-        {/* Brass candle & incense holder on the floor */}
         <g transform="translate(56 116)">
           <rect x="0" y="10" width="14" height="16" rx="3" fill="currentColor" opacity="0.65" />
           <path className="tm-steam" d="M7 6c-2-4 2-7 0-11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
         </g>
-        {/* Small indoor potted bamboo/plant */}
         <g transform="translate(216 108)">
           <rect x="-8" y="16" width="16" height="16" rx="3" fill="currentColor" opacity="0.5" />
           <path d="M0 16V0M0 10l-7-6M0 6l7-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity="0.72" />
@@ -275,9 +275,7 @@ function TimerScene({ kind }: { kind: TimerSceneKind; pct?: number }) {
   if (kind === 'gym') {
     return (
       <svg className="focus-art focus-art-gym" viewBox="0 0 280 170" aria-hidden="true">
-        {/* Rubber gym floor mat */}
         <rect x="20" y="136" width="240" height="14" rx="5" fill="currentColor" opacity="0.2" />
-        {/* Barbell with shaded plates */}
         <g className="tm-dumbbell" fill="currentColor">
           <rect x="84" y="78" width="112" height="9" rx="4.5" opacity="0.78" />
           <rect x="70" y="58" width="16" height="48" rx="5" />
@@ -285,18 +283,15 @@ function TimerScene({ kind }: { kind: TimerSceneKind; pct?: number }) {
           <rect x="194" y="58" width="16" height="48" rx="5" />
           <rect x="213" y="65" width="11" height="34" rx="4" opacity="0.85" />
         </g>
-        {/* Kettlebell grounded on mat */}
         <g className="tm-kettlebell">
           <path d="M38 102a12 12 0 0 1 24 0" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
           <path d="M34 114c0-9 7-14 16-14s16 5 16 14l-3 18c-1 4-5 6-13 6s-12-2-13-6l-3-18Z" fill="currentColor" />
         </g>
-        {/* Sports water bottle with measurement ticks */}
         <g className="tm-bottle">
           <rect x="226" y="90" width="20" height="46" rx="5" fill="currentColor" opacity="0.86" />
           <rect x="231" y="80" width="10" height="11" rx="2.5" fill="currentColor" />
           <path d="M230 104h6M230 112h8M230 120h6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity="0.55" />
         </g>
-        {/* Folded gym towel */}
         <g className="tm-towel">
           <rect x="96" y="118" width="88" height="8" rx="4" fill="currentColor" opacity="0.38" />
           <rect x="104" y="127" width="72" height="8" rx="4" fill="currentColor" opacity="0.28" />
@@ -304,33 +299,102 @@ function TimerScene({ kind }: { kind: TimerSceneKind; pct?: number }) {
       </svg>
     )
   }
+  if (kind === 'reading') {
+    return (
+      <svg className="focus-art focus-art-reading" viewBox="0 0 280 170" aria-hidden="true">
+        <rect x="24" y="132" width="232" height="10" rx="4" fill="currentColor" opacity="0.28" />
+        <path d="M62 126 C88 118 116 118 140 128 C164 118 192 118 218 126 L218 70 C192 62 164 62 140 72 C116 62 88 62 62 70 Z" fill="currentColor" opacity="0.22" />
+        <path d="M66 122 C90 115 116 115 140 125 L140 72 C116 63 90 63 66 71 Z" fill="currentColor" opacity="0.52" />
+        <path d="M214 122 C190 115 164 115 140 125 L140 72 C164 63 190 63 214 71 Z" fill="currentColor" opacity="0.68" />
+        <path d="M78 82h44M78 92h40M78 102h46M156 82h44M156 92h40M156 102h42" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity="0.65" />
+        <g className="tm-mug">
+          <rect x="226" y="110" width="20" height="22" rx="4" fill="currentColor" opacity="0.72" />
+          <path d="M246 115h5a5 5 0 0 1 0 10h-5" fill="none" stroke="currentColor" strokeWidth="2.8" />
+          <path className="tm-steam" d="M233 104c-2-4 2-7 0-11M240 104c-2-4 2-7 0-11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.45" />
+        </g>
+      </svg>
+    )
+  }
+  if (kind === 'walk') {
+    return (
+      <svg className="focus-art focus-art-walk" viewBox="0 0 280 170" aria-hidden="true">
+        <path d="M18 140 Q140 124 262 140" fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" opacity="0.22" />
+        <g className="tm-meditator" fill="currentColor">
+          <path d="M84 128 L128 128 L124 114 L98 110 L86 118 Z" opacity="0.82" />
+          <rect x="82" y="128" width="48" height="7" rx="3.5" opacity="0.45" />
+          <path d="M150 128 L196 128 L192 114 L166 110 L152 118 Z" opacity="0.68" />
+          <rect x="148" y="128" width="50" height="7" rx="3.5" opacity="0.38" />
+        </g>
+        <g transform="translate(216 58)" fill="currentColor" opacity="0.55">
+          <rect x="6" y="34" width="6" height="44" rx="2" />
+          <path d="M9 12 C-8 20 -12 42 9 42 C30 42 26 20 9 12 Z" />
+        </g>
+      </svg>
+    )
+  }
+  if (kind === 'music') {
+    return (
+      <svg className="focus-art focus-art-music" viewBox="0 0 280 170" aria-hidden="true">
+        <rect x="26" y="132" width="228" height="10" rx="4" fill="currentColor" opacity="0.25" />
+        <rect x="64" y="92" width="152" height="40" rx="5" fill="currentColor" opacity="0.72" />
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <rect key={i} x={72 + i * 17} y="96" width="14" height="32" rx="2" fill="#fff" opacity="0.78" />
+        ))}
+        {[0, 1, 3, 4, 5].map((i) => (
+          <rect key={i} x={82 + i * 17} y="96" width="8" height="20" rx="1.5" fill="currentColor" />
+        ))}
+        <path className="tm-steam" d="M126 76V52l22-5v24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
+        <ellipse cx="122" cy="77" rx="5" ry="3.6" fill="currentColor" opacity="0.7" />
+        <ellipse cx="144" cy="72" rx="5" ry="3.6" fill="currentColor" opacity="0.7" />
+      </svg>
+    )
+  }
+  if (kind === 'cooking') {
+    return (
+      <svg className="focus-art focus-art-cooking" viewBox="0 0 280 170" aria-hidden="true">
+        <rect x="26" y="132" width="228" height="10" rx="4" fill="currentColor" opacity="0.28" />
+        <rect x="86" y="88" width="108" height="44" rx="10" fill="currentColor" opacity="0.78" />
+        <rect x="74" y="96" width="14" height="8" rx="4" fill="currentColor" opacity="0.6" />
+        <rect x="192" y="96" width="14" height="8" rx="4" fill="currentColor" opacity="0.6" />
+        <path d="M92 84 H188 L178 74 H102 Z" fill="currentColor" opacity="0.55" />
+        <rect x="132" y="66" width="16" height="8" rx="3" fill="currentColor" opacity="0.75" />
+        <path className="tm-steam" d="M118 58c-3-6 3-10 0-16M140 56c-3-6 3-10 0-16M162 58c-3-6 3-10 0-16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity="0.5" />
+      </svg>
+    )
+  }
+  if (kind === 'art') {
+    return (
+      <svg className="focus-art focus-art-art" viewBox="0 0 280 170" aria-hidden="true">
+        <rect x="26" y="132" width="228" height="10" rx="4" fill="currentColor" opacity="0.26" />
+        <path d="M96 132 L140 44 L184 132" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+        <rect x="96" y="60" width="88" height="58" rx="4" fill="currentColor" opacity="0.2" />
+        <rect x="102" y="66" width="76" height="46" rx="3" fill="currentColor" opacity="0.65" />
+        <path d="M108 102 L128 82 L146 96 L160 80 L172 102 Z" fill="#fff" opacity="0.55" />
+      </svg>
+    )
+  }
   return (
     <svg className="focus-art focus-art-study" viewBox="0 0 280 170" aria-hidden="true">
-      {/* Solid wooden desk */}
       <rect x="24" y="130" width="232" height="10" rx="4" fill="currentColor" opacity="0.32" />
       <rect x="46" y="140" width="9" height="22" rx="3" fill="currentColor" opacity="0.22" />
       <rect x="225" y="140" width="9" height="22" rx="3" fill="currentColor" opacity="0.22" />
-      {/* Desk lamp with warm light beam */}
       <g className="tm-lamp">
         <rect x="48" y="125" width="24" height="5" rx="2.5" fill="currentColor" opacity="0.7" />
         <path d="M60 125V84l24-20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
         <path d="M74 56l28 10-14 20-26-11Z" fill="currentColor" />
         <polygon points="86,78 64,130 122,130" fill="currentColor" opacity="0.09" />
       </g>
-      {/* Open laptop on desk */}
       <g className="tm-laptop">
         <rect x="100" y="64" width="96" height="58" rx="6" fill="currentColor" />
         <rect x="107" y="71" width="82" height="42" rx="3" fill="#fff" opacity="0.78" />
         <rect x="86" y="122" width="124" height="8" rx="3" fill="currentColor" opacity="0.76" />
         <path d="M118 84h34M118 94h52M118 104h24" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.48" />
       </g>
-      {/* Stacked hardcover books */}
       <g className="tm-books">
         <rect x="206" y="112" width="38" height="9" rx="2.5" fill="currentColor" opacity="0.58" />
         <rect x="210" y="121" width="32" height="9" rx="2.5" fill="currentColor" opacity="0.44" />
         <rect x="214" y="103" width="28" height="9" rx="2.5" fill="currentColor" opacity="0.74" />
       </g>
-      {/* Ceramic coffee mug with rising steam */}
       <g className="tm-mug">
         <rect x="44" y="108" width="22" height="22" rx="4" fill="currentColor" opacity="0.74" />
         <path d="M66 113h6a5.5 5.5 0 0 1 0 11h-6" fill="none" stroke="currentColor" strokeWidth="3" />
@@ -403,7 +467,14 @@ export function HabitsCard({
   const [newResId, setNewResId] = useState('')
   const [stepsModalHabit, setStepsModalHabit] = useState<Habit | null>(null)
   const [customSteps, setCustomSteps] = useState('')
-  const [autoStepsOn, setAutoStepsOn] = useState(() => isAutoStepsActive())
+  const [autoStepsOn, setAutoStepsOn] = useState(() => {
+    if (isAutoStepsActive()) return true
+    try {
+      return window.localStorage.getItem('resolv:auto-steps') === '1'
+    } catch {
+      return false
+    }
+  })
   const [pendingSteps, setPendingSteps] = useState(0)
   const pendingStepsRef = useRef<{ habitId: string; delta: number }>({ habitId: '', delta: 0 })
   const [habitFilter, setHabitFilter] = useState<'all' | 'individual' | 'linked'>('all')
@@ -548,6 +619,7 @@ export function HabitsCard({
     if (autoStepsOn) {
       stopAutoSteps()
       setAutoStepsOn(false)
+      try { window.localStorage.removeItem('resolv:auto-steps') } catch {}
       flushPendingSteps()
       return
     }
@@ -557,9 +629,31 @@ export function HabitsCard({
         delta: pendingStepsRef.current.habitId === habit.id ? pendingStepsRef.current.delta + delta : delta,
       }
       setPendingSteps(pendingStepsRef.current.delta)
+      if (pendingStepsRef.current.delta >= 5) {
+        flushPendingSteps()
+      }
     })
     setAutoStepsOn(ok)
+    if (ok) {
+      try { window.localStorage.setItem('resolv:auto-steps', '1') } catch {}
+    }
   }
+
+  useEffect(() => {
+    if (!autoStepsOn || isAutoStepsActive()) return
+    const stepHabit = habits.find((h) => h.icon === 'steps' || /step/i.test(h.title))
+    if (!stepHabit) return
+    void startAutoSteps((delta) => {
+      pendingStepsRef.current = {
+        habitId: stepHabit.id,
+        delta: pendingStepsRef.current.habitId === stepHabit.id ? pendingStepsRef.current.delta + delta : delta,
+      }
+      setPendingSteps(pendingStepsRef.current.delta)
+      if (pendingStepsRef.current.delta >= 5) {
+        flushPendingSteps()
+      }
+    })
+  }, [autoStepsOn, habits])
 
   function completeHabitNow(habit: Habit) {
     tapFeedback()
@@ -1270,9 +1364,6 @@ export function HabitsCard({
                 <div className="focus-time" aria-live="polite">
                   {String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}
                 </div>
-                <div className="focus-progress">
-                  <span style={{ width: `${donePct}%` }} />
-                </div>
                 <small className="focus-note">
                   {timerPaused
                     ? 'Timer is paused. Resume when you are ready.'
@@ -1578,12 +1669,12 @@ export function LibraryCard({
                 )
               })}
             </div>
-            {/* Potted plant sitting flush on the top shelf */}
+            {/* Potted plant sitting flush on the top shelf with swaying leaves */}
             <svg className="shelf-plant-svg" width="38" height="48" viewBox="0 0 38 48" aria-hidden="true">
               <path d="M10 30 L28 30 L25 46 L13 46 Z" fill="#eae0d2" />
-              <path d="M19 30 C16 20 8 18 6 12 C12 12 18 18 19 26 Z" fill="#5da65e" />
-              <path d="M19 30 C22 18 30 16 32 10 C26 11 20 18 19 26 Z" fill="#70ba71" />
-              <path d="M19 28 C18 16 19 10 19 6 C23 11 22 20 19 28 Z" fill="#4f9351" />
+              <path className="lib-leaf l1" d="M19 30 C16 20 8 18 6 12 C12 12 18 18 19 26 Z" fill="#5da65e" />
+              <path className="lib-leaf l2" d="M19 30 C22 18 30 16 32 10 C26 11 20 18 19 26 Z" fill="#70ba71" />
+              <path className="lib-leaf l3" d="M19 28 C18 16 19 10 19 6 C23 11 22 20 19 28 Z" fill="#4f9351" />
             </svg>
           </div>
         </div>
@@ -1629,19 +1720,21 @@ export function LibraryCard({
               </svg>
               <small>of {readingGoal} in {year}</small>
             </div>
-            {/* Candle sitting flush on plank */}
-            <svg width="24" height="40" viewBox="0 0 24 40" aria-hidden="true">
-              <ellipse cx="12" cy="10" rx="5" ry="7" fill="#ffd97d" opacity="0.35" />
-              <path d="M12 4 C14 8 14.5 11 12 13 C9.5 11 10 8 12 4 Z" fill="#ffb732" />
+            {/* Candle sitting flush on plank with swaying flame */}
+            <svg className="shelf-candle-svg" width="24" height="40" viewBox="0 0 24 40" aria-hidden="true">
+              <ellipse className="lib-candle-glow" cx="12" cy="10" rx="5.5" ry="7.5" fill="#ffd97d" opacity="0.35" />
+              <path className="lib-candle-flame" d="M12 4 C14 8 14.5 11 12 13 C9.5 11 10 8 12 4 Z" fill="#ffb732" />
               <rect x="7" y="14" width="10" height="26" rx="2" fill="#f5eee4" />
               <rect x="7" y="19" width="10" height="4" fill="#d96b52" />
             </svg>
-            {/* Black cat silhouette sitting flush on plank */}
-            <svg width="34" height="42" viewBox="0 0 34 42" aria-hidden="true">
-              <path d="M8 42 L8 22 C8 16 11 13 14 13 L11 6 L16 10 L20 10 L25 6 L22 13 C25 13 26 17 26 23 L26 42 Z" fill="#1e1c22" />
-              <path d="M26 36 C32 36 33 28 30 24" fill="none" stroke="#1e1c22" strokeWidth="3.2" strokeLinecap="round" />
-              <circle cx="15" cy="16" r="1.4" fill="#ffd45e" />
-              <circle cx="21" cy="16" r="1.4" fill="#ffd45e" />
+            {/* Black cat silhouette sitting flush on plank with twinkling eyes, twitching ears & wagging tail */}
+            <svg className="shelf-cat-svg" width="34" height="42" viewBox="0 0 34 42" aria-hidden="true">
+              <path d="M8 42 L8 22 C8 16 11 13 14 13 L22 13 C25 13 26 17 26 23 L26 42 Z" fill="#1e1c22" />
+              <path className="lib-cat-ear l" d="M14 13 L11 6 L16 10 Z" fill="#1e1c22" />
+              <path className="lib-cat-ear r" d="M22 13 L25 6 L20 10 Z" fill="#1e1c22" />
+              <path className="lib-cat-tail" d="M26 36 C32 36 33 28 30 24" fill="none" stroke="#1e1c22" strokeWidth="3.2" strokeLinecap="round" />
+              <circle className="lib-cat-eye" cx="15" cy="16" r="1.4" fill="#ffd45e" />
+              <circle className="lib-cat-eye" cx="21" cy="16" r="1.4" fill="#ffd45e" />
             </svg>
           </div>
         </div>
@@ -1780,9 +1873,30 @@ export function OrchardCard({
   const stage = orchardStageName(level.level)
   const nextStage = nextOrchardStageName(level.level)
   const blossomCount = Math.min(28, 6 + level.level * 2)
+  const [shakeCount, setShakeCount] = useState(0)
+  const [shaking, setShaking] = useState(false)
+
+  function shakeTree() {
+    setShakeCount((c) => c + 1)
+    setShaking(true)
+    window.setTimeout(() => setShaking(false), 1500)
+  }
 
   return (
-    <section className="bento-card bento-orchard" aria-label="Orchard">
+    <section
+      className={`bento-card bento-orchard ${shaking ? 'is-shaking' : ''}`}
+      aria-label="Orchard"
+      onClick={shakeTree}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          shakeTree()
+        }
+      }}
+      title="Tap the banyan tree to shake leaves & blossoms"
+    >
       <div className="bento-head">
         <div>
           <h2>{stage}</h2>
@@ -1876,6 +1990,29 @@ export function OrchardCard({
         <ellipse className="orchard-petal p1" cx="98" cy="124" rx="3.4" ry="2" fill="#f7bdd0" />
         <ellipse className="orchard-petal p2" cx="176" cy="130" rx="3.1" ry="1.9" fill="#ffe2ec" />
         <ellipse className="orchard-petal p3" cx="136" cy="118" rx="3" ry="1.7" fill="#f8bfd0" />
+        {shakeCount > 0 && (
+          <g key={shakeCount} className="orchard-burst">
+            {[
+              [84, 96, '#5da65e'],
+              [118, 86, '#f8bfd0'],
+              [158, 92, '#70ba71'],
+              [188, 98, '#ffe2ec'],
+              [136, 102, '#4f9156'],
+              [104, 106, '#ffd66b'],
+            ].map(([cx, cy, fill], idx) => (
+              <ellipse
+                key={idx}
+                className="orchard-burst-leaf"
+                cx={cx as number}
+                cy={cy as number}
+                rx="4.5"
+                ry="2.4"
+                fill={fill as string}
+                style={{ animationDelay: `${idx * 0.08}s` }}
+              />
+            ))}
+          </g>
+        )}
       </svg>
 
       <div className="orchard-xp">
@@ -1966,40 +2103,100 @@ export function BreatheCard({
   )
 }
 
-export function LifeBalanceCard({ workspace, today }: { workspace: WorkspaceData; today: string }) {
-  const { overall, pillars } = useMemo(() => lifeBalanceStats(workspace, today), [workspace, today])
-  const [focusPillar, setFocusPillar] = useState<LifePillar | null>(null)
-  const rings: Array<{ key: LifePillar; label: string; color: string; r: number }> = [
-    { key: 'body', label: 'Body', color: '#c47b4e', r: 62 },
-    { key: 'mind', label: 'Mind', color: '#8a73ba', r: 49 },
-    { key: 'life', label: 'Life', color: '#c7a455', r: 36 },
-  ]
-  const activeRing = rings.find((r) => r.key === focusPillar)
-  const centerValue = activeRing ? pillars[activeRing.key] : overall
+const THEME_RING_COLORS: Record<string, string> = {
+  education: '#b4532a',
+  health: '#c9425c',
+  fitness: '#d96a24',
+  finance: '#b98a12',
+  career: '#2e73b3',
+  mind: '#7355ad',
+  creative: '#b9428b',
+  social: '#238d7c',
+  other: '#5f7086',
+}
+
+export function LifeBalanceCard({
+  workspace,
+  today,
+  categories = [],
+  resolutions = [],
+  steps = [],
+}: {
+  workspace: WorkspaceData
+  today: string
+  categories?: Category[]
+  resolutions?: Resolution[]
+  steps?: Step[]
+}) {
+  const [focusKey, setFocusKey] = useState<string | null>(null)
+  const items = useMemo(() => {
+    const areaItems: Array<{ key: string; label: string; color: string; pct: number; detail: string }> = []
+    for (const cat of categories) {
+      const catHabits = workspace.habits.filter((h) => h.categoryId === cat.id)
+      const catRes = resolutions.filter((r) => r.categoryId === cat.id)
+      if (catHabits.length === 0 && catRes.length === 0) continue
+      const doneHabits = catHabits.filter((h) => isHabitDoneOn(h, today)).length
+      const resIds = new Set(catRes.map((r) => r.id))
+      const catSteps = steps.filter((s) => resIds.has(s.resolutionId))
+      const doneSteps = catSteps.filter((s) => s.done).length
+      const totalUnits = catHabits.length + (catSteps.length > 0 ? catSteps.length : catRes.length)
+      const doneUnits = doneHabits + (catSteps.length > 0 ? doneSteps : catRes.filter((r) => r.completedAt !== null).length)
+      const pct = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0
+      areaItems.push({
+        key: cat.id,
+        label: cat.name,
+        color: THEME_RING_COLORS[cat.theme] ?? '#5f7086',
+        pct,
+        detail: `${doneHabits}/${catHabits.length} habits · ${doneSteps}/${catSteps.length} steps`,
+      })
+    }
+    if (areaItems.length > 0) return areaItems.slice(0, 6)
+    const { pillars } = lifeBalanceStats(workspace, today)
+    const base: Array<{ key: LifePillar; label: string; color: string }> = [
+      { key: 'body', label: 'Body', color: '#c47b4e' },
+      { key: 'mind', label: 'Mind', color: '#8a73ba' },
+      { key: 'life', label: 'Life', color: '#c7a455' },
+    ]
+    return base
+      .filter((p) => workspace.habits.some((h) => h.pillar === p.key))
+      .map((p) => ({
+        key: p.key,
+        label: p.label,
+        color: p.color,
+        pct: pillars[p.key],
+        detail: `${pillars[p.key]}% today`,
+      }))
+  }, [categories, resolutions, steps, workspace, today])
+
+  const overall = items.length > 0 ? Math.round(items.reduce((sum, i) => sum + i.pct, 0) / items.length) : 0
+  const maxR = 64
+  const stepR = items.length > 4 ? 9.5 : 13
+  const rings = items.map((item, idx) => ({ ...item, r: Math.max(18, maxR - idx * stepR) }))
+  const activeRing = rings.find((r) => r.key === focusKey)
+  const centerValue = activeRing ? activeRing.pct : overall
   const centerLabel = activeRing ? activeRing.label : 'Overall'
 
   return (
     <section className="bento-card bento-balance" aria-label="Life balance">
       <div className="bento-head">
         <h2>Life balance</h2>
-        <span className="bento-sub">{activeRing ? `${activeRing.label} focus` : 'Tap ring to inspect'}</span>
+        <span className="bento-sub">{activeRing ? activeRing.detail : 'Tap any ring or area'}</span>
       </div>
       <div className="balance-body">
         <svg className="balance-svg" width="156" height="156" viewBox="0 0 156 156">
           {rings.map((ring) => {
             const circ = 2 * Math.PI * ring.r
-            const dash = (pillars[ring.key] / 100) * circ
-            const isFocused = focusPillar === ring.key
-            const dimmed = focusPillar !== null && !isFocused
+            const dash = (ring.pct / 100) * circ
+            const isFocused = focusKey === ring.key
+            const dimmed = focusKey !== null && !isFocused
+            const sw = items.length > 4 ? (isFocused ? 8.5 : 7) : isFocused ? 11 : 9
             return (
               <g
                 key={ring.key}
                 className={`balance-ring-g ${isFocused ? 'active' : ''} ${dimmed ? 'dimmed' : ''}`}
-                onMouseEnter={() => setFocusPillar(ring.key)}
-                onMouseLeave={() => setFocusPillar(null)}
-                onClick={() => setFocusPillar((cur) => (cur === ring.key ? null : ring.key))}
+                onClick={() => setFocusKey((cur) => (cur === ring.key ? null : ring.key))}
               >
-                <circle cx="78" cy="78" r={ring.r} fill="none" stroke="var(--line)" strokeWidth={isFocused ? 11 : 9} />
+                <circle cx="78" cy="78" r={ring.r} fill="none" stroke="var(--line)" strokeWidth={sw} />
                 <circle
                   className="balance-ring-arc"
                   cx="78"
@@ -2007,7 +2204,7 @@ export function LifeBalanceCard({ workspace, today }: { workspace: WorkspaceData
                   r={ring.r}
                   fill="none"
                   stroke={ring.color}
-                  strokeWidth={isFocused ? 11 : 9}
+                  strokeWidth={sw}
                   strokeDasharray={`${dash} ${circ}`}
                   strokeLinecap="round"
                   transform="rotate(-90 78 78)"
@@ -2019,7 +2216,7 @@ export function LifeBalanceCard({ workspace, today }: { workspace: WorkspaceData
             {centerValue}%
           </text>
           <text x="78" y="93" textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--muted)">
-            {centerLabel}
+            {centerLabel.slice(0, 14)}
           </text>
         </svg>
         <div className="balance-legend">
@@ -2027,14 +2224,12 @@ export function LifeBalanceCard({ workspace, today }: { workspace: WorkspaceData
             <button
               key={ring.key}
               type="button"
-              className={`balance-row ${focusPillar === ring.key ? 'active' : ''}`}
-              onMouseEnter={() => setFocusPillar(ring.key)}
-              onMouseLeave={() => setFocusPillar(null)}
-              onClick={() => setFocusPillar((cur) => (cur === ring.key ? null : ring.key))}
+              className={`balance-row ${focusKey === ring.key ? 'active' : ''}`}
+              onClick={() => setFocusKey((cur) => (cur === ring.key ? null : ring.key))}
             >
               <span className="dot" style={{ background: ring.color }} />
               <span>{ring.label}</span>
-              <strong>{pillars[ring.key]}%</strong>
+              <strong>{ring.pct}%</strong>
             </button>
           ))}
         </div>

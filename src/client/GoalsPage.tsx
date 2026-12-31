@@ -52,14 +52,16 @@ export function GoalsPage({
 
   return (
     <div className="page goals-page" data-tour="goals">
-      <div className="goals-top">
-        <div>
+      <div className="page-banner banner-resolutions">
+        <div className="page-banner-copy">
           <span className="eyebrow">Resolutions</span>
           <h1>Your {year} resolutions</h1>
-          <p className="muted">{activeCount} active, {doneCount} achieved</p>
+          <p>
+            Set meaningful goals, break them into milestones, and link daily habits so every check-in moves your year forward.
+          </p>
+          <span className="page-banner-meta">{activeCount} active · {doneCount} achieved</span>
         </div>
-
-        <div className="goals-top-actions">
+        <div className="page-banner-actions">
           <button type="button" className="primary small" onClick={onNewResolution}>
             + Resolution
           </button>

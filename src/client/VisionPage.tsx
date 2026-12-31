@@ -35,15 +35,15 @@ export function VisionPage({
 
   return (
     <div className="page vision-page" data-tour="vision">
-      <div className="goals-top">
-        <div>
+      <div className="page-banner banner-vision">
+        <div className="page-banner-copy">
           <span className="eyebrow">Year Vision Board</span>
           <h1>Your {year} year at a glance</h1>
-          <p className="muted">
-            Every goal you decided to do, with the progress you made so far.
+          <p>
+            See every goal you decided to pursue, your overall progress, and the habits pushing them forward.
           </p>
         </div>
-        <div className="goals-top-actions">
+        <div className="page-banner-actions">
           <button type="button" className="primary small" onClick={onNewResolution}>
             + Resolution
           </button>
