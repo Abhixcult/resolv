@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { AppSelect } from './AppSelect'
 import { AppDateInput, AppTimeInput } from './AppDateTime'
 import { Modal } from './Modals'
-import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
+import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, Step, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
 import { THEME_META } from './game'
@@ -640,7 +640,7 @@ export function JournalPage({
         <Modal
           wide
           title={editingId ? 'Edit journal entry' : 'New journal entry'}
-          subtitle="Use formatting buttons or Ctrl+B, Ctrl+I, Ctrl+U."
+          subtitle="Ctrl+B · Ctrl+I · Ctrl+U"
           onClose={cancelEdit}
         >
           <form className="journal-compose journal-modal-form" onSubmit={saveEntry}>
@@ -717,7 +717,7 @@ export function JournalPage({
             </div>
             <textarea
               ref={bodyRef}
-              rows={5}
+              rows={3}
               placeholder="What happened today? What are you grateful for?"
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -980,6 +980,7 @@ function HistoryHabitModal({
   habit,
   categories,
   resolutions,
+  steps = [],
   today,
   onSave,
   onDelete,
@@ -988,6 +989,7 @@ function HistoryHabitModal({
   habit: Habit
   categories: Category[]
   resolutions: Resolution[]
+  steps?: Step[]
   today: string
   onSave: (next: Habit) => void
   onDelete: () => void
@@ -1108,17 +1110,25 @@ function HistoryHabitModal({
             <span>Reminder time (optional)</span>
             <AppTimeInput value={time} onChange={setTime} ariaLabel="Reminder time" />
           </div>
-          <div className="modal-field full">
-            <span>Supports resolution</span>
-            <AppSelect
-              value={resId}
-              onChange={(v) => setResId(v)}
-              options={[
-                { value: '', label: 'Individual habit (no link)' },
-                ...resolutions.map((r) => ({ value: r.id, label: r.title })),
-              ]}
-            />
-          </div>
+          {(() => {
+            const steplessResolutions = resolutions.filter(
+              (r) => !steps.some((s) => s.resolutionId === r.id),
+            )
+            if (steplessResolutions.length === 0) return null
+            return (
+              <div className="modal-field full">
+                <span>Supports resolution</span>
+                <AppSelect
+                  value={resId}
+                  onChange={(v) => setResId(v)}
+                  options={[
+                    { value: '', label: 'Individual habit (no link)' },
+                    ...steplessResolutions.map((r) => ({ value: r.id, label: r.title })),
+                  ]}
+                />
+              </div>
+            )
+          })()}
           {occurrence === 'weekly' && (
             <div className="modal-field full">
               <span>Repeat on days</span>
@@ -1166,11 +1176,13 @@ export function HistoryPage({
   workspace,
   categories,
   resolutions,
+  steps = [],
   onSaveWorkspace,
 }: {
   workspace: WorkspaceData
   categories: Category[]
   resolutions: Resolution[]
+  steps?: Step[]
   onSaveWorkspace: (next: WorkspaceData) => void
 }) {
   const today = dateISO()
@@ -1413,6 +1425,7 @@ export function HistoryPage({
           habit={editing}
           categories={categories}
           resolutions={resolutions}
+          steps={steps}
           today={today}
           onClose={() => setEditing(null)}
           onDelete={() => {

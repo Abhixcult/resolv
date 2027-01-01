@@ -11325,15 +11325,54 @@ body,
   .journal-modal-form {
     gap: 8px;
   }
+  .journal-modal-form {
+    gap: 6px;
+  }
+  .journal-mood-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .journal-mood-row input {
+    grid-column: 1 / -1;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .journal-toolbar {
+    padding: 5px 6px;
+    gap: 5px;
+  }
+  .journal-format-btns,
+  .journal-icon-strip {
+    gap: 2px;
+  }
+  .j-tool-btn {
+    padding: 3px 6px;
+    font-size: 11.5px;
+  }
+  .j-icon-btn {
+    padding: 2px 4px;
+    font-size: 13px;
+  }
   .journal-modal-form textarea {
-    min-height: 92px;
+    min-height: 74px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .goal-ms-row .quick,
+  .res-dash-actions .quick,
+  .upnext-actions .quick {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    min-height: 26px;
+    max-width: 100%;
   }
   .bento-card,
   .goal-card,
   .res-card,
   .journal-card {
-    padding: 12px;
-    gap: 8px;
+    padding: 11px;
+    gap: 7px;
     min-width: 0;
   }
 }

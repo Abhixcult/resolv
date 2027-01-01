@@ -1050,18 +1050,26 @@ export function HabitsCard({
                   ariaLabel="Habit reminder time"
                 />
               </div>
-              <div className="modal-field">
-                <span>Supports resolution</span>
-                <AppSelect
-                  value={newResId}
-                  onChange={(v) => setNewResId(v)}
-                  ariaLabel="Supports resolution"
-                  options={[
-                    { value: '', label: 'Individual habit (no link)' },
-                    ...resolutions.map((r) => ({ value: r.id, label: r.title })),
-                  ]}
-                />
-              </div>
+              {(() => {
+                const steplessResolutions = resolutions.filter(
+                  (r) => !steps.some((s) => s.resolutionId === r.id),
+                )
+                if (steplessResolutions.length === 0) return null
+                return (
+                  <div className="modal-field">
+                    <span>Supports resolution</span>
+                    <AppSelect
+                      value={newResId}
+                      onChange={(v) => setNewResId(v)}
+                      ariaLabel="Supports resolution"
+                      options={[
+                        { value: '', label: 'Individual habit (no link)' },
+                        ...steplessResolutions.map((r) => ({ value: r.id, label: r.title })),
+                      ]}
+                    />
+                  </div>
+                )
+              })()}
               {newCadence === 'weekly' && (
                 <div className="modal-field full">
                   <span>Repeat on days (all days selected by default)</span>
@@ -1455,32 +1463,38 @@ export function HabitsCard({
             >
               ✎ Edit habit
             </button>
-            {resolutions.length > 0 && (
-              <div className="hab-menu-link">
-                <span>Supports resolution</span>
-                <AppSelect
-                  className="hab-menu-select"
-                  value={
-                    resolutions.find(
-                      (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
-                    )?.id ?? ''
-                  }
-                  onChange={(v) => {
-                    const nextResId = v || null
-                    onUpdateHabits(
-                      habits.map((h) =>
-                        h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
-                      ),
-                    )
-                    setMenuId(null)
-                  }}
-                  options={[
-                    { value: '', label: 'Individual habit' },
-                    ...resolutions.map((r) => ({ value: r.id, label: r.title })),
-                  ]}
-                />
-              </div>
-            )}
+            {(() => {
+              const steplessResolutions = resolutions.filter(
+                (r) => !steps.some((s) => s.resolutionId === r.id),
+              )
+              if (steplessResolutions.length === 0) return null
+              return (
+                <div className="hab-menu-link">
+                  <span>Supports resolution</span>
+                  <AppSelect
+                    className="hab-menu-select"
+                    value={
+                      steplessResolutions.find(
+                        (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
+                      )?.id ?? ''
+                    }
+                    onChange={(v) => {
+                      const nextResId = v || null
+                      onUpdateHabits(
+                        habits.map((h) =>
+                          h.id === habit.id ? { ...h, linkedResolutionId: nextResId } : h,
+                        ),
+                      )
+                      setMenuId(null)
+                    }}
+                    options={[
+                      { value: '', label: 'Individual habit' },
+                      ...steplessResolutions.map((r) => ({ value: r.id, label: r.title })),
+                    ]}
+                  />
+                </div>
+              )
+            })()}
             <button
               type="button"
               role="menuitem"

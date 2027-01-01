@@ -1546,6 +1546,7 @@ export function Shell({
             workspace={data.workspace}
             categories={data.categories}
             resolutions={data.resolutions}
+            steps={data.steps}
             onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
           />
         )}
