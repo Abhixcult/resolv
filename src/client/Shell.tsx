@@ -1052,11 +1052,70 @@ export function Shell({
     },
     async setStepDone(stepId: string, done: boolean) {
       tapFeedback()
+      const currentData = data
+      const existing = currentData?.steps.find((s) => s.id === stepId)
+      if (currentData && existing) {
+        const now = Date.now()
+        const nextCurrent = done && existing.target !== null ? existing.target : !done && existing.target !== null && existing.current >= existing.target ? Math.max(0, existing.target - 1) : existing.current
+        const nextStep: Step = { ...existing, done, current: nextCurrent, doneAt: done ? now : null, updatedAt: now }
+        const res = currentData.resolutions.find((r) => r.id === existing.resolutionId) ?? null
+        const siblingSteps = currentData.steps.map((s) => (s.id === stepId ? nextStep : s)).filter((s) => s.resolutionId === existing.resolutionId)
+        const allDone = siblingSteps.length > 0 && siblingSteps.every((s) => s.done)
+        const completedNow = Boolean(res && allDone && res.completedAt === null)
+        const nextRes = res
+          ? allDone && res.completedAt === null
+            ? { ...res, completedAt: now, updatedAt: now }
+            : !allDone && res.completedAt !== null
+              ? { ...res, completedAt: null, updatedAt: now }
+              : res
+          : null
+        commitStep({ step: nextStep, resolution: nextRes, completedNow })
+        try {
+          await setStepDone(user, stepId, done)
+        } catch (err) {
+          setData(currentData)
+          throw err
+        }
+        return
+      }
       const result = await setStepDone(user, stepId, done)
       commitStep(result)
     },
     async logStep(stepId: string, amount: number) {
       tapFeedback()
+      const currentData = data
+      const existing = currentData?.steps.find((s) => s.id === stepId)
+      if (currentData && existing) {
+        const now = Date.now()
+        const nextCurrent = Math.max(0, existing.current + amount)
+        const nextDone = existing.target !== null ? nextCurrent >= existing.target : existing.done
+        const nextStep: Step = {
+          ...existing,
+          current: nextCurrent,
+          done: nextDone,
+          doneAt: nextDone ? existing.doneAt ?? now : null,
+          updatedAt: now,
+        }
+        const res = currentData.resolutions.find((r) => r.id === existing.resolutionId) ?? null
+        const siblingSteps = currentData.steps.map((s) => (s.id === stepId ? nextStep : s)).filter((s) => s.resolutionId === existing.resolutionId)
+        const allDone = siblingSteps.length > 0 && siblingSteps.every((s) => s.done)
+        const completedNow = Boolean(res && allDone && res.completedAt === null)
+        const nextRes = res
+          ? allDone && res.completedAt === null
+            ? { ...res, completedAt: now, updatedAt: now }
+            : !allDone && res.completedAt !== null
+              ? { ...res, completedAt: null, updatedAt: now }
+              : res
+          : null
+        commitStep({ step: nextStep, resolution: nextRes, completedNow })
+        try {
+          await logStep(user, stepId, amount)
+        } catch (err) {
+          setData(currentData)
+          throw err
+        }
+        return
+      }
       const result = await logStep(user, stepId, amount)
       commitStep(result)
     },

@@ -77,21 +77,41 @@ export function VisionPage({
         </div>
       </section>
 
-      {visionNotes.length > 0 && (
+      {(rows.length > 0 || visionNotes.length > 0) && (
         <section className="bento-card vision-notes-card" aria-label="Vision notes">
           <div className="hist-head">
             <div>
               <h2>Your vision in words</h2>
-              <p className="muted">The feeling you want from this year.</p>
+              <p className="muted">
+                {rows.length > 0
+                  ? 'Written from your active resolutions and why they matter.'
+                  : 'The feeling you want from this year.'}
+              </p>
             </div>
           </div>
           <div className="vision-notes-grid">
-            {visionNotes.map((note) => (
-              <div key={note.id} className="vision-note" data-theme={note.pillar === 'body' ? 'health' : note.pillar === 'mind' ? 'mind' : 'other'}>
-                <strong>{note.title}</strong>
-                {note.subtitle && <span>{note.subtitle}</span>}
-              </div>
-            ))}
+            {rows.length > 0
+              ? rows.slice(0, 6).map(({ resolution, category, stats }) => (
+                  <a
+                    key={resolution.id}
+                    href={`#/c/${resolution.categoryId}`}
+                    className="vision-note"
+                    data-theme={category?.theme ?? 'other'}
+                  >
+                    <strong>{resolution.title}</strong>
+                    <span>
+                      {resolution.why
+                        ? resolution.why
+                        : `${category?.name ?? 'Goal'} · ${stats.percent}% done`}
+                    </span>
+                  </a>
+                ))
+              : visionNotes.map((note) => (
+                  <div key={note.id} className="vision-note" data-theme={note.pillar === 'body' ? 'health' : note.pillar === 'mind' ? 'mind' : 'other'}>
+                    <strong>{note.title}</strong>
+                    {note.subtitle && <span>{note.subtitle}</span>}
+                  </div>
+                ))}
           </div>
         </section>
       )}

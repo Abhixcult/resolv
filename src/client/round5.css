@@ -5020,6 +5020,7 @@ html[data-color-mode='dark'] .water-minus {
   border-radius: 16px;
   background: var(--tone-light, var(--cream));
   border: 1px solid color-mix(in srgb, var(--tone, var(--accent)) 24%, var(--line));
+  text-decoration: none;
 }
 
 .vision-note strong {
@@ -11409,6 +11410,24 @@ html[data-color-mode='dark'] .res-card .step-check {
     max-height: calc(100dvh - 16px);
     overflow-y: auto;
     overflow-x: hidden;
+  }
+  .progress-popover,
+  .ring.progress-tip .progress-popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 86px;
+    width: auto;
+    min-width: 0;
+    max-width: calc(100vw - 24px);
+    max-height: 44dvh;
+    z-index: 220;
+  }
+  .vision-page,
+  .vision-card,
+  .vision-stat {
+    touch-action: pan-y;
   }
   .journal-banner-side {
     width: 100%;

@@ -75,7 +75,7 @@ export function CelebrationOverlay({
   }
 
   const colors = [meta.accent, meta.deep, meta.soft, ...CONFETTI_EXTRA]
-  const count = data.kind === 'resolution' ? 130 : data.kind === 'progress' ? 34 : 70
+  const count = data.kind === 'resolution' ? 56 : data.kind === 'progress' ? 20 : 34
 
   return createPortal(
     <div
