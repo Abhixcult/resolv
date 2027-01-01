@@ -743,10 +743,25 @@ export function Home({
               )
               const nextStep = orderedSteps.find((s) => !s.done)
               const lastDone = [...orderedSteps].reverse().find((s) => s.done)
+              const undoStep =
+                nextStep && nextStep.target !== null && nextStep.current > 0
+                  ? nextStep
+                  : lastDone
               const nextInc = nextStep ? stepIncrement(nextStep) : 1
-              const lastInc = lastDone ? stepIncrement(lastDone) : 1
+              const undoInc = undoStep ? stepIncrement(undoStep) : 1
               return (
-                <div key={res.id} className="bento-card res-dash-card">
+                <div
+                  key={res.id}
+                  className="bento-card res-dash-card"
+                  data-theme={cat?.theme ?? 'other'}
+                  style={
+                    {
+                      ['--tone' as string]: meta.accent,
+                      ['--tone-soft' as string]: meta.soft,
+                      ['--tone-deep' as string]: meta.deep,
+                    } as CSSProperties
+                  }
+                >
                   <div className="res-dash-top">
                     <span className="goal-meta-pill" style={{ color: meta.deep, background: meta.soft }}>
                       {cat?.name ?? 'Goal'}
@@ -772,19 +787,23 @@ export function Home({
                   <div className="res-dash-foot">
                     <small className="muted">{progress.stepsDone}/{progress.stepsTotal} steps</small>
                     <span className="res-dash-actions">
-                      {lastDone && (
+                      {undoStep && (
                         <button
                           type="button"
-                          className="quick ghost-quick"
+                          className="quick undo-quick"
                           disabled={busyId !== null}
-                          title={lastDone.target !== null ? `Take back 1 ${lastDone.unit}` : 'Undo this step'}
+                          title={
+                            undoStep.target !== null
+                              ? `Take back ${formatNumber(undoInc)} ${undoStep.unit}`
+                              : 'Undo this step'
+                          }
                           onClick={() =>
-                            lastDone.target !== null
-                              ? void subtractOne(lastDone.id)
-                              : void reopenStep(lastDone.id)
+                            undoStep.target !== null
+                              ? void subtractOne(undoStep.id)
+                              : void reopenStep(undoStep.id)
                           }
                         >
-                          {lastDone.target !== null ? `−${formatNumber(lastInc)} ${lastDone.unit}` : 'Undo'}
+                          {undoStep.target !== null ? `−${formatNumber(undoInc)} ${undoStep.unit}` : 'Undo'}
                         </button>
                       )}
                       {nextStep && (

@@ -24,7 +24,9 @@ export function VisionPage({
     return { resolution, category, meta, stats, factors, linkedHabits }
   })
   const achieved = rows.filter((row) => row.stats.done).length
-  const inProgress = rows.filter((row) => !row.stats.done && row.stats.stepsDone > 0).length
+  const inProgress = rows.filter(
+    (row) => !row.stats.done && (row.stats.stepsDone > 0 || row.stats.percent > 0),
+  ).length
   const notStarted = rows.length - achieved - inProgress
   const totalSteps = data.steps.length
   const stepsDone = data.steps.filter((step) => step.done).length
@@ -156,8 +158,9 @@ export function VisionPage({
         ) : (
           <div className="vision-grid">
             {rows.map(({ resolution, category, meta, stats, factors, linkedHabits }) => {
-              const statusLabel = stats.done ? '✓ Achieved' : stats.stepsDone > 0 ? 'In progress' : 'To start'
-              const statusClass = stats.done ? 'done' : stats.stepsDone > 0 ? 'progress' : 'idle'
+              const started = stats.stepsDone > 0 || stats.percent > 0
+              const statusLabel = stats.done ? '✓ Achieved' : started ? 'In progress' : 'To start'
+              const statusClass = stats.done ? 'done' : started ? 'progress' : 'idle'
               const previewSteps = stats.steps.slice(0, 3)
               return (
                 <article

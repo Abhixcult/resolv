@@ -2211,9 +2211,9 @@ html[data-color-mode='dark'] .res-chip {
 }
 
 html[data-color-mode='dark'] .quick {
-  background: var(--tone-soft);
-  border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent);
-  color: var(--tone-deep);
+  background: var(--tone-soft, rgba(255, 255, 255, 0.1));
+  border: 1px solid color-mix(in srgb, var(--tone, #b4532a) 38%, transparent);
+  color: var(--tone-deep, #eef1f7);
 }
 
 html[data-color-mode='dark'] .quick:hover {

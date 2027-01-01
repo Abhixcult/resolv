@@ -558,14 +558,20 @@ export function resolutionStats(
     allSteps.filter((step) => step.resolutionId === resolution.id),
   )
   const stepsDone = steps.filter((step) => step.done).length
+  const stepFraction = (step: Step) => {
+    if (step.done) return 1
+    if (step.target !== null && step.target > 0) {
+      return Math.min(1, Math.max(0, step.current / step.target))
+    }
+    return 0
+  }
   const done = resolution.completedAt !== null ||
     (steps.length > 0 && stepsDone === steps.length)
-  const percent =
-    steps.length > 0
-      ? Math.round((stepsDone / steps.length) * 100)
-      : done
-        ? 100
-        : 0
+  const percent = done
+    ? 100
+    : steps.length > 0
+      ? Math.round((steps.reduce((sum, step) => sum + stepFraction(step), 0) / steps.length) * 100)
+      : 0
   const totalDays = Math.max(1, daysBetween(resolution.startDate, resolution.endDate) + 1)
   const elapsed = Math.min(
     totalDays,

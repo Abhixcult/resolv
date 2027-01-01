@@ -117,7 +117,9 @@ export function GoalsPage({
                 const linkedHabit = data.workspace.habits.find(
                   (h) => h.id === res.linkedHabitId || h.linkedResolutionId === res.id,
                 )
-                const numericStep = resSteps.find((s) => s.target !== null)
+                const numericStep =
+                  resSteps.find((s) => s.target !== null && !s.done) ??
+                  resSteps.find((s) => s.target !== null)
                 const displayPct = progress.percent
                 const usesHabits = resSteps.length === 0 && linkedHabit
 
