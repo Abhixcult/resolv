@@ -9,9 +9,9 @@ import {
   sortStepsForDisplay,
   stepIncrement,
 } from './game'
-import { Ring } from './Ring'
+import { ProgressTablePopover, Ring } from './Ring'
 import type { Actions, AppData } from './store'
-import { resolutionProgress, resolutionProgressFactors } from './workspace'
+import { resolutionProgress, resolutionProgressFactorRows, resolutionProgressFactors } from './workspace'
 
 export function GoalsPage({
   data,
@@ -109,6 +109,7 @@ export function GoalsPage({
                 const meta = THEME_META[cat?.theme ?? 'other']
                 const progress = resolutionProgress(res, data.steps, data.workspace.habits)
                 const factors = resolutionProgressFactors(res, data.steps, data.workspace.habits)
+                const factorRows = resolutionProgressFactorRows(res, data.steps, data.workspace.habits)
                 const resSteps = sortStepsForDisplay(
                   data.steps.filter((s) => s.resolutionId === res.id),
                 )
@@ -140,7 +141,7 @@ export function GoalsPage({
                         {res.why && <p className="goal-quote">&ldquo;{res.why}&rdquo;</p>}
                       </div>
                       <div className="goal-card-ring">
-                        <Ring percent={displayPct} color={meta.accent} track="var(--line)" size={68} stroke={7} tip={factors}>
+                        <Ring percent={displayPct} color={meta.accent} track="var(--line)" size={68} stroke={7} tip={factors} rows={factorRows}>
                           <strong style={{ fontSize: 13 }}>{displayPct}%</strong>
                         </Ring>
                         <button type="button" className="ghost small" onClick={() => onEditResolution(res)}>
@@ -149,8 +150,9 @@ export function GoalsPage({
                       </div>
                     </div>
 
-                    <div className="bar progress-tip" data-tip={factors} tabIndex={0} aria-label={factors}>
+                    <div className="bar progress-tip" tabIndex={0} aria-label={factors}>
                       <i style={{ width: `${displayPct}%`, background: meta.accent }} />
+                      <ProgressTablePopover rows={factorRows} />
                     </div>
 
                     {resSteps.length > 0 && (

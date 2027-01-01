@@ -10,7 +10,7 @@ import {
   suggestStepSize,
   type Template,
 } from './game'
-import { resolutionProgress, resolutionProgressFactors } from './workspace'
+import { resolutionProgress, resolutionProgressFactorRows, resolutionProgressFactors } from './workspace'
 import { ThemeMark, ThemeScene } from './illustrations'
 import { Ring } from './Ring'
 import { navigate, useSwipeBack, type Actions } from './store'
@@ -34,6 +34,7 @@ function ResolutionCard({
   const meta = THEME_META[category.theme]
   const stats = resolutionProgress(resolution, allSteps, habits)
   const factors = resolutionProgressFactors(resolution, allSteps, habits)
+  const factorRows = resolutionProgressFactorRows(resolution, allSteps, habits)
   const [busyStep, setBusyStep] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [newTitle, setNewTitle] = useState('')
@@ -147,7 +148,7 @@ function ResolutionCard({
           </div>
         </div>
         <div className="res-side">
-          <Ring percent={stats.percent} color={meta.accent} track="rgba(43,38,34,0.08)" size={92} stroke={10} tip={factors}>
+          <Ring percent={stats.percent} color={meta.accent} track="rgba(43,38,34,0.08)" size={92} stroke={10} tip={factors} rows={factorRows}>
             <span className="ring-percent">{stats.percent}%</span>
           </Ring>
           <div className="res-buttons">

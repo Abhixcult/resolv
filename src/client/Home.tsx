@@ -28,8 +28,8 @@ import {
 } from './BentoWidgets'
 import { BadgeArt, StreakFlame, ThemeMark, ThemeScene, streakFlameTier } from './illustrations'
 import { tapFeedback } from './notify'
-import { Ring } from './Ring'
-import { dateISO, isHabitDoneOn, resolutionProgress, resolutionProgressFactors, xpEarnedOnDay } from './workspace'
+import { ProgressTablePopover, Ring } from './Ring'
+import { dateISO, isHabitDoneOn, resolutionProgress, resolutionProgressFactorRows, resolutionProgressFactors, xpEarnedOnDay, type ProgressFactorRow } from './workspace'
 import { loadWeather, type Weather, type WeatherIcon } from './weather'
 import type { Actions, AppData } from './store'
 import { navigate } from './store'
@@ -196,6 +196,7 @@ function areaProgress(
   journal: number
   finance: number
   tip: string
+  tipRows: ProgressFactorRow[]
 } {
   const resolutions = data.resolutions.filter((item) => item.categoryId === category.id)
   const ws = data.workspace
@@ -216,6 +217,14 @@ function areaProgress(
       : `Area progress is the average of ${rows.length} resolution${rows.length === 1 ? '' : 's'}: ${rows
           .map((row) => `${row.title} ${row.progress.percent}% (${row.factors})`)
           .join(' · ')}`
+  const tipRows: ProgressFactorRow[] =
+    rows.length === 0
+      ? [{ label: 'Status', progress: 'No resolutions yet' }]
+      : rows.map((row) => ({
+          label: row.title,
+          progress: `${row.progress.percent}%`,
+          done: row.progress.done,
+        }))
   return {
     resolutions: resolutions.length,
     percent: Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length),
@@ -225,6 +234,7 @@ function areaProgress(
     journal,
     finance,
     tip,
+    tipRows,
   }
 }
 
@@ -696,11 +706,11 @@ export function Home({
                   </div>
                   <div
                     className="area-bar progress-tip"
-                    data-tip={info.tip}
                     tabIndex={0}
                     aria-label={info.tip}
                   >
                     <i style={{ width: `${info.percent}%` }} />
+                    <ProgressTablePopover rows={info.tipRows} />
                   </div>
                   <div className="area-foot">
                     {(info.habits > 0 || info.books > 0 || info.journal > 0 || info.finance > 0) && (
@@ -780,6 +790,7 @@ export function Home({
                 const meta = THEME_META[cat?.theme ?? 'other']
                 const progress = resolutionProgress(res, data.steps, workspace.habits, today)
                 const factors = resolutionProgressFactors(res, data.steps, workspace.habits, today)
+                const factorRows = resolutionProgressFactorRows(res, data.steps, workspace.habits, today)
                 const orderedSteps = sortStepsForDisplay(
                   data.steps.filter((s) => s.resolutionId === res.id),
                 )
@@ -808,13 +819,14 @@ export function Home({
                       <span className="goal-meta-pill" style={{ color: meta.deep, background: meta.soft }}>
                         {cat?.name ?? 'Goal'}
                       </span>
-                      <Ring percent={progress.percent} color={meta.accent} track="var(--line)" size={44} stroke={5} tip={factors}>
+                      <Ring percent={progress.percent} color={meta.accent} track="var(--line)" size={44} stroke={5} tip={factors} rows={factorRows}>
                         <small style={{ fontSize: 10, fontWeight: 700 }}>{progress.percent}%</small>
                       </Ring>
                     </div>
                     <a href={`#/c/${res.categoryId}`} className="res-dash-title">{res.title}</a>
-                    <div className="bar progress-tip" data-tip={factors} tabIndex={0} aria-label={factors}>
+                    <div className="bar progress-tip" tabIndex={0} aria-label={factors}>
                       <i style={{ width: `${progress.percent}%`, background: meta.accent }} />
+                      <ProgressTablePopover rows={factorRows} />
                     </div>
                     {progress.stepsTotal === 0 && progress.linkedHabits.length > 0 && (
                       <small className="res-dash-habit">

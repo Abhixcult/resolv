@@ -1,8 +1,8 @@
 import type { Resolution } from '../shared/types'
 import { THEME_META, formatDate, formatNumber } from './game'
-import { Ring } from './Ring'
+import { ProgressTablePopover, Ring } from './Ring'
 import type { AppData } from './store'
-import { computeYearSnapshot, dateISO, habitScheduleText, resolutionProgress, resolutionProgressFactors } from './workspace'
+import { computeYearSnapshot, dateISO, habitScheduleText, resolutionProgress, resolutionProgressFactorRows, resolutionProgressFactors } from './workspace'
 
 export function VisionPage({
   data,
@@ -18,10 +18,11 @@ export function VisionPage({
     const meta = THEME_META[category?.theme ?? 'other']
     const stats = resolutionProgress(resolution, data.steps, data.workspace.habits, today)
     const factors = resolutionProgressFactors(resolution, data.steps, data.workspace.habits, today)
+    const factorRows = resolutionProgressFactorRows(resolution, data.steps, data.workspace.habits, today)
     const linkedHabits = data.workspace.habits.filter(
       (h) => h.id === resolution.linkedHabitId || h.linkedResolutionId === resolution.id,
     )
-    return { resolution, category, meta, stats, factors, linkedHabits }
+    return { resolution, category, meta, stats, factors, factorRows, linkedHabits }
   })
   const achieved = rows.filter((row) => row.stats.done).length
   const inProgress = rows.filter(
@@ -157,7 +158,7 @@ export function VisionPage({
           </div>
         ) : (
           <div className="vision-grid">
-            {rows.map(({ resolution, category, meta, stats, factors, linkedHabits }) => {
+            {rows.map(({ resolution, category, meta, stats, factors, factorRows, linkedHabits }) => {
               const started = stats.stepsDone > 0 || stats.percent > 0
               const statusLabel = stats.done ? '✓ Achieved' : started ? 'In progress' : 'To start'
               const statusClass = stats.done ? 'done' : started ? 'progress' : 'idle'
@@ -180,7 +181,7 @@ export function VisionPage({
                   {resolution.why && <p className="vision-why">“{resolution.why}”</p>}
 
                   <div className="vision-progress-row">
-                    <Ring percent={stats.percent} color={meta.accent} track="var(--line)" size={56} stroke={6} tip={factors}>
+                    <Ring percent={stats.percent} color={meta.accent} track="var(--line)" size={56} stroke={6} tip={factors} rows={factorRows}>
                       <small style={{ fontSize: 11, fontWeight: 800 }}>{stats.percent}%</small>
                     </Ring>
                     <div className="vision-progress-info">
@@ -191,8 +192,9 @@ export function VisionPage({
                             ? `From habit: ${linkedHabits[0]!.title}`
                             : 'No steps yet'}
                       </strong>
-                      <div className="bar progress-tip" data-tip={factors} tabIndex={0} aria-label={factors}>
+                      <div className="bar progress-tip" tabIndex={0} aria-label={factors}>
                         <i style={{ width: `${stats.percent}%`, background: meta.accent }} />
+                        <ProgressTablePopover rows={factorRows} />
                       </div>
                       <small>
                         {resolution.startDate === resolution.endDate

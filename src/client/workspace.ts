@@ -543,6 +543,59 @@ export function resolutionProgress(
   return { ...base, percent, done, linkedHabits: linked, habitPercent }
 }
 
+export type ProgressFactorRow = {
+  label: string
+  progress: string
+  done?: boolean
+}
+
+/**
+ * Tabular breakdown of what moves a resolution bar right now.
+ */
+export function resolutionProgressFactorRows(
+  resolution: Resolution,
+  allSteps: Step[],
+  habits: Habit[],
+  today = dateISO(),
+): ProgressFactorRow[] {
+  const steps = sortStepsForDisplay(
+    allSteps.filter((step) => step.resolutionId === resolution.id),
+  )
+  if (steps.length > 0) {
+    return steps.map((step) => ({
+      label: step.title,
+      progress:
+        step.target === null
+          ? step.done
+            ? 'Done'
+            : 'Open'
+          : `${formatNumber(step.current)} / ${formatNumber(step.target)}${step.unit ? ` ${step.unit}` : ''}`,
+      done: step.done,
+    }))
+  }
+  const linked = habits.filter(
+    (h) => h.id === resolution.linkedHabitId || h.linkedResolutionId === resolution.id,
+  )
+  if (linked.length > 0) {
+    return linked.map((habit) => {
+      const hp = habitResolutionProgress(habit, resolution, today)
+      const unit = habit.unit ? ` ${habit.unit}` : ''
+      return {
+        label: habit.title,
+        progress: `${formatNumber(hp.achieved)} / ${formatNumber(hp.target)}${unit} (${hp.percent}%)`,
+        done: hp.percent >= 100,
+      }
+    })
+  }
+  return [
+    {
+      label: 'Status',
+      progress: resolution.completedAt !== null ? 'Complete' : 'No steps or linked habits',
+      done: resolution.completedAt !== null,
+    },
+  ]
+}
+
 /**
  * Plain-language list of what moves a resolution bar right now.
  * Shown on hover over the ring or the progress bar.
