@@ -95,6 +95,7 @@ export function Settings({
   onReplayTour: () => void
 }) {
   const [tab, setTab] = useState<Tab>('profile')
+  const [areasSearch, setAreasSearch] = useState('')
   const [heroPreview, setHeroPreview] = useState<HeroTheme | null>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -656,8 +657,28 @@ export function Settings({
               + New area
             </button>
           </div>
+          {data.categories.length > 3 && (
+            <div className="list-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                value={areasSearch}
+                onChange={(e) => setAreasSearch(e.target.value)}
+                placeholder="Search areas…"
+                aria-label="Search areas"
+              />
+            </div>
+          )}
           <ul className="manage-areas">
-            {data.categories.map((category) => {
+            {data.categories
+              .filter((category) =>
+                !areasSearch.trim() ||
+                category.name.toLowerCase().includes(areasSearch.trim().toLowerCase()),
+              )
+              .map((category) => {
               const meta = THEME_META[category.theme]
               const count = data.resolutions.filter((item) => item.categoryId === category.id).length
               return (
@@ -710,6 +731,13 @@ export function Settings({
                 </li>
               )
             })}
+            {data.categories.length > 0 &&
+              areasSearch.trim() &&
+              !data.categories.some((category) =>
+                category.name.toLowerCase().includes(areasSearch.trim().toLowerCase()),
+              ) && (
+                <li className="manage-area-empty muted">No areas match “{areasSearch.trim()}”.</li>
+              )}
           </ul>
           <p className="muted small-note">
             New areas can use any of 9 colour themes and 7 animated banners. Area reminders and

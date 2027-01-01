@@ -202,9 +202,11 @@ export async function updateResolution(
   data: {
     title?: string
     why?: string
+    categoryId?: string
     startDate?: string
     endDate?: string
     reminderTime?: string | null
+    linkedHabitId?: string | null
   },
 ): Promise<Resolution> {
   const ref = doc(db, 'users', uid(user), 'resolutions', id)

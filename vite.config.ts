@@ -40,7 +40,7 @@ export default defineConfig({
           build: buildId,
           publishedAt: new Date().toISOString(),
           apkUrl: 'https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk',
-          notes: 'Dynamic sun & sky weather, ultra-slow hero motion, and light/dark UI fixes.',
+          notes: 'Move resolutions between areas, taller searchable dropdowns, searchable lists, and cleaner open buttons.',
         }
         try {
           writeFileSync(resolve(outDir, 'version.json'), JSON.stringify(manifest, null, 2))

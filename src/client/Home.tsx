@@ -286,6 +286,7 @@ export function Home({
   const base = user.name || user.email || 'friend'
   const firstName = base.split(' ')[0]!
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [areaSearch, setAreaSearch] = useState('')
   const [error, setError] = useState('')
   // The hero scene follows the mouse a little for a lively parallax feel.
   function moveHero(event: React.PointerEvent<HTMLElement>) {
@@ -609,8 +610,29 @@ export function Home({
             </div>
           </div>
         ) : (
+          <>
+          {goalAreas.length > 4 && (
+            <div className="list-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                value={areaSearch}
+                onChange={(e) => setAreaSearch(e.target.value)}
+                placeholder="Search areas…"
+                aria-label="Search areas"
+              />
+            </div>
+          )}
           <div className="area-grid">
-            {goalAreas.map((category) => {
+            {goalAreas
+              .filter((category) =>
+                !areaSearch.trim() ||
+                category.name.toLowerCase().includes(areaSearch.trim().toLowerCase()),
+              )
+              .map((category) => {
               const info = areaProgress(category, data)
               return (
                 <a
@@ -647,11 +669,17 @@ export function Home({
                       {info.finance > 0 && <span title={`Money entries: ${info.finance}`}>💰 {info.finance}</span>}
                     </div>
                   )}
-                  <span className="area-go" aria-hidden="true">→</span>
+                  <span className="area-go">
+                    <span>Open</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </span>
                 </a>
               )
             })}
           </div>
+          </>
         )}
       </section>
 

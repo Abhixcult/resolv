@@ -674,6 +674,7 @@ export function Shell({
     async saveResolution(draft: ResolutionDraft, id?: string) {
       if (id) {
         const result = await updateResolution(user, id, {
+          categoryId: draft.categoryId,
           title: draft.title,
           why: draft.why,
           startDate: draft.startDate,
@@ -719,7 +720,12 @@ export function Shell({
           }))
           const nextHabits = [
             ...data.workspace.habits.map((h) => {
-              if (linkedSet.has(h.id)) return { ...h, linkedResolutionId: id }
+              if (linkedSet.has(h.id))
+                return {
+                  ...h,
+                  linkedResolutionId: id,
+                  ...(cat ? { categoryId: cat.id, pillar, color } : {}),
+                }
               if (h.linkedResolutionId === id) return { ...h, linkedResolutionId: null }
               return h
             }),

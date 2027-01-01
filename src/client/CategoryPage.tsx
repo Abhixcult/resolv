@@ -327,7 +327,7 @@ function AreaConnections({
         <div className="area-link-card">
           <div className="area-link-head">
             <h3>Habits <span>{habits.length}</span></h3>
-            <a href="#/history">History →</a>
+            <a href="#/history">Open history</a>
           </div>
           {habits.length === 0 ? (
             <p className="muted small">No habits yet. <a href="#/">Add one on Today</a>.</p>
@@ -354,7 +354,7 @@ function AreaConnections({
         <div className="area-link-card">
           <div className="area-link-head">
             <h3>Library <span>{books.length}</span></h3>
-            <a href="#/library">Library →</a>
+            <a href="#/library">Open library</a>
           </div>
           {books.length === 0 ? (
             <p className="muted small">No books linked. <a href="#/library">Add a book</a> and pick {category.name}.</p>
@@ -378,7 +378,7 @@ function AreaConnections({
         <div className="area-link-card">
           <div className="area-link-head">
             <h3>Journal <span>{journal.length}</span></h3>
-            <a href="#/journal">Journal →</a>
+            <a href="#/journal">Open journal</a>
           </div>
           {journal.length === 0 ? (
             <p className="muted small">No entries linked. <a href="#/journal">Write an entry</a> for {category.name}.</p>
@@ -402,7 +402,7 @@ function AreaConnections({
         <div className="area-link-card">
           <div className="area-link-head">
             <h3>Money <span>{finance.length}</span></h3>
-            <a href="#/finance">Finance →</a>
+            <a href="#/finance">Open finance</a>
           </div>
           {finance.length === 0 ? (
             <p className="muted small">No money entries linked. <a href="#/finance">Log one</a> for {category.name}.</p>

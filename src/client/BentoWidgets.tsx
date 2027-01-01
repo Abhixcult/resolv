@@ -507,6 +507,7 @@ export function HabitsCard({
   const [pendingSteps, setPendingSteps] = useState(0)
   const pendingStepsRef = useRef<{ habitId: string; delta: number }>({ habitId: '', delta: 0 })
   const [habitFilter, setHabitFilter] = useState<'all' | 'individual' | 'linked'>('all')
+  const [habitSearch, setHabitSearch] = useState('')
   const habitsRef = useRef(habits)
   habitsRef.current = habits
 
@@ -930,6 +931,21 @@ export function HabitsCard({
             Resolution-linked
           </button>
         </div>
+        {habits.length > 3 && (
+          <div className="list-search list-search-inline">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              value={habitSearch}
+              onChange={(e) => setHabitSearch(e.target.value)}
+              placeholder="Search habits…"
+              aria-label="Search habits"
+            />
+          </div>
+        )}
       </div>
 
       {showAdd &&
@@ -1129,6 +1145,8 @@ export function HabitsCard({
         {habits
           .filter((habit) => {
             if (habit.excludedDates?.includes(today)) return false
+            const q = habitSearch.trim().toLowerCase()
+            if (q && !habit.title.toLowerCase().includes(q)) return false
             const isLinked = resolutions.some(
               (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
             )

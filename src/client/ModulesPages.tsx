@@ -47,6 +47,7 @@ export function LibraryPage({
   const [status, setStatus] = useState<Book['status']>('reading')
   const [areaId, setAreaId] = useState('')
   const [areaFilter, setAreaFilter] = useState('')
+  const [search, setSearch] = useState('')
   const [tab, setTab] = useState<'all' | Book['status']>('all')
   const today = dateISO()
   const dedupCategories = categories.filter(
@@ -116,9 +117,16 @@ export function LibraryPage({
 
   const finishedCount = workspace.books.filter((b) => b.status === 'finished').length
   const goal = prefs.readingGoalYear ?? 24
+  const query = search.trim().toLowerCase()
   const filtered = workspace.books
     .filter((b) => tab === 'all' || b.status === tab)
     .filter((b) => !areaFilter || (areaFilter === 'none' ? !b.categoryId : b.categoryId === areaFilter))
+    .filter(
+      (b) =>
+        !query ||
+        b.title.toLowerCase().includes(query) ||
+        b.author.toLowerCase().includes(query),
+    )
 
   return (
     <div className="page module-page" data-tour="library">
@@ -202,6 +210,19 @@ export function LibraryPage({
               {t[0]!.toUpperCase() + t.slice(1)}
             </button>
           ))}
+        </div>
+        <div className="list-search list-search-inline">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search library…"
+            aria-label="Search books, articles and courses"
+          />
         </div>
         {dedupCategories.length > 0 && (
           <AppSelect
@@ -884,6 +905,7 @@ export function HistoryPage({
   const [deleteConfirmHabit, setDeleteConfirmHabit] = useState<Habit | null>(null)
   const [filter, setFilter] = useState<'all' | 'done' | 'open'>('all')
   const [areaFilter, setAreaFilter] = useState('')
+  const [search, setSearch] = useState('')
 
   const doneToday = workspace.habits.filter((h) => isHabitDoneOn(h, today)).length
   const streaks = workspace.habits.map((h) => habitStreak(h, today))
@@ -922,9 +944,11 @@ export function HistoryPage({
     setDeleteConfirmHabit(habit)
   }
 
+  const query = search.trim().toLowerCase()
   const visibleHabits = workspace.habits
     .filter((h) => {
       if (h.excludedDates?.includes(today)) return false
+      if (query && !h.title.toLowerCase().includes(query)) return false
       const done = isHabitDoneOn(h, today)
       if (filter === 'done' && !done) return false
       if (filter === 'open' && done) return false
@@ -974,6 +998,19 @@ export function HistoryPage({
             <p className="muted">Edit a habit to change its date, occurrence, days, time or alarm.</p>
           </div>
           <div className="history-filters">
+            <div className="list-search list-search-inline">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search habits…"
+                aria-label="Search habits"
+              />
+            </div>
             <div className="cal-seg">
               {(['all', 'done', 'open'] as const).map((f) => (
                 <button

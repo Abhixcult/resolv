@@ -18,8 +18,19 @@ export function GoalsPage({
   onEditResolution: (r: Resolution) => void
 }) {
   const [milestoneInputs, setMilestoneInputs] = useState<Record<string, string>>({})
+  const [search, setSearch] = useState('')
 
   const year = new Date().getFullYear()
+  const query = search.trim().toLowerCase()
+  const visibleResolutions = data.resolutions.filter((res) => {
+    if (!query) return true
+    const cat = data.categories.find((c) => c.id === res.categoryId)
+    return (
+      res.title.toLowerCase().includes(query) ||
+      res.why.toLowerCase().includes(query) ||
+      (cat?.name ?? '').toLowerCase().includes(query)
+    )
+  })
   const activeCount = data.resolutions.filter((r) => !resolutionStats(r, data.steps).done).length
   const doneCount = data.resolutions.length - activeCount
 
@@ -74,8 +85,29 @@ export function GoalsPage({
             <p className="muted">No resolutions yet. Add your first resolution to track milestones and auto-link habits.</p>
           </div>
         ) : (
+          <>
+          {data.resolutions.length > 3 && (
+            <div className="list-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search resolutions, notes or areas…"
+                aria-label="Search resolutions"
+              />
+            </div>
+          )}
+          {visibleResolutions.length === 0 ? (
+            <div className="bento-card">
+              <p className="muted">No resolutions match “{search.trim()}”.</p>
+            </div>
+          ) : (
           <div className="goals-grid">
-            {data.resolutions.map((res) => {
+            {visibleResolutions.map((res) => {
               const cat = data.categories.find((c) => c.id === res.categoryId)
               const meta = THEME_META[cat?.theme ?? 'other']
               const stats = resolutionStats(res, data.steps)
@@ -187,6 +219,8 @@ export function GoalsPage({
               )
             })}
           </div>
+          )}
+          </>
         )
       }
     </div>
