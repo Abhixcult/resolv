@@ -139,7 +139,9 @@ function ResolutionCard({
             )}
             <span className="res-chip">
               {stats.stepsTotal === 0
-                ? 'No steps yet'
+                ? stats.linkedHabits.length > 0
+                  ? `From habit: ${stats.linkedHabits[0]!.title} (${stats.habitPercent ?? 0}%)`
+                  : 'No steps yet'
                 : `${stats.stepsDone} of ${stats.stepsTotal} steps done`}
             </span>
           </div>

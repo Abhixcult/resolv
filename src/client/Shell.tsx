@@ -817,7 +817,33 @@ export function Shell({
             }
           }
         }
-        if ((draft.linkedHabitIds || (draft.newHabits && draft.newHabits.length > 0)) && data) {
+        const hasStepsAfterEdit =
+          draft.steps !== undefined
+            ? draft.steps.length > 0
+            : Boolean(data?.steps.some((s) => s.resolutionId === id))
+        if (hasStepsAfterEdit && data) {
+          if (result.linkedHabitId) {
+            const clearedRes = await updateResolution(user, id, {
+              linkedHabitId: null,
+            } as Partial<Resolution>)
+            setData((previous) =>
+              previous
+                ? {
+                    ...previous,
+                    resolutions: previous.resolutions.map((item) =>
+                      item.id === id ? clearedRes : item,
+                    ),
+                  }
+                : previous,
+            )
+          }
+          if (data.workspace.habits.some((h) => h.linkedResolutionId === id)) {
+            const nextHabits = data.workspace.habits.map((h) =>
+              h.linkedResolutionId === id ? { ...h, linkedResolutionId: null } : h,
+            )
+            void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+          }
+        } else if ((draft.linkedHabitIds || (draft.newHabits && draft.newHabits.length > 0)) && data) {
           const linkedSet = new Set(draft.linkedHabitIds ?? [])
           const cat = data.categories.find((c) => c.id === result.categoryId)
           const pillar = cat ? pillarForTheme(cat.theme) : 'life'
@@ -868,7 +894,12 @@ export function Shell({
           reminderTime: draft.reminderTime,
           steps: draft.steps,
         })
-        if (((draft.linkedHabitIds && draft.linkedHabitIds.length > 0) || (draft.newHabits && draft.newHabits.length > 0)) && data) {
+        if (
+          (!draft.steps || draft.steps.length === 0) &&
+          ((draft.linkedHabitIds && draft.linkedHabitIds.length > 0) ||
+            (draft.newHabits && draft.newHabits.length > 0)) &&
+          data
+        ) {
           const linkedSet = new Set(draft.linkedHabitIds ?? [])
           const cat = data.categories.find((c) => c.id === result.resolution.categoryId)
           const pillar = cat ? pillarForTheme(cat.theme) : 'life'
@@ -990,9 +1021,33 @@ export function Shell({
         target: draft.target,
         stepSize: draft.stepSize ?? null,
       })
-      setData((previous) =>
-        previous ? { ...previous, steps: [...previous.steps, result] } : previous,
-      )
+      const existingRes = data?.resolutions.find((r) => r.id === resolutionId)
+      if (existingRes?.linkedHabitId) {
+        const cleared = await updateResolution(user, resolutionId, {
+          linkedHabitId: null,
+        } as Partial<Resolution>)
+        setData((previous) =>
+          previous
+            ? {
+                ...previous,
+                resolutions: previous.resolutions.map((item) =>
+                  item.id === resolutionId ? cleared : item,
+                ),
+                steps: [...previous.steps, result],
+              }
+            : previous,
+        )
+      } else {
+        setData((previous) =>
+          previous ? { ...previous, steps: [...previous.steps, result] } : previous,
+        )
+      }
+      if (data?.workspace.habits.some((h) => h.linkedResolutionId === resolutionId)) {
+        const nextHabits = data.workspace.habits.map((h) =>
+          h.linkedResolutionId === resolutionId ? { ...h, linkedResolutionId: null } : h,
+        )
+        void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+      }
       setToast('Step added.')
     },
     async setStepDone(stepId: string, done: boolean) {

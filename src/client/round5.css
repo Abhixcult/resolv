@@ -11340,7 +11340,9 @@ body,
   }
   .journal-toolbar {
     padding: 5px 6px;
-    gap: 5px;
+    gap: 4px;
+    max-height: 76px;
+    overflow-y: auto;
   }
   .journal-format-btns,
   .journal-icon-strip {
@@ -11355,7 +11357,10 @@ body,
     font-size: 13px;
   }
   .journal-modal-form textarea {
-    min-height: 74px;
+    min-height: 68px;
+    max-height: 112px;
+    overflow-y: auto;
+    resize: none;
     padding: 8px 10px;
     font-size: 13px;
   }

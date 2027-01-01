@@ -492,7 +492,8 @@ export function habitResolutionProgress(
       if (day >= periodStart && day <= logEnd && Number.isFinite(value)) achieved += value
     }
     const total = target * weeks
-    return { achieved, target: total, percent: Math.min(100, Math.round((achieved / total) * 100)) }
+    const rawPct = Math.min(100, Math.round((achieved / total) * 100))
+    return { achieved, target: total, percent: achieved > 0 ? Math.max(1, rawPct) : 0 }
   }
   let scheduledDays = 0
   const totalDays = daysBetween(periodStart, fullEnd)
@@ -503,7 +504,8 @@ export function habitResolutionProgress(
     if (day <= logEnd) achieved += habit.logs[day] ?? 0
   }
   const total = target * Math.max(1, scheduledDays)
-  return { achieved, target: total, percent: Math.min(100, Math.round((achieved / total) * 100)) }
+  const rawPct = Math.min(100, Math.round((achieved / total) * 100))
+  return { achieved, target: total, percent: achieved > 0 ? Math.max(1, rawPct) : 0 }
 }
 
 export type ResolutionProgress = ResolutionStats & {

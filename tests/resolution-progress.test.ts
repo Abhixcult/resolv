@@ -138,6 +138,21 @@ describe('step-vs-habit resolution progress rules', () => {
     const factors = resolutionProgressFactors(res, [], [habit], '2027-01-01')
     assert.match(factors, /^From linked habit:/)
   })
+
+  it('shows at least 1% on day 1 of a full-year daily habit when logged', () => {
+    const res = makeResolution({
+      startDate: '2027-01-01',
+      endDate: '2027-12-31',
+      linkedHabitId: 'hab-1',
+    })
+    const habit = makeHabit({
+      target: 8,
+      logs: { '2027-01-01': 8 },
+    })
+    const progress = resolutionProgress(res, [], [habit], '2027-01-01')
+    assert.equal(progress.percent, 1)
+    assert.equal(progress.done, false)
+  })
 })
 
 describe('step tap increment helpers', () => {
