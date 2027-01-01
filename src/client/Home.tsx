@@ -730,105 +730,6 @@ export function Home({
         )}
       </section>
 
-      {data.resolutions.length > 0 && (
-        <section className="res-dash-section" aria-label="Resolutions progress">
-          <div className="res-dash-grid">
-            {data.resolutions.slice(0, 6).map((res) => {
-              const cat = data.categories.find((c) => c.id === res.categoryId)
-              const meta = THEME_META[cat?.theme ?? 'other']
-              const progress = resolutionProgress(res, data.steps, workspace.habits, today)
-              const factors = resolutionProgressFactors(res, data.steps, workspace.habits, today)
-              const orderedSteps = sortStepsForDisplay(
-                data.steps.filter((s) => s.resolutionId === res.id),
-              )
-              const nextStep = orderedSteps.find((s) => !s.done)
-              const lastDone = [...orderedSteps].reverse().find((s) => s.done)
-              const undoStep =
-                nextStep && nextStep.target !== null && nextStep.current > 0
-                  ? nextStep
-                  : lastDone
-              const nextInc = nextStep ? stepIncrement(nextStep) : 1
-              const undoInc = undoStep ? stepIncrement(undoStep) : 1
-              return (
-                <div
-                  key={res.id}
-                  className="bento-card res-dash-card"
-                  data-theme={cat?.theme ?? 'other'}
-                  style={
-                    {
-                      ['--tone' as string]: meta.accent,
-                      ['--tone-soft' as string]: meta.soft,
-                      ['--tone-deep' as string]: meta.deep,
-                    } as CSSProperties
-                  }
-                >
-                  <div className="res-dash-top">
-                    <span className="goal-meta-pill" style={{ color: meta.deep, background: meta.soft }}>
-                      {cat?.name ?? 'Goal'}
-                    </span>
-                    <Ring percent={progress.percent} color={meta.accent} track="var(--line)" size={44} stroke={5} tip={factors}>
-                      <small style={{ fontSize: 10, fontWeight: 700 }}>{progress.percent}%</small>
-                    </Ring>
-                  </div>
-                  <a href={`#/c/${res.categoryId}`} className="res-dash-title">{res.title}</a>
-                  <div className="bar progress-tip" data-tip={factors} tabIndex={0} aria-label={factors}>
-                    <i style={{ width: `${progress.percent}%`, background: meta.accent }} />
-                  </div>
-                  {progress.stepsTotal === 0 && progress.linkedHabits.length > 0 && (
-                    <small className="res-dash-habit">
-                      From habit: {progress.habitPercent ?? 0}% · {progress.linkedHabits[0]!.title}
-                    </small>
-                  )}
-                  {progress.stepsTotal > 0 && progress.linkedHabits.length > 0 && (
-                    <small className="res-dash-habit">
-                      Progress from steps · linked habit: {progress.linkedHabits[0]!.title}
-                    </small>
-                  )}
-                  <div className="res-dash-foot">
-                    <small className="muted">{progress.stepsDone}/{progress.stepsTotal} steps</small>
-                    <span className="res-dash-actions">
-                      {undoStep && (
-                        <button
-                          type="button"
-                          className="quick undo-quick"
-                          disabled={busyId !== null}
-                          title={
-                            undoStep.target !== null
-                              ? `Take back ${formatNumber(undoInc)} ${undoStep.unit}`
-                              : 'Undo this step'
-                          }
-                          onClick={() =>
-                            undoStep.target !== null
-                              ? void subtractOne(undoStep.id)
-                              : void reopenStep(undoStep.id)
-                          }
-                        >
-                          {undoStep.target !== null ? `−${formatNumber(undoInc)} ${undoStep.unit}` : 'Undo'}
-                        </button>
-                      )}
-                      {nextStep && (
-                        <button
-                          type="button"
-                          className="quick"
-                          disabled={busyId !== null}
-                          onClick={() =>
-                            nextStep.target !== null
-                              ? void addOne(nextStep.id)
-                              : void completeStep(nextStep.id)
-                          }
-                        >
-                          {nextStep.target !== null ? `+${formatNumber(nextInc)} ${nextStep.unit}` : 'Done'}
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
       <div className="bento-dashboard" data-tour="bento">
         <div className="section-head" style={{ marginBottom: -4 }}>
           <div>
@@ -863,6 +764,112 @@ export function Home({
             onHabitComplete={(habit) => onCelebrateHabit?.(habit)}
           />
         </div>
+
+        {data.resolutions.length > 0 && (
+          <section className="res-dash-section" aria-label="Resolutions progress">
+            <div className="section-head" style={{ marginBottom: 4 }}>
+              <div>
+                <h2>Resolutions</h2>
+                <p>Progress on your {year} goals.</p>
+              </div>
+              <a href="#/resolutions" className="muted link">View all →</a>
+            </div>
+            <div className="res-dash-grid">
+              {data.resolutions.slice(0, 6).map((res) => {
+                const cat = data.categories.find((c) => c.id === res.categoryId)
+                const meta = THEME_META[cat?.theme ?? 'other']
+                const progress = resolutionProgress(res, data.steps, workspace.habits, today)
+                const factors = resolutionProgressFactors(res, data.steps, workspace.habits, today)
+                const orderedSteps = sortStepsForDisplay(
+                  data.steps.filter((s) => s.resolutionId === res.id),
+                )
+                const nextStep = orderedSteps.find((s) => !s.done)
+                const lastDone = [...orderedSteps].reverse().find((s) => s.done)
+                const undoStep =
+                  nextStep && nextStep.target !== null && nextStep.current > 0
+                    ? nextStep
+                    : lastDone
+                const nextInc = nextStep ? stepIncrement(nextStep) : 1
+                const undoInc = undoStep ? stepIncrement(undoStep) : 1
+                return (
+                  <div
+                    key={res.id}
+                    className="bento-card res-dash-card"
+                    data-theme={cat?.theme ?? 'other'}
+                    style={
+                      {
+                        ['--tone' as string]: meta.accent,
+                        ['--tone-soft' as string]: meta.soft,
+                        ['--tone-deep' as string]: meta.deep,
+                      } as CSSProperties
+                    }
+                  >
+                    <div className="res-dash-top">
+                      <span className="goal-meta-pill" style={{ color: meta.deep, background: meta.soft }}>
+                        {cat?.name ?? 'Goal'}
+                      </span>
+                      <Ring percent={progress.percent} color={meta.accent} track="var(--line)" size={44} stroke={5} tip={factors}>
+                        <small style={{ fontSize: 10, fontWeight: 700 }}>{progress.percent}%</small>
+                      </Ring>
+                    </div>
+                    <a href={`#/c/${res.categoryId}`} className="res-dash-title">{res.title}</a>
+                    <div className="bar progress-tip" data-tip={factors} tabIndex={0} aria-label={factors}>
+                      <i style={{ width: `${progress.percent}%`, background: meta.accent }} />
+                    </div>
+                    {progress.stepsTotal === 0 && progress.linkedHabits.length > 0 && (
+                      <small className="res-dash-habit">
+                        From habit: {progress.habitPercent ?? 0}% · {progress.linkedHabits[0]!.title}
+                      </small>
+                    )}
+                    {progress.stepsTotal > 0 && progress.linkedHabits.length > 0 && (
+                      <small className="res-dash-habit">
+                        Progress from steps · linked habit: {progress.linkedHabits[0]!.title}
+                      </small>
+                    )}
+                    <div className="res-dash-foot">
+                      <small className="muted">{progress.stepsDone}/{progress.stepsTotal} steps</small>
+                      <span className="res-dash-actions">
+                        {undoStep && (
+                          <button
+                            type="button"
+                            className="quick undo-quick"
+                            disabled={busyId !== null}
+                            title={
+                              undoStep.target !== null
+                                ? `Take back ${formatNumber(undoInc)} ${undoStep.unit}`
+                                : 'Undo this step'
+                            }
+                            onClick={() =>
+                              undoStep.target !== null
+                                ? void subtractOne(undoStep.id)
+                                : void reopenStep(undoStep.id)
+                            }
+                          >
+                            {undoStep.target !== null ? `−${formatNumber(undoInc)} ${undoStep.unit}` : 'Undo'}
+                          </button>
+                        )}
+                        {nextStep && (
+                          <button
+                            type="button"
+                            className="quick"
+                            disabled={busyId !== null}
+                            onClick={() =>
+                              nextStep.target !== null
+                                ? void addOne(nextStep.id)
+                                : void completeStep(nextStep.id)
+                            }
+                          >
+                            {nextStep.target !== null ? `+${formatNumber(nextInc)} ${nextStep.unit}` : 'Done'}
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )}
 
         <div className="bento-row-lib-sleep">
           <LibraryCard

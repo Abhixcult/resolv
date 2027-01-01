@@ -96,7 +96,8 @@ export function ResolutionModal({
   const [startDate, setStartDate] = useState(resolution?.startDate ?? todayISO())
   const [endDate, setEndDate] = useState(resolution?.endDate ?? yearEndISO())
   const [reminder, setReminder] = useState(resolution?.reminderTime ?? '')
-  const [steps, setSteps] = useState<StepDraft[]>(() => {
+  type ModalStepRow = StepDraft & { customStepSize?: boolean }
+  const [steps, setSteps] = useState<ModalStepRow[]>(() => {
     if (resolution) {
       return sortStepsForDisplay(existingSteps).map((s) => ({
         id: s.id,
@@ -104,6 +105,7 @@ export function ResolutionModal({
         unit: s.unit,
         target: s.target,
         stepSize: s.stepSize ?? null,
+        customStepSize: s.stepSize !== undefined && s.stepSize !== null,
       }))
     }
     return template
@@ -112,6 +114,7 @@ export function ResolutionModal({
           unit: s.unit,
           target: s.target,
           stepSize: s.target !== null ? suggestStepSize(s.target) : null,
+          customStepSize: false,
         }))
       : []
   })
@@ -132,7 +135,7 @@ export function ResolutionModal({
   const meta = THEME_META[theme]
   const year = new Date().getFullYear()
 
-  function updateStepRow(index: number, patch: Partial<StepDraft>) {
+  function updateStepRow(index: number, patch: Partial<ModalStepRow>) {
     setSteps((previous) =>
       previous.map((step, i) => (i === index ? { ...step, ...patch } : step)),
     )
@@ -320,7 +323,9 @@ export function ResolutionModal({
                         unit: num !== null && !step.unit ? meta.unit : step.unit,
                         stepSize:
                           num !== null && Number.isFinite(num) && num > 0
-                            ? step.stepSize ?? suggestStepSize(num)
+                            ? step.customStepSize
+                              ? step.stepSize ?? null
+                              : suggestStepSize(num)
                             : null,
                       })
                     }}
@@ -346,11 +351,12 @@ export function ResolutionModal({
                         const raw = event.target.value
                         updateStepRow(index, {
                           stepSize: raw === '' ? null : Number(raw),
+                          customStepSize: raw !== '',
                         })
                       }}
                       placeholder="Each tap"
                       aria-label="Each-tap amount"
-                      title="Amount added/removed per tap"
+                      title="Amount added or removed per tap (e.g. 5000 out of 50000)"
                     />
                   )}
                   <button

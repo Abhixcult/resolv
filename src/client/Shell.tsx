@@ -736,17 +736,20 @@ export function Shell({
             if (!prev) continue
             const prevSize = prev.stepSize ?? null
             const nextSize = s.stepSize ?? null
+            const nextDone = s.target !== null ? prev.current >= s.target : prev.done
             if (
               prev.title !== s.title ||
               prev.unit !== s.unit ||
               prev.target !== s.target ||
-              prevSize !== nextSize
+              prevSize !== nextSize ||
+              prev.done !== nextDone
             ) {
               const savedStep = await updateStep(user, s.id, {
                 title: s.title,
                 unit: s.unit,
                 target: s.target,
                 stepSize: nextSize,
+                done: nextDone,
               })
               updatedSteps.set(s.id, savedStep)
             }

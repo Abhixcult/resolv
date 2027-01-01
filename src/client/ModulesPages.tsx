@@ -422,6 +422,7 @@ export function JournalPage({
   const [body, setBody] = useState('')
   const [mood, setMood] = useState<JournalEntry['mood']>('good')
   const [areaId, setAreaId] = useState('')
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
   const today = dateISO()
@@ -493,16 +494,38 @@ export function JournalPage({
   function saveEntry(e: React.FormEvent) {
     e.preventDefault()
     if (!body.trim()) return
+    const now = Date.now()
+    if (editingId) {
+      const nextJournal = workspace.journal.map((item) =>
+        item.id === editingId
+          ? {
+              ...item,
+              title: title.trim() || `Reflection · ${item.date}`,
+              body: body.trim(),
+              mood,
+              categoryId: areaId || null,
+              updatedAt: now,
+            }
+          : item,
+      )
+      onSaveWorkspace({ ...workspace, journal: nextJournal })
+      setEditingId(null)
+      setTitle('')
+      setBody('')
+      setAreaId('')
+      setMood('good')
+      return
+    }
     const next: JournalEntry = {
-      id: `jr-${Date.now()}`,
+      id: `jr-${now}`,
       date: today,
       title: title.trim() || `Reflection · ${today}`,
       body: body.trim(),
       mood,
       tags: [],
       categoryId: areaId || null,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     }
     const habits = workspace.habits.map((h) =>
       (h.icon === 'journal' || h.id === 'hab-journal') &&
@@ -513,6 +536,26 @@ export function JournalPage({
     onSaveWorkspace({ ...workspace, habits, journal: [next, ...workspace.journal] })
     setTitle('')
     setBody('')
+  }
+
+  function startEdit(entry: JournalEntry) {
+    setEditingId(entry.id)
+    setTitle(entry.title)
+    setBody(entry.body)
+    setMood(entry.mood)
+    setAreaId(entry.categoryId ?? '')
+    requestAnimationFrame(() => {
+      bodyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      bodyRef.current?.focus()
+    })
+  }
+
+  function cancelEdit() {
+    setEditingId(null)
+    setTitle('')
+    setBody('')
+    setMood('good')
+    setAreaId('')
   }
 
   const entries = workspace.journal.filter((j) =>
@@ -632,7 +675,16 @@ export function JournalPage({
           onChange={(e) => setBody(e.target.value)}
           required
         />
-        <button type="submit" className="primary small" style={{ width: 'fit-content' }}>Save entry</button>
+        <div className="journal-compose-actions">
+          <button type="submit" className="primary small" style={{ width: 'fit-content' }}>
+            {editingId ? 'Update entry' : 'Save entry'}
+          </button>
+          {editingId && (
+            <button type="button" className="ghost small" onClick={cancelEdit}>
+              Cancel
+            </button>
+          )}
+        </div>
       </form>
 
       <div className="journal-list">
@@ -672,14 +724,23 @@ export function JournalPage({
                     )}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="ghost small journal-del-btn"
-                  aria-label="Delete entry"
-                  onClick={() => onSaveWorkspace({ ...workspace, journal: workspace.journal.filter((x) => x.id !== entry.id) })}
-                >
-                  ×
-                </button>
+                <div className="journal-card-actions">
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={() => startEdit(entry)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost small journal-del-btn"
+                    aria-label="Delete entry"
+                    onClick={() => onSaveWorkspace({ ...workspace, journal: workspace.journal.filter((x) => x.id !== entry.id) })}
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
               <div className="journal-body">{renderJournalBody(entry.body)}</div>
             </article>

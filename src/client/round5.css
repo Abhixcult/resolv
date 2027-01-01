@@ -1028,10 +1028,13 @@ html[data-color-mode='dark'] .list-search input {
 
 .step-edit-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 76px 76px 30px;
+  grid-template-columns: minmax(0, 1fr) 70px 70px 30px;
   gap: 6px;
   align-items: center;
   width: 100%;
+}
+.step-edit-row:has(.step-size-input) {
+  grid-template-columns: minmax(0, 1fr) 68px 66px 74px 30px;
 }
 
 .step-edit-row input { width: 100%; min-width: 0; padding: 8px 9px; font-size: 13px; }
@@ -1098,6 +1101,12 @@ html[data-color-mode='dark'] .list-search input {
   .res-form-col { gap: 8px; }
   .res-form-steps .step-editor { max-height: 150px; }
   .step-edit-row { grid-template-columns: minmax(0, 1fr) 52px 58px 26px; gap: 4px; }
+  .step-edit-row:has(.step-size-input) {
+    grid-template-columns: 1fr 1fr 1fr 28px;
+  }
+  .step-edit-row:has(.step-size-input) .step-title-input {
+    grid-column: 1 / -1;
+  }
   .step-edit-row .icon-btn { width: 26px; height: 26px; font-size: 11px; }
   .step-title-input { flex-basis: auto; }
   .area-text strong { padding-right: 54px; }
@@ -11222,4 +11231,42 @@ html[data-color-mode='dark'] .j-icon-btn:hover {
 }
 .journal-blank {
   height: 4px;
+}
+.journal-compose-actions,
+.journal-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* Improved circular checkbox contrast & area color coding */
+.goal-card .step-check,
+.res-card .step-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50% !important;
+  border: 2px solid color-mix(in srgb, var(--tone, var(--accent)) 62%, rgba(43, 38, 34, 0.28));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 10%, transparent);
+  color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.goal-card .step-check:hover,
+.res-card .step-check:hover {
+  border-color: var(--tone, var(--accent));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 22%, transparent);
+  transform: scale(1.06);
+}
+html[data-color-mode='dark'] .goal-card .step-check,
+html[data-color-mode='dark'] .res-card .step-check {
+  background: color-mix(in srgb, var(--tone, #c06a45) 16%, #1f2430);
+  border-color: color-mix(in srgb, var(--tone, #c06a45) 78%, rgba(255, 255, 255, 0.45));
+}
+.goal-card .step-check[aria-pressed='true'],
+.res-card .step-check[aria-pressed='true'],
+.goal-ms-row.done .step-check,
+.res-card .step.done .step-check {
+  background: var(--tone, var(--accent)) !important;
+  border-color: var(--tone, var(--accent)) !important;
+  color: #ffffff !important;
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { AppSelect } from './AppSelect'
 import type { Resolution } from '../shared/types'
 import {
@@ -115,14 +115,22 @@ export function GoalsPage({
                 const linkedHabit = data.workspace.habits.find(
                   (h) => h.id === res.linkedHabitId || h.linkedResolutionId === res.id,
                 )
-                const numericStep =
-                  resSteps.find((s) => s.target !== null && !s.done) ??
-                  resSteps.find((s) => s.target !== null)
                 const displayPct = progress.percent
                 const usesHabits = resSteps.length === 0 && linkedHabit
 
                 return (
-                  <article key={res.id} className="bento-card goal-card">
+                  <article
+                    key={res.id}
+                    className="bento-card goal-card"
+                    data-theme={cat?.theme ?? 'other'}
+                    style={
+                      {
+                        ['--tone' as string]: meta.accent,
+                        ['--tone-soft' as string]: meta.soft,
+                        ['--tone-deep' as string]: meta.deep,
+                      } as CSSProperties
+                    }
+                  >
                     <div className="goal-card-head">
                       <div className="goal-card-title">
                         <span className="goal-meta-pill" style={{ color: meta.deep, background: meta.soft }}>
@@ -140,36 +148,6 @@ export function GoalsPage({
                         </button>
                       </div>
                     </div>
-
-                    {numericStep && (() => {
-                      const inc = stepIncrement(numericStep)
-                      const incLabel = formatNumber(inc)
-                      return (
-                        <div className="goal-numeric-row">
-                          <span>
-                            <strong>{numericStep.current}</strong>{' '}
-                            <small>of {formatNumber(numericStep.target ?? 0)} {numericStep.unit}</small>
-                          </span>
-                          <div className="goal-steppers">
-                            <button
-                              type="button"
-                              aria-label={`Take back ${incLabel} ${numericStep.unit}`}
-                              onClick={() => void actions.logStep(numericStep.id, -inc)}
-                              disabled={numericStep.current <= 0}
-                            >
-                              −{incLabel} {numericStep.unit}
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Add ${incLabel} ${numericStep.unit}`}
-                              onClick={() => void actions.logStep(numericStep.id, inc)}
-                            >
-                              +{incLabel} {numericStep.unit}
-                            </button>
-                          </div>
-                        </div>
-                      )
-                    })()}
 
                     <div className="bar progress-tip" data-tip={factors} tabIndex={0} aria-label={factors}>
                       <i style={{ width: `${displayPct}%`, background: meta.accent }} />

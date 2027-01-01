@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^9.0.0",
