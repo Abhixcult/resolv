@@ -7,10 +7,12 @@ import type {
   HabitColor,
   LifePillar,
   Resolution,
+  Step,
   Theme,
   WorkspaceData,
   YearlySnapshot,
 } from '../shared/types'
+import { daysBetween, resolutionStats, type ResolutionStats } from './game'
 
 /** Every habit gives the same XP, so scoring stays uniform. */
 export const HABIT_XP = 10
@@ -456,6 +458,76 @@ export function habitStreak(habit: Habit, today = dateISO()): number {
 
 export function habitTotalCount(habit: Habit): number {
   return Object.values(habit.logs).reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0)
+}
+
+/**
+ * How far a linked habit has moved inside a resolution time period.
+ * Target = the habit target for every scheduled day (or week) so far.
+ */
+export function habitResolutionProgress(
+  habit: Habit,
+  resolution: Resolution,
+  today = dateISO(),
+): { achieved: number; target: number; percent: number } {
+  const target = Math.max(1, habit.target)
+  const occ = habitOccurrence(habit)
+  const periodStart = resolution.startDate
+  const periodEnd = today < resolution.endDate ? today : resolution.endDate
+  if (occ === 'once') {
+    const achieved = habitTotalCount(habit) > 0 ? 1 : 0
+    return { achieved, target: 1, percent: achieved ? 100 : 0 }
+  }
+  if (periodEnd < periodStart) return { achieved: 0, target, percent: 0 }
+  let achieved = 0
+  if (occ === 'weekly') {
+    const days = Math.max(1, daysBetween(periodStart, periodEnd) + 1)
+    const weeks = Math.max(1, Math.ceil(days / 7))
+    for (const [day, value] of Object.entries(habit.logs)) {
+      if (day >= periodStart && day <= periodEnd && Number.isFinite(value)) achieved += value
+    }
+    const total = target * weeks
+    return { achieved, target: total, percent: Math.min(100, Math.round((achieved / total) * 100)) }
+  }
+  let scheduledDays = 0
+  const totalDays = daysBetween(periodStart, periodEnd)
+  for (let i = 0; i <= totalDays; i++) {
+    const day = addDaysISO(periodStart, i)
+    if (!isHabitScheduledOn(habit, day)) continue
+    scheduledDays++
+    achieved += habit.logs[day] ?? 0
+  }
+  const total = target * Math.max(1, scheduledDays)
+  return { achieved, target: total, percent: Math.min(100, Math.round((achieved / total) * 100)) }
+}
+
+export type ResolutionProgress = ResolutionStats & {
+  linkedHabits: Habit[]
+  habitPercent: number | null
+}
+
+/**
+ * Resolution progress that stays in step with linked habits in real time.
+ * A habit logged today moves the resolution bar right away.
+ */
+export function resolutionProgress(
+  resolution: Resolution,
+  allSteps: Step[],
+  habits: Habit[],
+  today = dateISO(),
+): ResolutionProgress {
+  const base = resolutionStats(resolution, allSteps, today)
+  const linked = habits.filter(
+    (h) => h.id === resolution.linkedHabitId || h.linkedResolutionId === resolution.id,
+  )
+  let habitPercent: number | null = null
+  if (linked.length > 0) {
+    const parts = linked.map((h) => habitResolutionProgress(h, resolution, today).percent)
+    habitPercent = Math.round(parts.reduce((sum, value) => sum + value, 0) / parts.length)
+  }
+  let percent = base.percent
+  if (habitPercent !== null) percent = Math.max(base.percent, habitPercent)
+  const done = base.done || (base.stepsTotal === 0 && habitPercent === 100)
+  return { ...base, percent, done, linkedHabits: linked, habitPercent }
 }
 
 export function xpEarnedOnDay(workspace: WorkspaceData, day = dateISO()): number {

@@ -1,8 +1,8 @@
 import type { Resolution } from '../shared/types'
-import { THEME_META, formatDate, formatNumber, resolutionStats } from './game'
+import { THEME_META, formatDate, formatNumber } from './game'
 import { Ring } from './Ring'
 import type { AppData } from './store'
-import { computeYearSnapshot, dateISO, habitScheduleText } from './workspace'
+import { computeYearSnapshot, dateISO, habitScheduleText, resolutionProgress } from './workspace'
 
 export function VisionPage({
   data,
@@ -16,7 +16,7 @@ export function VisionPage({
   const rows = data.resolutions.map((resolution: Resolution) => {
     const category = data.categories.find((c) => c.id === resolution.categoryId)
     const meta = THEME_META[category?.theme ?? 'other']
-    const stats = resolutionStats(resolution, data.steps, today)
+    const stats = resolutionProgress(resolution, data.steps, data.workspace.habits, today)
     const linkedHabits = data.workspace.habits.filter(
       (h) => h.id === resolution.linkedHabitId || h.linkedResolutionId === resolution.id,
     )

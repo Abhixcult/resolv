@@ -23,7 +23,7 @@ import {
   startAutoSteps,
   stopAutoSteps,
 } from './steps'
-import { navigate } from './store'
+import { navigate, useBackClose } from './store'
 import {
   addDaysISO,
   bookCoverTheme,
@@ -474,6 +474,10 @@ export function HabitsCard({
   const [menuAnchor, setMenuAnchor] = useState({ x: 0, y: 0 })
   const [editHabit, setEditHabit] = useState<Habit | null>(null)
   const [showAdd, setShowAdd] = useState(false)
+  useBackClose(showAdd, () => {
+    setShowAdd(false)
+    setEditHabit(null)
+  })
   const [newTitle, setNewTitle] = useState('')
   const [newTarget, setNewTarget] = useState('1')
   const [newUnit, setNewUnit] = useState('')

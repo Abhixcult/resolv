@@ -1,14 +1,14 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
-import type { Category, Resolution, Step, WorkspaceData } from '../shared/types'
+import type { Category, Habit, Resolution, Step, WorkspaceData } from '../shared/types'
 import {
   CATEGORY_TEMPLATES,
   THEME_META,
   formatDate,
   formatNumber,
-  resolutionStats,
   stepPercent,
   type Template,
 } from './game'
+import { resolutionProgress } from './workspace'
 import { ThemeMark, ThemeScene } from './illustrations'
 import { Ring } from './Ring'
 import { navigate, useSwipeBack, type Actions } from './store'
@@ -18,17 +18,19 @@ function ResolutionCard({
   resolution,
   category,
   allSteps,
+  habits,
   actions,
   onEdit,
 }: {
   resolution: Resolution
   category: Category
   allSteps: Step[]
+  habits: Habit[]
   actions: Actions
   onEdit: () => void
 }) {
   const meta = THEME_META[category.theme]
-  const stats = resolutionStats(resolution, allSteps)
+  const stats = resolutionProgress(resolution, allSteps, habits)
   const [busyStep, setBusyStep] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [newTitle, setNewTitle] = useState('')
@@ -201,17 +203,46 @@ function ResolutionCard({
                     </div>
                   )}
                 </div>
-                {step.target !== null && !step.done && (
+                {step.target !== null && (
+                  <span className="step-steppers">
+                    <button
+                      className="quick undo-quick"
+                      aria-label={`Take back 1 ${step.unit} from ${step.title}`}
+                      disabled={busyStep !== null || step.current <= 0}
+                      onClick={() =>
+                        void run(step.id, async () => {
+                          await actions.logStep(step.id, -1)
+                        })
+                      }
+                    >
+                      −1 {step.unit}
+                    </button>
+                    {!step.done && (
+                      <button
+                        className="quick"
+                        disabled={busyStep !== null}
+                        onClick={() =>
+                          void run(step.id, async () => {
+                            await actions.logStep(step.id, 1)
+                          })
+                        }
+                      >
+                        +1 {step.unit}
+                      </button>
+                    )}
+                  </span>
+                )}
+                {step.done && step.target === null && (
                   <button
-                    className="quick"
+                    className="quick undo-quick"
                     disabled={busyStep !== null}
                     onClick={() =>
                       void run(step.id, async () => {
-                        await actions.logStep(step.id, 1)
+                        await actions.setStepDone(step.id, false)
                       })
                     }
                   >
-                    +1 {step.unit}
+                    Undo
                   </button>
                 )}
                 <button
@@ -451,7 +482,9 @@ export function CategoryPage({
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
   useSwipeBack(() => navigate('/'))
-  const statsList = resolutions.map((resolution) => resolutionStats(resolution, steps))
+  const statsList = resolutions.map((resolution) =>
+    resolutionProgress(resolution, steps, workspace.habits),
+  )
   const avg =
     statsList.length === 0
       ? 0
@@ -570,6 +603,7 @@ export function CategoryPage({
                 resolution={resolution}
                 category={category}
                 allSteps={steps}
+                habits={workspace.habits}
                 actions={actions}
                 onEdit={() => onEditResolution(resolution)}
               />

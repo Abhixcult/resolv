@@ -357,10 +357,11 @@ export async function logStep(
   const ref = doc(db, 'users', uid(user), 'steps', id)
   const snap = await getDoc(ref)
   const step = snap.data() as Step
-  const newCurrent = Math.min(step.target || Infinity, step.current + amount)
-  const wasDone = step.done
-  const done = wasDone || (step.target !== null && newCurrent >= (step.target || 0))
-  const doneAt = done ? (step.doneAt || Date.now()) : null
+  const maxTarget = step.target !== null ? step.target : Infinity
+  const newCurrent = Math.max(0, Math.min(maxTarget, step.current + amount))
+  // Undo must work: if the count drops below the target, the step reopens.
+  const done = step.target !== null && newCurrent >= step.target
+  const doneAt = done ? (step.done && step.doneAt ? step.doneAt : Date.now()) : null
   const now = Date.now()
   const updatedStep = {
     ...step,
@@ -388,7 +389,7 @@ export async function logStep(
       const stepsRef = collection(db, 'users', uid(user), 'steps')
       const stepsSnap = await getDocs(query(stepsRef, where('resolutionId', '==', step.resolutionId)))
       const allSteps = stepsSnap.docs.map((d) => d.data() as Step)
-      const allDone = allSteps.length > 0 && allSteps.every((s) => s.done || s.id === id ? done : s.done)
+      const allDone = allSteps.length > 0 && allSteps.every((s) => (s.id === id ? done : s.done))
       if (allDone && res.completedAt === null) {
         await updateDoc(resRef, { completedAt: Date.now(), updatedAt: Date.now() })
         completedNow = true

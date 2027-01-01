@@ -6,6 +6,7 @@ import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Pref
 import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
 import { THEME_META } from './game'
+import { useBackClose } from './store'
 import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme, resolvedHabitColor } from './workspace'
 
 const THEME_DOT = Object.fromEntries(
@@ -710,6 +711,7 @@ function HistoryHabitModal({
   onDelete: () => void
   onClose: () => void
 }) {
+  useBackClose(true, onClose)
   const matchedCat =
     categories.find((c) => c.id === habit.categoryId) ??
     categories.find((c) => pillarForTheme(c.theme) === habit.pillar)
@@ -903,6 +905,7 @@ export function HistoryPage({
   ]
   const [editing, setEditing] = useState<Habit | null>(null)
   const [deleteConfirmHabit, setDeleteConfirmHabit] = useState<Habit | null>(null)
+  useBackClose(Boolean(deleteConfirmHabit), () => setDeleteConfirmHabit(null))
   const [filter, setFilter] = useState<'all' | 'done' | 'open'>('all')
   const [areaFilter, setAreaFilter] = useState('')
   const [search, setSearch] = useState('')

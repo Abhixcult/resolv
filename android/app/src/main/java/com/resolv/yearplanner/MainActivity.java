@@ -28,18 +28,11 @@ public class MainActivity extends BridgeActivity {
         handleInviteIntent(getIntent());
 
         // Android 13+ uses the predictive back gesture. Register a callback so
-        // swiping from the screen edge goes back one page instead of exiting.
+        // swiping from the screen edge goes back one step inside the app.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     0,
-                    () -> {
-                        WebView wv = getBridge().getWebView();
-                        if (wv != null && wv.canGoBack()) {
-                            wv.goBack();
-                        } else {
-                            finish();
-                        }
-                    }
+                    this::handleAppBack
             );
         }
     }
@@ -198,13 +191,31 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /**
+     * Back asks the web app first: it closes an open pop-up, or moves to the
+     * Today page. Only the Today page lets the app leave.
+     */
+    private void handleAppBack() {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null) {
+            finish();
+            return;
+        }
+        webView.evaluateJavascript(
+                "(function(){try{return window.__resolvBack ? !!window.__resolvBack() : false}catch(e){return false}})()",
+                value -> {
+                    WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                    if ("true".equals(value)) return;
+                    if (wv != null && wv.canGoBack()) {
+                        wv.goBack();
+                    } else {
+                        finish();
+                    }
+                });
+    }
+
     @Override
     public void onBackPressed() {
-        WebView webView = getBridge().getWebView();
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        handleAppBack();
     }
 }

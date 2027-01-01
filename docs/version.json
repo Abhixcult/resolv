@@ -1,7 +1,7 @@
 {
   "version": "1.0.1",
-  "build": "1.0.1-7781e36b",
-  "publishedAt": "2027-01-01T09:06:25.628Z",
+  "build": "1.0.1-5505a124",
+  "publishedAt": "2027-01-01T09:34:25.742Z",
   "apkUrl": "https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk",
-  "notes": "Move resolutions between areas, taller searchable dropdowns, searchable lists, and cleaner open buttons."
+  "notes": "Undo buttons for steps and progress, linked-habit progress bars, uniform area cards, no card outlines, better contrast, pop-up back handling, and working mobile dropdowns."
 }

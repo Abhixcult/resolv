@@ -485,14 +485,44 @@ export type ResolutionStats = {
   timePercent: number
 }
 
+/**
+ * Order steps the way a person moves through them. Steps that measure the same
+ * unit with a number target go smallest first (52 kg, 55 kg, 60 kg), so the
+ * next thing to mark is always the smallest reachable mark.
+ */
+export function sortStepsForDisplay<T extends Step>(allSteps: T[]): T[] {
+  const sorted = [...allSteps].sort(
+    (a, b) => a.position - b.position || a.createdAt - b.createdAt,
+  )
+  const groups = new Map<string, T[]>()
+  for (const step of sorted) {
+    if (step.target === null || step.target <= 0) continue
+    const key = (step.unit || '').trim().toLowerCase()
+    const group = groups.get(key)
+    if (group) group.push(step)
+    else groups.set(key, [step])
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue
+    const slots = group.map((step) => sorted.indexOf(step)).sort((a, b) => a - b)
+    const byTarget = [...group].sort(
+      (a, b) => (a.target ?? 0) - (b.target ?? 0) || a.position - b.position,
+    )
+    slots.forEach((slot, index) => {
+      sorted[slot] = byTarget[index]!
+    })
+  }
+  return sorted
+}
+
 export function resolutionStats(
   resolution: Resolution,
   allSteps: Step[],
   today = todayISO(),
 ): ResolutionStats {
-  const steps = allSteps
-    .filter((step) => step.resolutionId === resolution.id)
-    .sort((a, b) => a.position - b.position || a.createdAt - b.createdAt)
+  const steps = sortStepsForDisplay(
+    allSteps.filter((step) => step.resolutionId === resolution.id),
+  )
   const stepsDone = steps.filter((step) => step.done).length
   const done = resolution.completedAt !== null ||
     (steps.length > 0 && stepsDone === steps.length)

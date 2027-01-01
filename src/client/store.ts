@@ -90,6 +90,83 @@ export function navigate(path: string): void {
   window.location.hash = path
 }
 
+// --- Pop-up back handling -------------------------------------------------
+// Back (browser, Android button or edge swipe) closes the open pop-up first.
+// It must never move the page behind the pop-up.
+
+type ModalEntry = { id: number; close: () => void }
+const modalStack: ModalEntry[] = []
+let modalSeq = 0
+let ignorePops = 0
+let popListenerReady = false
+
+function onModalPop() {
+  if (ignorePops > 0) {
+    ignorePops--
+    return
+  }
+  const top = modalStack[modalStack.length - 1]
+  if (!top) return
+  modalStack.pop()
+  top.close()
+}
+
+function ensurePopListener() {
+  if (popListenerReady || typeof window === 'undefined') return
+  popListenerReady = true
+  window.addEventListener('popstate', onModalPop)
+}
+
+export function hasOpenModal(): boolean {
+  return modalStack.length > 0
+}
+
+/** Close the top-most pop-up. Returns true when a pop-up was closed. */
+export function closeTopModal(): boolean {
+  const top = modalStack[modalStack.length - 1]
+  if (!top) return false
+  modalStack.pop()
+  top.close()
+  return true
+}
+
+/**
+ * Use inside any pop-up / dialog. Opening the pop-up adds one history entry,
+ * so a back gesture closes only the pop-up. Closing it by a button removes
+ * that entry again.
+ */
+export function useBackClose(active: boolean, onClose: () => void): void {
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    if (!active || typeof window === 'undefined') return
+    ensurePopListener()
+    const id = ++modalSeq
+    modalStack.push({ id, close: () => closeRef.current() })
+    try {
+      window.history.pushState({ ...(window.history.state ?? {}), resolvModal: id }, '')
+    } catch {
+      // Ignore history errors in restricted WebViews.
+    }
+    return () => {
+      const index = modalStack.findIndex((entry) => entry.id === id)
+      if (index >= 0) {
+        // Closed by a button or tap outside: take back the history entry we added.
+        modalStack.splice(index, 1)
+        try {
+          const state = (window.history.state ?? {}) as { resolvModal?: number }
+          if (state.resolvModal === id) {
+            ignorePops++
+            window.history.back()
+          }
+        } catch {
+          ignorePops = Math.max(0, ignorePops - 1)
+        }
+      }
+    }
+  }, [active])
+}
+
 // Phones go back with a swipe from the left edge, like a native app.
 export function useSwipeBack(onBack: () => void): void {
   const handler = useRef(onBack)
@@ -113,6 +190,8 @@ export function useSwipeBack(onBack: () => void): void {
       if (!touch) return
       const dx = touch.clientX - startX
       const dy = Math.abs(touch.clientY - startY)
+      // A pop-up on top owns the swipe first: close it, do not move the page.
+      if (hasOpenModal()) return
       if (dx > 70 && dy < 60) handler.current()
     }
     window.addEventListener('touchstart', onStart, { passive: true })

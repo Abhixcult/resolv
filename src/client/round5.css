@@ -10475,3 +10475,199 @@ html[data-color-mode='dark'] .res-new-habit-box {
   padding: 7px 12px;
   font-size: 12.5px;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 27: Uniform area cards, clean resolution cards, undo buttons,*/
+/*  linked-habit progress, and stronger contrast everywhere           */
+/* ------------------------------------------------------------------ */
+
+/* Readable muted text on light cream pages */
+:root {
+  --muted: #6b6157;
+}
+
+/* ----- Area cards: progress bar always sits above the Open row ----- */
+.area-card {
+  padding-bottom: 12px;
+}
+.area-card .area-bar {
+  margin-top: auto;
+  margin-right: 0;
+  height: 6px;
+  flex: none;
+}
+.area-card .area-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 28px;
+  flex: none;
+}
+.area-card .area-links-mini {
+  padding-right: 0;
+  margin-right: auto;
+}
+.area-card .area-go {
+  position: static;
+  right: auto;
+  bottom: auto;
+  flex: none;
+  transform: none;
+}
+.area-card:hover .area-go {
+  transform: translateX(2px);
+}
+.area-text small {
+  opacity: 1;
+  font-weight: 600;
+  color: var(--tone-deep);
+}
+html[data-color-mode='dark'] .area-links-mini span {
+  background: rgba(255, 255, 255, 0.16);
+  color: #f2f5fb;
+}
+.area-links-mini span {
+  color: #332c25;
+  font-weight: 700;
+}
+
+/* ----- Resolution cards: only the card, no coloured outer outline --- */
+.res-card,
+.res-dash-card,
+.goal-card {
+  border: 1px solid var(--line) !important;
+  outline: none !important;
+  box-shadow: var(--shadow-soft) !important;
+}
+html[data-color-mode='dark'] .res-card,
+html[data-color-mode='dark'] .res-dash-card,
+html[data-color-mode='dark'] .goal-card {
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow: 0 10px 24px -20px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* ----- Undo / minus-one controls ------------------------------------ */
+.step-steppers {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.res-dash-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.quick.undo-quick {
+  background: var(--cream);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+.quick.undo-quick:hover {
+  background: #fff;
+  color: var(--ink);
+}
+.quick.undo-quick:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+html[data-color-mode='dark'] .quick.undo-quick {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #eef1f7;
+}
+html[data-color-mode='dark'] .quick.undo-quick:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.res-dash-habit {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ----- Contrast pass: pills, links, banners, dark & light ---------- */
+.area-link-head a {
+  color: var(--tone-deep, var(--accent-deep));
+  background: color-mix(in srgb, var(--tone-soft, var(--accent-soft)) 48%, #ffffff);
+  border-color: color-mix(in srgb, var(--tone, var(--accent)) 40%, transparent);
+}
+html[data-color-mode='dark'] .area-link-head a {
+  background: color-mix(in srgb, var(--tone, #b4532a) 24%, #232836);
+  border-color: color-mix(in srgb, var(--tone, #b4532a) 55%, transparent);
+  color: color-mix(in srgb, var(--tone, #b4532a) 28%, #ffffff);
+}
+html[data-color-mode='dark'] .area-link-head a:hover {
+  background: color-mix(in srgb, var(--tone, #b4532a) 40%, #232836);
+  color: #fff;
+}
+html[data-color-mode='dark'] .area-link-card a:not(.area-link-head a) {
+  color: color-mix(in srgb, var(--tone, #b4532a) 30%, #ffffff);
+}
+.area-link-head h3 span {
+  background: color-mix(in srgb, var(--tone, #b4532a) 14%, var(--cream));
+  color: var(--tone-deep, var(--ink));
+  font-weight: 800;
+}
+html[data-color-mode='dark'] .area-link-head h3 span {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f2f5fb;
+}
+.cat-tagline {
+  color: var(--tone-deep, var(--ink));
+}
+.cat-stats span {
+  color: var(--tone-deep, var(--ink));
+}
+.cat-stats strong {
+  color: var(--tone-deep, var(--ink));
+}
+html[data-color-mode='dark'] .cat-tagline,
+html[data-color-mode='dark'] .cat-stats span {
+  color: #eef1f7;
+}
+html[data-color-mode='dark'] .cat-stats strong {
+  color: #fff;
+}
+.area-text strong {
+  color: var(--tone-deep, var(--ink));
+}
+html[data-color-mode='dark'] .area-text small {
+  color: #dfe4ee;
+}
+.res-why,
+.goal-quote {
+  color: var(--muted);
+}
+html[data-color-mode='dark'] .res-why,
+html[data-color-mode='dark'] .goal-quote,
+html[data-color-mode='dark'] .hint,
+html[data-color-mode='dark'] .field-hint,
+html[data-color-mode='dark'] .muted {
+  color: #c3cad9;
+}
+html[data-color-mode='dark'] .goal-ms-row.done span {
+  color: #aeb6c7;
+}
+.quick {
+  font-weight: 700;
+}
+html[data-color-mode='dark'] .res-dash-card .goal-meta-pill,
+html[data-color-mode='dark'] .goal-meta-pill {
+  color: #1f232c !important;
+}
+
+/* AppSelect inside pop-ups: allow touch scrolling even while the page is frozen */
+.app-select-menu,
+.app-select-list {
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch;
+}
+.app-select-menu {
+  overscroll-behavior: contain;
+}

@@ -16,7 +16,7 @@ import {
   type TemplateStep,
 } from './game'
 import { ThemeMark, ThemeScene } from './illustrations'
-import type { CategoryDraft, NewHabitDraft, ResolutionDraft } from './store'
+import { useBackClose, type CategoryDraft, type NewHabitDraft, type ResolutionDraft } from './store'
 
 export function Modal({
   title,
@@ -31,6 +31,8 @@ export function Modal({
   wide?: boolean
   children: ReactNode
 }) {
+  // Back closes this pop-up only; the page behind it stays where it is.
+  useBackClose(true, onClose)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -372,6 +374,7 @@ export function CategoryModal({
   const [banner, setBanner] = useState<BannerId>(category?.banner ?? 'theme')
   const [previewBanner, setPreviewBanner] = useState<BannerId | null>(null)
   const [showAllPreview, setShowAllPreview] = useState(false)
+  useBackClose(showAllPreview, () => setShowAllPreview(false))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const meta = THEME_META[theme]

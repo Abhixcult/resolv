@@ -76,6 +76,7 @@ import { CelebrationOverlay, type CelebrationData } from './Celebration'
 import { askPermission, buzz, permissionState, playChime, showNotification, tapFeedback, unlockAudio } from './notify'
 import { clearGcalToken, consumeGcalLoginFlag, getGcalToken, syncEventToGoogleCalendar } from './gcal'
 import {
+  closeTopModal,
   navigate,
   useRoute,
   type Actions,
@@ -258,6 +259,23 @@ export function Shell({
   const [moreOpen, setMoreOpen] = useState(false)
   const [showTop, setShowTop] = useState(false)
   const year = new Date().getFullYear()
+
+  // Android hardware back and edge swipe: close a pop-up first, then go to the
+  // Today page, and only leave the app from the Today page.
+  useEffect(() => {
+    const w = window as unknown as { __resolvBack?: () => boolean }
+    w.__resolvBack = () => {
+      if (closeTopModal()) return true
+      if (route !== '/') {
+        navigate('/')
+        return true
+      }
+      return false
+    }
+    return () => {
+      delete w.__resolvBack
+    }
+  }, [route])
 
   const load = useCallback(async () => {
     setError('')

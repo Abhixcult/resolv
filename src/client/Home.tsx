@@ -10,6 +10,7 @@ import {
   greetingFor,
   phaseFor,
   resolutionStats,
+  sortStepsForDisplay,
   type Badge,
   type LevelInfo,
   type Template,
@@ -27,7 +28,7 @@ import {
 import { BadgeArt, StreakFlame, ThemeMark, ThemeScene, streakFlameTier } from './illustrations'
 import { tapFeedback } from './notify'
 import { Ring } from './Ring'
-import { dateISO, isHabitDoneOn, xpEarnedOnDay } from './workspace'
+import { dateISO, isHabitDoneOn, resolutionProgress, xpEarnedOnDay } from './workspace'
 import { loadWeather, type Weather, type WeatherIcon } from './weather'
 import type { Actions, AppData } from './store'
 import { navigate } from './store'
@@ -204,7 +205,9 @@ function areaProgress(
   const percents =
     resolutions.length === 0
       ? [0]
-      : resolutions.map((item) => resolutionStats(item, data.steps).percent)
+      : resolutions.map(
+          (item) => resolutionProgress(item, data.steps, ws.habits, today).percent,
+        )
   return {
     resolutions: resolutions.length,
     percent: Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length),
@@ -379,9 +382,9 @@ export function Home({
         continue
       const category = data.categories.find((item) => item.id === resolution.categoryId)
       if (!category) continue
-      const mine = data.steps
-        .filter((step) => step.resolutionId === resolution.id && !step.done)
-        .sort((a, b) => a.position - b.position)
+      const mine = sortStepsForDisplay(
+        data.steps.filter((step) => step.resolutionId === resolution.id && !step.done),
+      )
       if (mine.length === 0) continue
       if (data.steps.some((step) => step.resolutionId === resolution.id && step.done)) {
         // Started resolutions first: suggest the next unfinished step.
@@ -393,9 +396,9 @@ export function Home({
       if (started.has(resolution.id) || resolution.completedAt !== null) continue
       const category = data.categories.find((item) => item.id === resolution.categoryId)
       if (!category) continue
-      const mine = data.steps
-        .filter((step) => step.resolutionId === resolution.id && !step.done)
-        .sort((a, b) => a.position - b.position)
+      const mine = sortStepsForDisplay(
+        data.steps.filter((step) => step.resolutionId === resolution.id && !step.done),
+      )
       if (mine.length > 0)
         rows.push({ resolutionId: resolution.id, resolutionTitle: resolution.title, category, step: mine[0]! })
     }
@@ -423,6 +426,32 @@ export function Home({
       await actions.logStep(stepId, 1)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save progress.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function subtractOne(stepId: string) {
+    if (busyId) return
+    setBusyId(stepId)
+    setError('')
+    try {
+      await actions.logStep(stepId, -1)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not undo progress.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function reopenStep(stepId: string) {
+    if (busyId) return
+    setBusyId(stepId)
+    setError('')
+    try {
+      await actions.setStepDone(stepId, false)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not undo the step.')
     } finally {
       setBusyId(null)
     }
@@ -657,24 +686,26 @@ export function Home({
                   <div className="area-bar">
                     <i style={{ width: `${info.percent}%` }} />
                   </div>
-                  {(info.habits > 0 || info.books > 0 || info.journal > 0 || info.finance > 0) && (
-                    <div className="area-links-mini" aria-label="Linked items">
-                      {info.habits > 0 && (
-                        <span title={`Habits: ${info.habitsDone} of ${info.habits} done today`}>
-                          🔥 {info.habitsDone}/{info.habits}
-                        </span>
-                      )}
-                      {info.books > 0 && <span title={`Books: ${info.books}`}>📚 {info.books}</span>}
-                      {info.journal > 0 && <span title={`Journal entries: ${info.journal}`}>📓 {info.journal}</span>}
-                      {info.finance > 0 && <span title={`Money entries: ${info.finance}`}>💰 {info.finance}</span>}
-                    </div>
-                  )}
-                  <span className="area-go">
-                    <span>Open</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="m9 6 6 6-6 6" />
-                    </svg>
-                  </span>
+                  <div className="area-foot">
+                    {(info.habits > 0 || info.books > 0 || info.journal > 0 || info.finance > 0) && (
+                      <div className="area-links-mini" aria-label="Linked items">
+                        {info.habits > 0 && (
+                          <span title={`Habits: ${info.habitsDone} of ${info.habits} done today`}>
+                            🔥 {info.habitsDone}/{info.habits}
+                          </span>
+                        )}
+                        {info.books > 0 && <span title={`Books: ${info.books}`}>📚 {info.books}</span>}
+                        {info.journal > 0 && <span title={`Journal entries: ${info.journal}`}>📓 {info.journal}</span>}
+                        {info.finance > 0 && <span title={`Money entries: ${info.finance}`}>💰 {info.finance}</span>}
+                      </div>
+                    )}
+                    <span className="area-go">
+                      <span>Open</span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </span>
+                  </div>
                 </a>
               )
             })}
@@ -689,37 +720,62 @@ export function Home({
             {data.resolutions.slice(0, 6).map((res) => {
               const cat = data.categories.find((c) => c.id === res.categoryId)
               const meta = THEME_META[cat?.theme ?? 'other']
-              const stats = resolutionStats(res, data.steps)
-              const nextStep = data.steps
-                .filter((s) => s.resolutionId === res.id && !s.done)
-                .sort((a, b) => a.position - b.position)[0]
+              const progress = resolutionProgress(res, data.steps, workspace.habits, today)
+              const orderedSteps = sortStepsForDisplay(
+                data.steps.filter((s) => s.resolutionId === res.id),
+              )
+              const nextStep = orderedSteps.find((s) => !s.done)
+              const lastDone = [...orderedSteps].reverse().find((s) => s.done)
               return (
                 <div key={res.id} className="bento-card res-dash-card">
                   <div className="res-dash-top">
                     <span className="goal-meta-pill" style={{ color: meta.deep, background: meta.soft }}>
                       {cat?.name ?? 'Goal'}
                     </span>
-                    <Ring percent={stats.percent} color={meta.accent} track="var(--line)" size={44} stroke={5}>
-                      <small style={{ fontSize: 10, fontWeight: 700 }}>{stats.percent}%</small>
+                    <Ring percent={progress.percent} color={meta.accent} track="var(--line)" size={44} stroke={5}>
+                      <small style={{ fontSize: 10, fontWeight: 700 }}>{progress.percent}%</small>
                     </Ring>
                   </div>
                   <a href={`#/c/${res.categoryId}`} className="res-dash-title">{res.title}</a>
-                  <div className="bar"><i style={{ width: `${stats.percent}%`, background: meta.accent }} /></div>
+                  <div className="bar"><i style={{ width: `${progress.percent}%`, background: meta.accent }} /></div>
+                  {progress.linkedHabits.length > 0 && (
+                    <small className="res-dash-habit">
+                      From habits: {progress.habitPercent ?? 0}% · {progress.linkedHabits[0]!.title}
+                    </small>
+                  )}
                   <div className="res-dash-foot">
-                    <small className="muted">{stats.stepsDone}/{stats.stepsTotal} steps</small>
-                    {nextStep && (
-                      <button
-                        type="button"
-                        className="quick"
-                        onClick={() =>
-                          nextStep.target !== null
-                            ? void addOne(nextStep.id)
-                            : void completeStep(nextStep.id)
-                        }
-                      >
-                        {nextStep.target !== null ? `+1 ${nextStep.unit}` : 'Done'}
-                      </button>
-                    )}
+                    <small className="muted">{progress.stepsDone}/{progress.stepsTotal} steps</small>
+                    <span className="res-dash-actions">
+                      {lastDone && (
+                        <button
+                          type="button"
+                          className="quick ghost-quick"
+                          disabled={busyId !== null}
+                          title={lastDone.target !== null ? `Take back 1 ${lastDone.unit}` : 'Undo this step'}
+                          onClick={() =>
+                            lastDone.target !== null
+                              ? void subtractOne(lastDone.id)
+                              : void reopenStep(lastDone.id)
+                          }
+                        >
+                          {lastDone.target !== null ? `−1 ${lastDone.unit}` : 'Undo'}
+                        </button>
+                      )}
+                      {nextStep && (
+                        <button
+                          type="button"
+                          className="quick"
+                          disabled={busyId !== null}
+                          onClick={() =>
+                            nextStep.target !== null
+                              ? void addOne(nextStep.id)
+                              : void completeStep(nextStep.id)
+                          }
+                        >
+                          {nextStep.target !== null ? `+1 ${nextStep.unit}` : 'Done'}
+                        </button>
+                      )}
+                    </span>
                   </div>
                 </div>
               )

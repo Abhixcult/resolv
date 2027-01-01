@@ -44,6 +44,46 @@ export function AppSelect({
     return options.filter((o) => o.label.toLowerCase().includes(q))
   }, [options, query])
 
+  function place() {
+    if (!btnRef.current) return
+    const r = btnRef.current.getBoundingClientRect()
+    const vw = window.innerWidth
+    // Use the visual viewport so an open keyboard does not squeeze the list.
+    const vv = window.visualViewport
+    const vh = vv ? vv.height : window.innerHeight
+    const topLimit = vv ? vv.offsetTop : 0
+    const needed = Math.min(480, options.length * 38 + (showSearch ? 52 : 0) + 18)
+    const spaceBelow = topLimit + vh - r.bottom - 10
+    const spaceAbove = r.top - topLimit - 10
+    const best = Math.max(spaceBelow, spaceAbove)
+    // If the list cannot fit beside the button, open a tall sheet over most of the screen.
+    if (needed > best && vh - 16 > best + 30) {
+      const width = Math.min(360, vw - 16)
+      setPos({
+        left: Math.max(8, (vw - width) / 2),
+        top: topLimit + 8,
+        width,
+        maxH: vh - 16,
+      })
+    } else if (spaceBelow >= spaceAbove) {
+      const width = Math.max(180, Math.min(340, Math.max(r.width, 200)))
+      setPos({
+        left: Math.max(8, Math.min(r.left, vw - width - 8)),
+        top: r.bottom + 4,
+        width,
+        maxH: Math.max(140, Math.min(needed, spaceBelow)),
+      })
+    } else {
+      const width = Math.max(180, Math.min(340, Math.max(r.width, 200)))
+      setPos({
+        left: Math.max(8, Math.min(r.left, vw - width - 8)),
+        bottom: window.innerHeight - r.top + 4,
+        width,
+        maxH: Math.max(140, Math.min(needed, spaceAbove)),
+      })
+    }
+  }
+
   useEffect(() => {
     if (!open) return
     const onDown = (e: PointerEvent) => {
@@ -54,57 +94,38 @@ export function AppSelect({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
-    const onResize = () => setOpen(false)
+    // Keep the list anchored to its button. Do NOT close it on resize: an
+    // Android keyboard opening fires resize and used to collapse the list.
+    const onMove = () => requestAnimationFrame(place)
     window.addEventListener('pointerdown', onDown)
     window.addEventListener('keydown', onKey)
-    window.addEventListener('resize', onResize)
+    window.addEventListener('resize', onMove)
+    window.addEventListener('scroll', onMove, true)
+    window.visualViewport?.addEventListener('resize', onMove)
+    window.visualViewport?.addEventListener('scroll', onMove)
     return () => {
       window.removeEventListener('pointerdown', onDown)
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', onResize)
+      window.removeEventListener('resize', onMove)
+      window.removeEventListener('scroll', onMove, true)
+      window.visualViewport?.removeEventListener('resize', onMove)
+      window.visualViewport?.removeEventListener('scroll', onMove)
     }
   }, [open])
 
   function toggle() {
     if (disabled) return
-    if (!open && btnRef.current) {
-      const r = btnRef.current.getBoundingClientRect()
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      const needed = Math.min(480, options.length * 38 + (showSearch ? 52 : 0) + 18)
-      const spaceBelow = vh - r.bottom - 10
-      const spaceAbove = r.top - 10
-      const best = Math.max(spaceBelow, spaceAbove)
-      // If the list cannot fit beside the button, open a tall sheet over most of the screen.
-      if (needed > best && vh - 16 > best + 30) {
-        const width = Math.min(360, vw - 16)
-        setPos({
-          left: Math.max(8, (vw - width) / 2),
-          top: 8,
-          width,
-          maxH: vh - 16,
-        })
-      } else if (spaceBelow >= spaceAbove) {
-        const width = Math.max(180, Math.min(320, r.width))
-        setPos({
-          left: Math.max(8, Math.min(r.left, vw - width - 8)),
-          top: r.bottom + 4,
-          width,
-          maxH: Math.max(120, Math.min(needed, spaceBelow)),
-        })
-      } else {
-        const width = Math.max(180, Math.min(320, r.width))
-        setPos({
-          left: Math.max(8, Math.min(r.left, vw - width - 8)),
-          bottom: vh - r.top + 4,
-          width,
-          maxH: Math.max(120, Math.min(needed, spaceAbove)),
-        })
-      }
+    if (!open) {
+      place()
       setQuery('')
     }
     setOpen((v) => !v)
   }
+
+  const autoFocusSearch =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: fine)').matches
 
   return (
     <>
@@ -158,7 +179,7 @@ export function AppSelect({
                   value={query}
                   placeholder="Search…"
                   aria-label="Search options"
-                  autoFocus
+                  autoFocus={autoFocusSearch}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </div>

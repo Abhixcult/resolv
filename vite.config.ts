@@ -40,7 +40,7 @@ export default defineConfig({
           build: buildId,
           publishedAt: new Date().toISOString(),
           apkUrl: 'https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk',
-          notes: 'Move resolutions between areas, taller searchable dropdowns, searchable lists, and cleaner open buttons.',
+          notes: 'Undo buttons for steps and progress, linked-habit progress bars, uniform area cards, no card outlines, better contrast, pop-up back handling, and working mobile dropdowns.',
         }
         try {
           writeFileSync(resolve(outDir, 'version.json'), JSON.stringify(manifest, null, 2))

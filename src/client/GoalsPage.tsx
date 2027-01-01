@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { AppSelect } from './AppSelect'
 import type { Resolution } from '../shared/types'
-import { THEME_META, formatDate, resolutionStats } from './game'
+import { THEME_META, formatDate, resolutionStats, sortStepsForDisplay } from './game'
 import { Ring } from './Ring'
 import type { Actions, AppData } from './store'
-import { habitTotalCount } from './workspace'
+import { habitTotalCount, resolutionProgress } from './workspace'
 
 export function GoalsPage({
   data,
@@ -110,18 +110,16 @@ export function GoalsPage({
             {visibleResolutions.map((res) => {
               const cat = data.categories.find((c) => c.id === res.categoryId)
               const meta = THEME_META[cat?.theme ?? 'other']
-              const stats = resolutionStats(res, data.steps)
-              const resSteps = data.steps
-                .filter((s) => s.resolutionId === res.id)
-                .sort((a, b) => a.position - b.position)
+              const progress = resolutionProgress(res, data.steps, data.workspace.habits)
+              const resSteps = sortStepsForDisplay(
+                data.steps.filter((s) => s.resolutionId === res.id),
+              )
               const linkedHabit = data.workspace.habits.find(
                 (h) => h.id === res.linkedHabitId || h.linkedResolutionId === res.id,
               )
               const linkedTotal = linkedHabit ? habitTotalCount(linkedHabit) : 0
               const numericStep = resSteps.find((s) => s.target !== null)
-              const displayPct = linkedHabit && numericStep?.target
-                ? Math.min(100, Math.round((linkedTotal / numericStep.target) * 100))
-                : stats.percent
+              const displayPct = progress.percent
 
               return (
                 <article key={res.id} className="bento-card goal-card">
