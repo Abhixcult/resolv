@@ -344,7 +344,7 @@ export function Shell({
     void load()
   }, [load])
 
-  // Real-time Firestore sync across Web App and Android APK + refresh on foreground/focus.
+  // Real-time Firestore sync across Web App and Android APK.
   useEffect(() => {
     const unsub = subscribeUserData(user, {
       onWorkspace: (workspace) =>
@@ -359,22 +359,8 @@ export function Shell({
         setData((prev) => (prev ? { ...prev, steps } : prev)),
     })
 
-    const refreshSilent = () => {
-      void loadAllData(user)
-        .then((fresh) => setData(fresh))
-        .catch(() => {})
-    }
-    const onVis = () => {
-      if (document.visibilityState === 'visible') refreshSilent()
-    }
-    window.addEventListener('focus', refreshSilent)
-    document.addEventListener('visibilitychange', onVis)
-    document.addEventListener('resume', refreshSilent)
     return () => {
       unsub()
-      window.removeEventListener('focus', refreshSilent)
-      document.removeEventListener('visibilitychange', onVis)
-      document.removeEventListener('resume', refreshSilent)
     }
   }, [user])
 
@@ -1074,6 +1060,7 @@ export function Shell({
           await setStepDone(user, stepId, done)
         } catch (err) {
           setData(currentData)
+          closeCelebration()
           throw err
         }
         return
@@ -1112,6 +1099,7 @@ export function Shell({
           await logStep(user, stepId, amount)
         } catch (err) {
           setData(currentData)
+          closeCelebration()
           throw err
         }
         return

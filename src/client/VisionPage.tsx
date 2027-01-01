@@ -1,6 +1,6 @@
 import type { Resolution } from '../shared/types'
 import { THEME_META, formatDate, formatNumber } from './game'
-import { ProgressTablePopover, Ring } from './Ring'
+import { ProgressBar, Ring } from './Ring'
 import type { AppData } from './store'
 import { computeYearSnapshot, dateISO, habitScheduleText, resolutionProgress, resolutionProgressFactorRows, resolutionProgressFactors } from './workspace'
 
@@ -212,10 +212,7 @@ export function VisionPage({
                             ? `From habit: ${linkedHabits[0]!.title}`
                             : 'No steps yet'}
                       </strong>
-                      <div className="bar progress-tip" tabIndex={0} aria-label={factors}>
-                        <i style={{ width: `${stats.percent}%`, background: meta.accent }} />
-                        <ProgressTablePopover rows={factorRows} />
-                      </div>
+                      <ProgressBar className="bar" widthPercent={stats.percent} color={meta.accent} label={factors} rows={factorRows} />
                       <small>
                         {resolution.startDate === resolution.endDate
                           ? formatDate(resolution.startDate)

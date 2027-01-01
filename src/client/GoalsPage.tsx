@@ -9,7 +9,7 @@ import {
   sortStepsForDisplay,
   stepIncrement,
 } from './game'
-import { ProgressTablePopover, Ring } from './Ring'
+import { ProgressBar, Ring } from './Ring'
 import type { Actions, AppData } from './store'
 import { resolutionProgress, resolutionProgressFactorRows, resolutionProgressFactors } from './workspace'
 
@@ -150,10 +150,7 @@ export function GoalsPage({
                       </div>
                     </div>
 
-                    <div className="bar progress-tip" tabIndex={0} aria-label={factors}>
-                      <i style={{ width: `${displayPct}%`, background: meta.accent }} />
-                      <ProgressTablePopover rows={factorRows} />
-                    </div>
+                    <ProgressBar className="bar" widthPercent={displayPct} color={meta.accent} label={factors} rows={factorRows} />
 
                     {resSteps.length > 0 && (
                       <div className="goal-milestones">

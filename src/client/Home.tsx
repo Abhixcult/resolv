@@ -28,7 +28,7 @@ import {
 } from './BentoWidgets'
 import { BadgeArt, StreakFlame, ThemeMark, ThemeScene, streakFlameTier } from './illustrations'
 import { tapFeedback } from './notify'
-import { ProgressTablePopover, Ring } from './Ring'
+import { ProgressBar, Ring } from './Ring'
 import { dateISO, isHabitDoneOn, resolutionProgress, resolutionProgressFactorRows, resolutionProgressFactors, xpEarnedOnDay, type ProgressFactorRow } from './workspace'
 import { loadWeather, type Weather, type WeatherIcon } from './weather'
 import type { Actions, AppData } from './store'
@@ -704,14 +704,7 @@ export function Home({
                       {info.percent}% done
                     </small>
                   </div>
-                  <div
-                    className="area-bar progress-tip"
-                    tabIndex={0}
-                    aria-label={info.tip}
-                  >
-                    <i style={{ width: `${info.percent}%` }} />
-                    <ProgressTablePopover rows={info.tipRows} />
-                  </div>
+                  <ProgressBar className="area-bar" widthPercent={info.percent} label={info.tip} rows={info.tipRows} />
                   <div className="area-foot">
                     {(info.habits > 0 || info.books > 0 || info.journal > 0 || info.finance > 0) && (
                       <div className="area-links-mini" aria-label="Linked items">
@@ -824,10 +817,7 @@ export function Home({
                       </Ring>
                     </div>
                     <a href={`#/c/${res.categoryId}`} className="res-dash-title">{res.title}</a>
-                    <div className="bar progress-tip" tabIndex={0} aria-label={factors}>
-                      <i style={{ width: `${progress.percent}%`, background: meta.accent }} />
-                      <ProgressTablePopover rows={factorRows} />
-                    </div>
+                    <ProgressBar className="bar" widthPercent={progress.percent} color={meta.accent} label={factors} rows={factorRows} />
                     {progress.stepsTotal === 0 && progress.linkedHabits.length > 0 && (
                       <small className="res-dash-habit">
                         From habit: {progress.habitPercent ?? 0}% · {progress.linkedHabits[0]!.title}
