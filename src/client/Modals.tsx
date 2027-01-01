@@ -130,6 +130,7 @@ export function ResolutionModal({
   const [nhCadence, setNhCadence] = useState<'once' | 'daily' | 'weekly'>('daily')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [mobileTab, setMobileTab] = useState<'details' | 'steps'>('details')
   const category = categories.find((item) => item.id === categoryId)
   const theme: Theme = category?.theme ?? 'other'
   const meta = THEME_META[theme]
@@ -149,28 +150,48 @@ export function ResolutionModal({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (!title.trim()) return setError('Add a title for your resolution.')
-    if (!categoryId) return setError('Pick an area for this resolution.')
-    if (!startDate || !endDate) return setError('Pick a start date and an end date.')
-    if (endDate < startDate)
+    if (!title.trim()) {
+      setMobileTab('details')
+      return setError('Add a title for your resolution.')
+    }
+    if (!categoryId) {
+      setMobileTab('details')
+      return setError('Pick an area for this resolution.')
+    }
+    if (!startDate || !endDate) {
+      setMobileTab('details')
+      return setError('Pick a start date and an end date.')
+    }
+    if (endDate < startDate) {
+      setMobileTab('details')
       return setError('The end date must be on or after the start date.')
-    if (why.trim().length > 300) return setError('Keep the note under 300 characters.')
+    }
+    if (why.trim().length > 300) {
+      setMobileTab('details')
+      return setError('Keep the note under 300 characters.')
+    }
     const cleanSteps: StepDraft[] = []
     for (const step of steps) {
       if (!step.title.trim() && step.target === null && !step.unit.trim()) continue
-      if (!step.title.trim()) return setError('Every step needs a short title.')
+      if (!step.title.trim()) {
+        setMobileTab('steps')
+        return setError('Every step needs a short title.')
+      }
       let target: number | null = null
       let stepSize: number | null = null
       if (step.target !== null) {
         if (!Number.isFinite(step.target) || step.target <= 0) {
+          setMobileTab('steps')
           return setError('A step target must be more than 0.')
         }
         target = step.target
         if (step.stepSize !== undefined && step.stepSize !== null) {
           if (!Number.isFinite(step.stepSize) || step.stepSize <= 0) {
+            setMobileTab('steps')
             return setError('Each-tap amount must be more than 0.')
           }
           if (step.stepSize > target) {
+            setMobileTab('steps')
             return setError('Each-tap amount must not be more than the target.')
           }
           stepSize = step.stepSize
@@ -215,8 +236,28 @@ export function ResolutionModal({
       onClose={onClose}
     >
       <form className="form res-form" onSubmit={submit}>
+        <div className="res-modal-tabs" role="tablist" aria-label="Resolution sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'details'}
+            className={mobileTab === 'details' ? 'active' : ''}
+            onClick={() => setMobileTab('details')}
+          >
+            Details
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'steps'}
+            className={mobileTab === 'steps' ? 'active' : ''}
+            onClick={() => setMobileTab('steps')}
+          >
+            Steps &amp; Habits ({steps.length})
+          </button>
+        </div>
         <div className="res-form-grid">
-        <div className="res-form-col">
+        <div className={`res-form-col ${mobileTab === 'details' ? 'res-col-active' : 'res-col-inactive'}`}>
         <label className="field">
           <span>What do you want to achieve?</span>
           <input
@@ -296,7 +337,7 @@ export function ResolutionModal({
         </div>
         </div>
 
-        <div className="res-form-col res-form-steps">
+        <div className={`res-form-col res-form-steps ${mobileTab === 'steps' ? 'res-col-active' : 'res-col-inactive'}`}>
           <div className="field">
             <span>Steps to get there ({steps.length})</span>
             <div className="step-editor">
@@ -536,6 +577,7 @@ export function CategoryModal({
   useBackClose(showAllPreview, () => setShowAllPreview(false))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [mobileTab, setMobileTab] = useState<'details' | 'steps'>('details')
   const meta = THEME_META[theme]
   const activePreviewId = previewBanner ?? banner
   const activePreviewMeta = BANNER_TEMPLATES.find((item) => item.id === activePreviewId) ?? BANNER_TEMPLATES[0]!

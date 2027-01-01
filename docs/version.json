@@ -1,7 +1,7 @@
 {
   "version": "1.0.1",
-  "build": "1.0.1-b34e27fb",
-  "publishedAt": "2027-01-01T12:03:10.095Z",
+  "build": "1.0.1-af3829fe",
+  "publishedAt": "2027-01-01T12:08:10.230Z",
   "apkUrl": "https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk",
   "notes": "Steps decide resolution progress, habit-only progress for step-free goals, compact resolution cards, tap-size steps, progress hover details, single-fold celebrations, and in-app APK update checks."
 }

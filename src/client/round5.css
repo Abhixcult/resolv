@@ -11298,7 +11298,79 @@ html[data-color-mode='dark'] .res-card .step-check {
   flex-direction: column;
   gap: 10px;
 }
+.res-modal-tabs {
+  display: none;
+}
 @media (max-width: 640px) {
+  .res-modal-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--cream);
+    border: 1px solid var(--line);
+  }
+  .res-modal-tabs button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 8px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .res-modal-tabs button.active {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  }
+  html[data-color-mode='dark'] .res-modal-tabs {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  html[data-color-mode='dark'] .res-modal-tabs button.active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+  .res-col-inactive {
+    display: none !important;
+  }
+  .res-form-steps .step-editor {
+    max-height: calc(100dvh - 280px);
+  }
+  .hab-modal .modal-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hab-modal .modal-field {
+    min-width: 0;
+  }
+  .hab-modal .modal-field.full {
+    grid-column: 1 / -1;
+  }
+  .journal-mood-row > *,
+  .journal-head-copy,
+  .goal-card-title,
+  .res-title,
+  .res-dash-card,
+  .upnext-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .step-steppers,
+  .res-dash-actions,
+  .upnext-actions {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .cheer-card,
+  .complete-card {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
   .journal-banner-side {
     width: 100%;
     align-items: stretch;
