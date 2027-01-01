@@ -9,7 +9,13 @@ export type AppData = {
   workspace: WorkspaceData
 }
 
-export type StepDraft = { title: string; unit: string; target: number | null; stepSize?: number | null }
+export type StepDraft = {
+  id?: string
+  title: string
+  unit: string
+  target: number | null
+  stepSize?: number | null
+}
 
 export type NewHabitDraft = {
   title: string

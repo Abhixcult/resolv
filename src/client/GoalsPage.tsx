@@ -63,16 +63,14 @@ export function GoalsPage({
 
   return (
     <div className="page goals-page" data-tour="goals">
-      <div className="page-banner banner-resolutions">
-        <div className="page-banner-copy">
+      <div className="goals-top">
+        <div>
           <span className="eyebrow">Resolutions</span>
           <h1>Your {year} resolutions</h1>
-          <p>
-            Set meaningful goals, break them into steps, and link daily habits so every check-in moves your year forward.
-          </p>
-          <span className="page-banner-meta">{activeCount} active · {doneCount} achieved</span>
+          <p className="muted">{activeCount} active · {doneCount} achieved</p>
         </div>
-        <div className="page-banner-actions">
+
+        <div className="goals-top-actions">
           <button type="button" className="primary small" onClick={onNewResolution}>
             + Resolution
           </button>
@@ -159,14 +157,14 @@ export function GoalsPage({
                               onClick={() => void actions.logStep(numericStep.id, -inc)}
                               disabled={numericStep.current <= 0}
                             >
-                              −{incLabel}
+                              −{incLabel} {numericStep.unit}
                             </button>
                             <button
                               type="button"
                               aria-label={`Add ${incLabel} ${numericStep.unit}`}
                               onClick={() => void actions.logStep(numericStep.id, inc)}
                             >
-                              +{incLabel}
+                              +{incLabel} {numericStep.unit}
                             </button>
                           </div>
                         </div>
@@ -179,27 +177,66 @@ export function GoalsPage({
 
                     {resSteps.length > 0 && (
                       <div className="goal-milestones">
-                        {resSteps.map((step) => (
-                          <div key={step.id} className={`goal-ms-row ${step.done ? 'done' : ''}`}>
-                            <button
-                              type="button"
-                              className="step-check"
-                              aria-label={step.done ? `Reopen step: ${step.title}` : `Complete step: ${step.title}`}
-                              aria-pressed={step.done}
-                              onClick={() => void actions.setStepDone(step.id, !step.done)}
-                            >
-                              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M5 12.5l4.5 4.5L19 7.5" />
-                              </svg>
-                            </button>
-                            <span className="goal-ms-title">{step.title}</span>
-                            {step.target !== null && (
-                              <small className="goal-ms-count">
-                                {formatNumber(step.current)}/{formatNumber(step.target)} {step.unit}
-                              </small>
-                            )}
-                          </div>
-                        ))}
+                        {resSteps.map((step) => {
+                          const inc = stepIncrement(step)
+                          const incLabel = formatNumber(inc)
+                          return (
+                            <div key={step.id} className={`goal-ms-row ${step.done ? 'done' : ''}`}>
+                              <button
+                                type="button"
+                                className="step-check"
+                                aria-label={step.done ? `Reopen step: ${step.title}` : `Complete step: ${step.title}`}
+                                aria-pressed={step.done}
+                                onClick={() => void actions.setStepDone(step.id, !step.done)}
+                              >
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                </svg>
+                              </button>
+                              <div className="goal-ms-main">
+                                <span className="goal-ms-title">{step.title}</span>
+                                {step.target !== null && (
+                                  <small className="goal-ms-count">
+                                    {formatNumber(step.current)}/{formatNumber(step.target)} {step.unit}
+                                  </small>
+                                )}
+                              </div>
+                              {step.target !== null ? (
+                                <span className="step-steppers">
+                                  <button
+                                    type="button"
+                                    className="quick undo-quick"
+                                    aria-label={`Take back ${incLabel} ${step.unit} from ${step.title}`}
+                                    disabled={step.current <= 0}
+                                    onClick={() => void actions.logStep(step.id, -inc)}
+                                  >
+                                    −{incLabel} {step.unit}
+                                  </button>
+                                  {!step.done && (
+                                    <button
+                                      type="button"
+                                      className="quick"
+                                      aria-label={`Add ${incLabel} ${step.unit} to ${step.title}`}
+                                      onClick={() => void actions.logStep(step.id, inc)}
+                                    >
+                                      +{incLabel} {step.unit}
+                                    </button>
+                                  )}
+                                </span>
+                              ) : (
+                                step.done && (
+                                  <button
+                                    type="button"
+                                    className="quick undo-quick"
+                                    onClick={() => void actions.setStepDone(step.id, false)}
+                                  >
+                                    Undo
+                                  </button>
+                                )
+                              )}
+                            </div>
+                          )
+                        })}
                       </div>
                     )}
 

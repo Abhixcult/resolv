@@ -986,13 +986,27 @@ export function Home({
                     </small>
                   </div>
                   {step.target !== null ? (
-                    <button
-                      className="quick"
-                      disabled={busyId === step.id}
-                      onClick={() => void addOne(step.id)}
-                    >
-                      +{formatNumber(stepIncrement(step))} {step.unit}
-                    </button>
+                    <span className="upnext-actions">
+                      {step.current > 0 && (
+                        <button
+                          type="button"
+                          className="quick undo-quick"
+                          disabled={busyId === step.id}
+                          aria-label={`Take back ${formatNumber(stepIncrement(step))} ${step.unit} from ${step.title}`}
+                          onClick={() => void subtractOne(step.id)}
+                        >
+                          −{formatNumber(stepIncrement(step))} {step.unit}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="quick"
+                        disabled={busyId === step.id}
+                        onClick={() => void addOne(step.id)}
+                      >
+                        +{formatNumber(stepIncrement(step))} {step.unit}
+                      </button>
+                    </span>
                   ) : (
                     <button
                       className="check-btn"

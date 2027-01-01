@@ -722,6 +722,60 @@ export function Shell({
               }
             : previous,
         )
+        if (draft.steps !== undefined && data) {
+          const existing = data.steps.filter((s) => s.resolutionId === id)
+          const keptIds = new Set(draft.steps.map((s) => s.id).filter(Boolean) as string[])
+          const removedIds = new Set(existing.filter((s) => !keptIds.has(s.id)).map((s) => s.id))
+          for (const stepId of removedIds) {
+            await deleteStep(user, stepId)
+          }
+          const updatedSteps = new Map<string, Step>()
+          for (const s of draft.steps) {
+            if (!s.id) continue
+            const prev = existing.find((item) => item.id === s.id)
+            if (!prev) continue
+            const prevSize = prev.stepSize ?? null
+            const nextSize = s.stepSize ?? null
+            if (
+              prev.title !== s.title ||
+              prev.unit !== s.unit ||
+              prev.target !== s.target ||
+              prevSize !== nextSize
+            ) {
+              const savedStep = await updateStep(user, s.id, {
+                title: s.title,
+                unit: s.unit,
+                target: s.target,
+                stepSize: nextSize,
+              })
+              updatedSteps.set(s.id, savedStep)
+            }
+          }
+          const createdSteps: Step[] = []
+          for (const s of draft.steps) {
+            if (s.id) continue
+            const created = await createStep(user, id, {
+              title: s.title,
+              unit: s.unit,
+              target: s.target,
+              stepSize: s.stepSize ?? null,
+            })
+            createdSteps.push(created)
+          }
+          setData((previous) =>
+            previous
+              ? {
+                  ...previous,
+                  steps: [
+                    ...previous.steps
+                      .filter((s) => !removedIds.has(s.id))
+                      .map((s) => updatedSteps.get(s.id) ?? s),
+                    ...createdSteps,
+                  ],
+                }
+              : previous,
+          )
+        }
         if ((draft.linkedHabitIds || (draft.newHabits && draft.newHabits.length > 0)) && data) {
           const linkedSet = new Set(draft.linkedHabitIds ?? [])
           const cat = data.categories.find((c) => c.id === result.categoryId)
@@ -1646,6 +1700,11 @@ export function Shell({
           preset={resModal.preset}
           categories={data.categories}
           habits={data.workspace.habits}
+          steps={
+            resModal.resolution
+              ? data.steps.filter((s) => s.resolutionId === resModal.resolution!.id)
+              : []
+          }
           onClose={() => setResModal(null)}
           onSave={(draft) => actions.saveResolution(draft, resModal.resolution?.id)}
         />

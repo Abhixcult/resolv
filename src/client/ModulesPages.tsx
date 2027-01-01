@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AppSelect } from './AppSelect'
 import { AppDateInput, AppTimeInput } from './AppDateTime'
@@ -337,6 +337,78 @@ export function LibraryPage({
   )
 }
 
+function renderInlineJournal(text: string): ReactNode[] {
+  const parts: ReactNode[] = []
+  const token = /(\*\*[^*]+\*\*|\*[^*]+\*|~~[^~]+~~)/g
+  let last = 0
+  let match: RegExpExecArray | null
+  let key = 0
+  while ((match = token.exec(text)) !== null) {
+    if (match.index > last) {
+      parts.push(text.slice(last, match.index))
+    }
+    const raw = match[0]
+    if (raw.startsWith('**')) {
+      parts.push(<strong key={`b-${key++}`}>{raw.slice(2, -2)}</strong>)
+    } else if (raw.startsWith('~~')) {
+      parts.push(<s key={`s-${key++}`}>{raw.slice(2, -2)}</s>)
+    } else {
+      parts.push(<em key={`i-${key++}`}>{raw.slice(1, -1)}</em>)
+    }
+    last = match.index + raw.length
+  }
+  if (last < text.length) {
+    parts.push(text.slice(last))
+  }
+  return parts
+}
+
+function renderJournalBody(body: string): ReactNode {
+  const lines = body.split('\n')
+  return lines.map((line, idx) => {
+    const trimmed = line.trimStart()
+    if (trimmed.startsWith('## ')) {
+      return (
+        <h4 key={idx} className="journal-h">
+          {renderInlineJournal(trimmed.slice(3))}
+        </h4>
+      )
+    }
+    if (trimmed.startsWith('> ')) {
+      return (
+        <blockquote key={idx} className="journal-quote">
+          {renderInlineJournal(trimmed.slice(2))}
+        </blockquote>
+      )
+    }
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      return (
+        <div key={idx} className="journal-li">
+          <span aria-hidden="true">•</span>
+          <span>{renderInlineJournal(trimmed.slice(2))}</span>
+        </div>
+      )
+    }
+    const numMatch = trimmed.match(/^(\d+\.)\s+(.*)$/)
+    if (numMatch) {
+      return (
+        <div key={idx} className="journal-li">
+          <span className="journal-li-num">{numMatch[1]}</span>
+          <span>{renderInlineJournal(numMatch[2] ?? '')}</span>
+        </div>
+      )
+    }
+    if (line === '') {
+      return <div key={idx} className="journal-blank" />
+    }
+    return (
+      <p key={idx} className="journal-p">
+        {renderInlineJournal(line)}
+      </p>
+    )
+  })
+}
+
 export function JournalPage({
   workspace,
   categories,
@@ -351,7 +423,61 @@ export function JournalPage({
   const [mood, setMood] = useState<JournalEntry['mood']>('good')
   const [areaId, setAreaId] = useState('')
   const [search, setSearch] = useState('')
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null)
   const today = dateISO()
+
+  function applyFormat(prefix: string, suffix = '', placeholder = 'text') {
+    const el = bodyRef.current
+    if (!el) {
+      setBody((prev) => `${prev}${prefix}${placeholder}${suffix}`)
+      return
+    }
+    const start = el.selectionStart ?? body.length
+    const end = el.selectionEnd ?? body.length
+    const selected = body.slice(start, end)
+    const inner = selected || placeholder
+    const next = body.slice(0, start) + prefix + inner + suffix + body.slice(end)
+    setBody(next)
+    requestAnimationFrame(() => {
+      el.focus()
+      const cursorStart = start + prefix.length
+      el.setSelectionRange(cursorStart, cursorStart + inner.length)
+    })
+  }
+
+  function applyLinePrefix(prefix: string) {
+    const el = bodyRef.current
+    if (!el) {
+      setBody((prev) => `${prev}${prev && !prev.endsWith('\n') ? '\n' : ''}${prefix}`)
+      return
+    }
+    const start = el.selectionStart ?? body.length
+    const lineStart = body.lastIndexOf('\n', Math.max(0, start - 1)) + 1
+    const next = body.slice(0, lineStart) + prefix + body.slice(lineStart)
+    setBody(next)
+    requestAnimationFrame(() => {
+      el.focus()
+      const pos = start + prefix.length
+      el.setSelectionRange(pos, pos)
+    })
+  }
+
+  function insertIcon(icon: string) {
+    const el = bodyRef.current
+    if (!el) {
+      setBody((prev) => `${prev}${icon}`)
+      return
+    }
+    const start = el.selectionStart ?? body.length
+    const end = el.selectionEnd ?? body.length
+    const next = body.slice(0, start) + icon + body.slice(end)
+    setBody(next)
+    requestAnimationFrame(() => {
+      el.focus()
+      const pos = start + icon.length
+      el.setSelectionRange(pos, pos)
+    })
+  }
   const dedupCategories = categories.filter(
     (c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i,
   )
@@ -460,7 +586,46 @@ export function JournalPage({
             ]}
           />
         </div>
+        <div className="journal-toolbar" role="toolbar" aria-label="Text formatting and icons">
+          <div className="journal-format-btns">
+            <button type="button" className="j-tool-btn" title="Bold" onClick={() => applyFormat('**', '**', 'bold')}>
+              <strong>B</strong>
+            </button>
+            <button type="button" className="j-tool-btn" title="Italic" onClick={() => applyFormat('*', '*', 'italic')}>
+              <em>I</em>
+            </button>
+            <button type="button" className="j-tool-btn" title="Strikethrough" onClick={() => applyFormat('~~', '~~', 'text')}>
+              <s>S</s>
+            </button>
+            <button type="button" className="j-tool-btn" title="Heading" onClick={() => applyLinePrefix('## ')}>
+              H
+            </button>
+            <button type="button" className="j-tool-btn" title="Bullet list" onClick={() => applyLinePrefix('- ')}>
+              • List
+            </button>
+            <button type="button" className="j-tool-btn" title="Numbered list" onClick={() => applyLinePrefix('1. ')}>
+              1. List
+            </button>
+            <button type="button" className="j-tool-btn" title="Quote" onClick={() => applyLinePrefix('> ')}>
+              ❝
+            </button>
+          </div>
+          <div className="journal-icon-strip" aria-label="Insert icon">
+            {['✨', '💡', '🌿', '🔥', '❤️', '🎯', '📚', '🙏', '⚡', '☀️', '🌙', '💪'].map((icon) => (
+              <button
+                key={icon}
+                type="button"
+                className="j-icon-btn"
+                title={`Insert ${icon}`}
+                onClick={() => insertIcon(icon)}
+              >
+                {icon}
+              </button>
+            ))}
+          </div>
+        </div>
         <textarea
+          ref={bodyRef}
           rows={4}
           placeholder="What happened today? What are you grateful for?"
           value={body}
@@ -495,25 +660,28 @@ export function JournalPage({
                 {cover.motif === 'lines' && <svg viewBox="0 0 60 60" width="52" height="52"><path d="M8 20h44M8 32h44M8 44h28" stroke={cover.accent} strokeWidth="4" strokeLinecap="round" opacity="0.35" /></svg>}
               </span>
               <div className="bento-head">
-                <div>
+                <div className="journal-head-copy">
                   <h3>{entry.title}</h3>
-                  <small className="muted">{entry.date} · Mood: {entry.mood}</small>
-                  {entry.categoryId && (
-                    <span className="area-link-chip">
-                      <i style={{ background: THEME_DOT[categories.find((c) => c.id === entry.categoryId)?.theme ?? 'mind'] }} />
-                      {categories.find((c) => c.id === entry.categoryId)?.name ?? 'Area'}
-                    </span>
-                  )}
+                  <div className="journal-meta-line">
+                    <small className="muted">{entry.date} · Mood: {entry.mood}</small>
+                    {entry.categoryId && (
+                      <span className="area-link-chip">
+                        <i style={{ background: THEME_DOT[categories.find((c) => c.id === entry.categoryId)?.theme ?? 'mind'] }} />
+                        {categories.find((c) => c.id === entry.categoryId)?.name ?? 'Area'}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <button
                   type="button"
-                  className="ghost small"
+                  className="ghost small journal-del-btn"
+                  aria-label="Delete entry"
                   onClick={() => onSaveWorkspace({ ...workspace, journal: workspace.journal.filter((x) => x.id !== entry.id) })}
                 >
                   ×
                 </button>
               </div>
-              <p className="journal-body">{entry.body}</p>
+              <div className="journal-body">{renderJournalBody(entry.body)}</div>
             </article>
             )
           })

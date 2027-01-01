@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { AppSelect } from './AppSelect'
 import { AppDateInput, AppTimeInput } from './AppDateTime'
-import type { BannerId, Category, Habit, Resolution, Theme } from '../shared/types'
+import type { BannerId, Category, Habit, Resolution, Step, Theme } from '../shared/types'
 import { THEMES } from '../shared/types'
 import {
   BANNER_TEMPLATES,
@@ -9,14 +9,15 @@ import {
   THEME_META,
   addDaysISO,
   daysBetween,
+  sortStepsForDisplay,
+  suggestStepSize,
   whyIdeas,
   todayISO,
   yearEndISO,
   type Template,
-  type TemplateStep,
 } from './game'
 import { ThemeMark, ThemeScene } from './illustrations'
-import { useBackClose, type CategoryDraft, type NewHabitDraft, type ResolutionDraft } from './store'
+import { useBackClose, type CategoryDraft, type NewHabitDraft, type ResolutionDraft, type StepDraft } from './store'
 
 export function Modal({
   title,
@@ -74,6 +75,7 @@ export function ResolutionModal({
   preset,
   categories,
   habits = [],
+  steps: existingSteps = [],
   onClose,
   onSave,
 }: {
@@ -81,6 +83,7 @@ export function ResolutionModal({
   preset?: { categoryId?: string; template?: Template | null }
   categories: Category[]
   habits?: Habit[]
+  steps?: Step[]
   onClose: () => void
   onSave: (draft: ResolutionDraft) => Promise<void>
 }) {
@@ -93,6 +96,25 @@ export function ResolutionModal({
   const [startDate, setStartDate] = useState(resolution?.startDate ?? todayISO())
   const [endDate, setEndDate] = useState(resolution?.endDate ?? yearEndISO())
   const [reminder, setReminder] = useState(resolution?.reminderTime ?? '')
+  const [steps, setSteps] = useState<StepDraft[]>(() => {
+    if (resolution) {
+      return sortStepsForDisplay(existingSteps).map((s) => ({
+        id: s.id,
+        title: s.title,
+        unit: s.unit,
+        target: s.target,
+        stepSize: s.stepSize ?? null,
+      }))
+    }
+    return template
+      ? template.steps.map((s) => ({
+          title: s.title,
+          unit: s.unit,
+          target: s.target,
+          stepSize: s.target !== null ? suggestStepSize(s.target) : null,
+        }))
+      : []
+  })
   const [linkedHabitIds, setLinkedHabitIds] = useState<string[]>(() =>
     resolution
       ? habits.filter((h) => h.linkedResolutionId === resolution.id).map((h) => h.id)
@@ -110,6 +132,12 @@ export function ResolutionModal({
   const meta = THEME_META[theme]
   const year = new Date().getFullYear()
 
+  function updateStepRow(index: number, patch: Partial<StepDraft>) {
+    setSteps((previous) =>
+      previous.map((step, i) => (i === index ? { ...step, ...patch } : step)),
+    )
+  }
+
   function period(label: string, endDateValue: string) {
     setStartDate(todayISO())
     setEndDate(endDateValue)
@@ -124,6 +152,37 @@ export function ResolutionModal({
     if (endDate < startDate)
       return setError('The end date must be on or after the start date.')
     if (why.trim().length > 300) return setError('Keep the note under 300 characters.')
+    const cleanSteps: StepDraft[] = []
+    for (const step of steps) {
+      if (!step.title.trim() && step.target === null && !step.unit.trim()) continue
+      if (!step.title.trim()) return setError('Every step needs a short title.')
+      let target: number | null = null
+      let stepSize: number | null = null
+      if (step.target !== null) {
+        if (!Number.isFinite(step.target) || step.target <= 0) {
+          return setError('A step target must be more than 0.')
+        }
+        target = step.target
+        if (step.stepSize !== undefined && step.stepSize !== null) {
+          if (!Number.isFinite(step.stepSize) || step.stepSize <= 0) {
+            return setError('Each-tap amount must be more than 0.')
+          }
+          if (step.stepSize > target) {
+            return setError('Each-tap amount must not be more than the target.')
+          }
+          stepSize = step.stepSize
+        } else {
+          stepSize = suggestStepSize(target)
+        }
+      }
+      cleanSteps.push({
+        ...(step.id ? { id: step.id } : {}),
+        title: step.title.trim(),
+        unit: target !== null ? step.unit.trim() || meta.unit : step.unit.trim(),
+        target,
+        stepSize,
+      })
+    }
     setBusy(true)
     setError('')
     try {
@@ -134,6 +193,7 @@ export function ResolutionModal({
         startDate,
         endDate,
         reminderTime: reminder || null,
+        steps: cleanSteps,
         linkedHabitIds,
         newHabits,
       })
@@ -234,6 +294,93 @@ export function ResolutionModal({
         </div>
 
         <div className="res-form-col res-form-steps">
+          <div className="field">
+            <span>Steps to get there ({steps.length})</span>
+            <div className="step-editor">
+              {steps.map((step, index) => (
+                <div className="step-edit-row" key={step.id ?? `new-${index}`}>
+                  <input
+                    className="step-title-input"
+                    maxLength={100}
+                    value={step.title}
+                    onChange={(event) => updateStepRow(index, { title: event.target.value })}
+                    placeholder="Step title, like 'Read 15 books'"
+                  />
+                  <input
+                    className="step-num-input"
+                    type="number"
+                    min="1"
+                    step="any"
+                    value={step.target ?? ''}
+                    onChange={(event) => {
+                      const raw = event.target.value
+                      const num = raw === '' ? null : Number(raw)
+                      updateStepRow(index, {
+                        target: num,
+                        unit: num !== null && !step.unit ? meta.unit : step.unit,
+                        stepSize:
+                          num !== null && Number.isFinite(num) && num > 0
+                            ? step.stepSize ?? suggestStepSize(num)
+                            : null,
+                      })
+                    }}
+                    placeholder="Target"
+                    aria-label="Step target (optional)"
+                  />
+                  <input
+                    className="step-unit-input"
+                    maxLength={20}
+                    value={step.unit}
+                    onChange={(event) => updateStepRow(index, { unit: event.target.value })}
+                    placeholder="Unit"
+                    aria-label="Step unit"
+                  />
+                  {step.target !== null && (
+                    <input
+                      className="step-size-input"
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      value={step.stepSize ?? ''}
+                      onChange={(event) => {
+                        const raw = event.target.value
+                        updateStepRow(index, {
+                          stepSize: raw === '' ? null : Number(raw),
+                        })
+                      }}
+                      placeholder="Each tap"
+                      aria-label="Each-tap amount"
+                      title="Amount added/removed per tap"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label="Remove step"
+                    onClick={() => setSteps((previous) => previous.filter((_, i) => i !== index))}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="ghost small add-step-btn"
+                onClick={() =>
+                  setSteps((previous) => [
+                    ...previous,
+                    { title: '', unit: '', target: null, stepSize: null },
+                  ])
+                }
+              >
+                + Add a step
+              </button>
+              <small className="hint">
+                Add a target, unit, and each-tap amount (e.g. target 40000, tap 5000), or leave target blank for a check-off step.
+              </small>
+            </div>
+          </div>
+
           <div className="field">
             <span>Habits for this resolution ({linkedHabitIds.length + newHabits.length})</span>
             <div className="res-new-habit-box">

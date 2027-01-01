@@ -1,0 +1,151 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import type { Habit, Resolution, Step } from '../src/shared/types'
+import { resolutionStats, stepIncrement, suggestStepSize } from '../src/client/game'
+import {
+  habitResolutionProgress,
+  resolutionProgress,
+  resolutionProgressFactors,
+} from '../src/client/workspace'
+
+function makeResolution(overrides: Partial<Resolution> = {}): Resolution {
+  return {
+    id: 'res-1',
+    categoryId: 'cat-1',
+    title: 'Read 15 Books',
+    why: '',
+    startDate: '2027-01-01',
+    endDate: '2027-12-31',
+    reminderTime: null,
+    linkedHabitId: null,
+    completedAt: null,
+    createdAt: 1,
+    updatedAt: 1,
+    ...overrides,
+  }
+}
+
+function makeStep(overrides: Partial<Step> = {}): Step {
+  return {
+    id: 'step-1',
+    resolutionId: 'res-1',
+    title: 'Reading Books',
+    unit: 'Book',
+    target: 15,
+    current: 0,
+    stepSize: 1,
+    done: false,
+    doneAt: null,
+    position: 0,
+    createdAt: 1,
+    updatedAt: 1,
+    ...overrides,
+  }
+}
+
+function makeHabit(overrides: Partial<Habit> = {}): Habit {
+  return {
+    id: 'hab-1',
+    title: 'Read',
+    icon: 'read',
+    pillar: 'mind',
+    cadence: 'daily',
+    target: 8,
+    unit: 'pages',
+    color: 'sand',
+    xp: 25,
+    flower: 'poppy',
+    logs: {},
+    createdAt: 1,
+    ...overrides,
+  }
+}
+
+describe('partial numeric step progress', () => {
+  it('counts fractional progress on a single numeric step', () => {
+    const res = makeResolution()
+    const steps = [makeStep({ current: 2, target: 15 })]
+    const stats = resolutionStats(res, steps, '2027-01-01')
+    assert.equal(stats.stepsDone, 0)
+    assert.equal(stats.percent, 13)
+    assert.equal(stats.done, false)
+  })
+
+  it('averages partial numeric steps across multiple steps', () => {
+    const res = makeResolution({ title: 'Learn Github Tool' })
+    const steps = [
+      makeStep({ id: 's1', title: 'Watch 5 Videos', unit: 'Video', target: 5, current: 2, position: 0 }),
+      makeStep({ id: 's2', title: 'Set-up Profile', unit: 'Profiles', target: 3, current: 0, position: 1 }),
+      makeStep({ id: 's3', title: 'Create 3 Web Apps', unit: 'Web Apps', target: 3, current: 0, position: 2 }),
+      makeStep({ id: 's4', title: 'Create 2 APKs', unit: 'APKs', target: 2, current: 0, position: 3 }),
+      makeStep({ id: 's5', title: 'Medium Videos', unit: 'Video', target: 5, current: 0, position: 4 }),
+      makeStep({ id: 's6', title: 'Advance Videos', unit: 'Video', target: 5, current: 0, position: 5 }),
+    ]
+    const stats = resolutionStats(res, steps, '2027-01-01')
+    // (2/5) / 6 = 0.0667 -> 7%
+    assert.equal(stats.percent, 7)
+    assert.equal(stats.stepsDone, 0)
+  })
+
+  it('returns 100% when all steps are done', () => {
+    const res = makeResolution()
+    const steps = [makeStep({ current: 15, target: 15, done: true })]
+    const stats = resolutionStats(res, steps, '2027-01-01')
+    assert.equal(stats.percent, 100)
+    assert.equal(stats.done, true)
+  })
+})
+
+describe('step-vs-habit resolution progress rules', () => {
+  it('uses only steps when steps exist, ignoring linked habit progress', () => {
+    const res = makeResolution({ linkedHabitId: 'hab-1' })
+    const steps = [makeStep({ current: 2, target: 15 })]
+    const habits = [
+      makeHabit({
+        linkedResolutionId: 'res-1',
+        logs: { '2027-01-01': 8 },
+      }),
+    ]
+    const progress = resolutionProgress(res, steps, habits, '2027-01-01')
+    assert.equal(progress.percent, 13)
+    assert.equal(progress.done, false)
+
+    const factors = resolutionProgressFactors(res, steps, habits, '2027-01-01')
+    assert.match(factors, /^From steps/)
+    assert.match(factors, /2\/15 Book/)
+  })
+
+  it('uses linked habit over the full resolution period when no steps exist', () => {
+    const res = makeResolution({
+      startDate: '2027-01-01',
+      endDate: '2027-01-10',
+      linkedHabitId: 'hab-1',
+    })
+    const habit = makeHabit({
+      target: 8,
+      logs: { '2027-01-01': 8 },
+    })
+    // 10 days * 8 pages = 80 total target; 8 achieved = 10%
+    const hp = habitResolutionProgress(habit, res, '2027-01-01')
+    assert.equal(hp.achieved, 8)
+    assert.equal(hp.target, 80)
+    assert.equal(hp.percent, 10)
+
+    const progress = resolutionProgress(res, [], [habit], '2027-01-01')
+    assert.equal(progress.percent, 10)
+    assert.equal(progress.done, false)
+
+    const factors = resolutionProgressFactors(res, [], [habit], '2027-01-01')
+    assert.match(factors, /^From linked habit:/)
+  })
+})
+
+describe('step tap increment helpers', () => {
+  it('uses explicit stepSize when set and falls back to 1 otherwise', () => {
+    assert.equal(stepIncrement(makeStep({ target: 40000, stepSize: 5000 })), 5000)
+    assert.equal(stepIncrement(makeStep({ target: 15, stepSize: null })), 1)
+    assert.equal(suggestStepSize(40000), 5000)
+    assert.equal(suggestStepSize(12), 2)
+    assert.equal(suggestStepSize(8), 1)
+  })
+})
