@@ -11411,6 +11411,17 @@ html[data-color-mode='dark'] .res-card .step-check {
   .goal-card {
     overflow: visible;
   }
+  .card,
+  .bento-card,
+  .goal-card,
+  .res-card,
+  .vision-card,
+  .area-card,
+  .journal-card,
+  .page-banner {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
   .journal-banner-side {
     width: 100%;
     align-items: stretch;

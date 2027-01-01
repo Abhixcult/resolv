@@ -174,8 +174,8 @@ export function Shell({
   onSignedOut: () => void
 }) {
   const route = useRoute()
-  const [data, setData] = useState<AppData | null>(null)
-  const [loaded, setLoaded] = useState(false)
+  const [data, setData] = useState<AppData | null>(() => (readDataCache(user) as AppData | null))
+  const [loaded, setLoaded] = useState(() => readDataCache(user) !== null)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const [alarm, setAlarm] = useState<Alarm | null>(null)
@@ -1042,8 +1042,12 @@ export function Shell({
       const existing = currentData?.steps.find((s) => s.id === stepId)
       if (currentData && existing) {
         const now = Date.now()
-        const nextCurrent = done && existing.target !== null ? existing.target : !done && existing.target !== null && existing.current >= existing.target ? Math.max(0, existing.target - 1) : existing.current
-        const nextStep: Step = { ...existing, done, current: nextCurrent, doneAt: done ? now : null, updatedAt: now }
+        const nextStep: Step = {
+          ...existing,
+          done,
+          doneAt: done ? (existing.doneAt || now) : null,
+          updatedAt: now,
+        }
         const res = currentData.resolutions.find((r) => r.id === existing.resolutionId) ?? null
         const siblingSteps = currentData.steps.map((s) => (s.id === stepId ? nextStep : s)).filter((s) => s.resolutionId === existing.resolutionId)
         const allDone = siblingSteps.length > 0 && siblingSteps.every((s) => s.done)
@@ -1074,13 +1078,14 @@ export function Shell({
       const existing = currentData?.steps.find((s) => s.id === stepId)
       if (currentData && existing) {
         const now = Date.now()
-        const nextCurrent = Math.max(0, existing.current + amount)
-        const nextDone = existing.target !== null ? nextCurrent >= existing.target : existing.done
+        const maxTarget = existing.target !== null ? existing.target : Infinity
+        const nextCurrent = Math.max(0, Math.min(maxTarget, existing.current + amount))
+        const nextDone = existing.target !== null && nextCurrent >= existing.target
         const nextStep: Step = {
           ...existing,
           current: nextCurrent,
           done: nextDone,
-          doneAt: nextDone ? existing.doneAt ?? now : null,
+          doneAt: nextDone ? (existing.done && existing.doneAt ? existing.doneAt : now) : null,
           updatedAt: now,
         }
         const res = currentData.resolutions.find((r) => r.id === existing.resolutionId) ?? null
