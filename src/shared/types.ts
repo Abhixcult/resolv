@@ -254,6 +254,8 @@ export type Step = {
   title: string
   unit: string
   target: number | null
+  /** Amount added per tap. Defaults to 1 when not set. */
+  stepSize?: number | null
   current: number
   done: boolean
   doneAt: number | null

@@ -5,10 +5,12 @@ import {
   THEME_META,
   formatDate,
   formatNumber,
+  stepIncrement,
   stepPercent,
+  suggestStepSize,
   type Template,
 } from './game'
-import { resolutionProgress } from './workspace'
+import { resolutionProgress, resolutionProgressFactors } from './workspace'
 import { ThemeMark, ThemeScene } from './illustrations'
 import { Ring } from './Ring'
 import { navigate, useSwipeBack, type Actions } from './store'
@@ -31,11 +33,14 @@ function ResolutionCard({
 }) {
   const meta = THEME_META[category.theme]
   const stats = resolutionProgress(resolution, allSteps, habits)
+  const factors = resolutionProgressFactors(resolution, allSteps, habits)
   const [busyStep, setBusyStep] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [newTitle, setNewTitle] = useState('')
   const [newTarget, setNewTarget] = useState('')
   const [newUnit, setNewUnit] = useState('')
+  const [newStepSize, setNewStepSize] = useState('')
+  const [showAddStep, setShowAddStep] = useState(false)
   const [adding, setAdding] = useState(false)
 
   async function run(id: string, work: () => Promise<void>) {
@@ -55,10 +60,20 @@ function ResolutionCard({
     event.preventDefault()
     if (!newTitle.trim()) return setError('Add a title for the step.')
     let target: number | null = null
+    let stepSize: number | null = null
     if (newTarget.trim() !== '') {
       target = Number(newTarget)
       if (!Number.isFinite(target) || target <= 0)
         return setError('The step target must be more than 0.')
+      if (newStepSize.trim() !== '') {
+        stepSize = Number(newStepSize)
+        if (!Number.isFinite(stepSize) || stepSize <= 0)
+          return setError('The each-tap amount must be more than 0.')
+        if (stepSize > target)
+          return setError('The each-tap amount must not be more than the target.')
+      } else {
+        stepSize = suggestStepSize(target)
+      }
     }
     setAdding(true)
     setError('')
@@ -67,10 +82,13 @@ function ResolutionCard({
         title: newTitle.trim(),
         unit: target !== null ? newUnit.trim() || meta.unit : newUnit.trim(),
         target,
+        stepSize,
       })
       setNewTitle('')
       setNewTarget('')
       setNewUnit('')
+      setNewStepSize('')
+      setShowAddStep(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not add the step.')
     } finally {
@@ -127,7 +145,7 @@ function ResolutionCard({
           </div>
         </div>
         <div className="res-side">
-          <Ring percent={stats.percent} color={meta.accent} track="rgba(43,38,34,0.08)" size={92} stroke={10}>
+          <Ring percent={stats.percent} color={meta.accent} track="rgba(43,38,34,0.08)" size={92} stroke={10} tip={factors}>
             <span className="ring-percent">{stats.percent}%</span>
           </Ring>
           <div className="res-buttons">
@@ -173,6 +191,8 @@ function ResolutionCard({
         <ul className="steps">
           {stats.steps.map((step) => {
             const percent = stepPercent(step)
+            const inc = stepIncrement(step)
+            const incLabel = formatNumber(inc)
             return (
               <li key={step.id} className={`step ${step.done ? 'done' : ''}`}>
                 <button
@@ -207,15 +227,15 @@ function ResolutionCard({
                   <span className="step-steppers">
                     <button
                       className="quick undo-quick"
-                      aria-label={`Take back 1 ${step.unit} from ${step.title}`}
+                      aria-label={`Take back ${incLabel} ${step.unit} from ${step.title}`}
                       disabled={busyStep !== null || step.current <= 0}
                       onClick={() =>
                         void run(step.id, async () => {
-                          await actions.logStep(step.id, -1)
+                          await actions.logStep(step.id, -inc)
                         })
                       }
                     >
-                      −1 {step.unit}
+                      −{incLabel} {step.unit}
                     </button>
                     {!step.done && (
                       <button
@@ -223,11 +243,11 @@ function ResolutionCard({
                         disabled={busyStep !== null}
                         onClick={() =>
                           void run(step.id, async () => {
-                            await actions.logStep(step.id, 1)
+                            await actions.logStep(step.id, inc)
                           })
                         }
                       >
-                        +1 {step.unit}
+                        +{incLabel} {step.unit}
                       </button>
                     )}
                   </span>
@@ -280,15 +300,26 @@ function ResolutionCard({
         </div>
       )}
 
-      {!stats.done && (
-        <form className="add-step" onSubmit={addStep}>
+      {!stats.done && !showAddStep && (
+        <button
+          type="button"
+          className="ghost small add-step-toggle"
+          onClick={() => setShowAddStep(true)}
+        >
+          + Add step
+        </button>
+      )}
+
+      {!stats.done && showAddStep && (
+        <form className="add-step add-step-open" onSubmit={addStep}>
           <input
             className="add-step-title"
             maxLength={100}
             value={newTitle}
             onChange={(event) => setNewTitle(event.target.value)}
-            placeholder="Add a step, like 'Read 10 pages'"
+            placeholder="Add a step, like 'Save 40k'"
             aria-label="New step title"
+            autoFocus
           />
           <input
             className="add-step-num"
@@ -297,8 +328,15 @@ function ResolutionCard({
             step="any"
             value={newTarget}
             onChange={(event) => {
-              setNewTarget(event.target.value)
-              if (event.target.value !== '' && !newUnit) setNewUnit(meta.unit)
+              const value = event.target.value
+              setNewTarget(value)
+              if (value !== '' && !newUnit) setNewUnit(meta.unit)
+              const numberValue = Number(value)
+              if (Number.isFinite(numberValue) && numberValue > 0) {
+                setNewStepSize(String(suggestStepSize(numberValue)))
+              } else {
+                setNewStepSize('')
+              }
             }}
             placeholder="Target"
             aria-label="New step target (optional)"
@@ -311,9 +349,33 @@ function ResolutionCard({
             placeholder="Unit"
             aria-label="New step unit"
           />
-          <button type="submit" className="ghost" disabled={adding}>
-            {adding ? 'Adding…' : '+ Add step'}
-          </button>
+          <input
+            className="add-step-size"
+            type="number"
+            min="1"
+            step="any"
+            value={newStepSize}
+            onChange={(event) => setNewStepSize(event.target.value)}
+            placeholder="Each tap"
+            aria-label="Amount added per tap (optional)"
+            title="Amount added with one tap, for example 5000"
+          />
+          <div className="add-step-actions">
+            <button type="submit" className="primary small" disabled={adding}>
+              {adding ? 'Adding…' : 'Add step'}
+            </button>
+            <button
+              type="button"
+              className="ghost small"
+              disabled={adding}
+              onClick={() => {
+                setShowAddStep(false)
+                setError('')
+              }}
+            >
+              Cancel
+            </button>
+          </div>
         </form>
       )}
 

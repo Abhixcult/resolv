@@ -149,7 +149,7 @@ export async function createResolution(
     startDate: string
     endDate: string
     reminderTime: string | null
-    steps?: { title: string; unit: string; target: number | null }[]
+    steps?: { title: string; unit: string; target: number | null; stepSize?: number | null }[]
   },
 ): Promise<{ resolution: Resolution; steps: Step[] }> {
   const resRef = doc(collection(db, 'users', uid(user), 'resolutions'))
@@ -179,6 +179,7 @@ export async function createResolution(
         resolutionId: resRef.id,
         title: stepData.title,
         unit: stepData.unit,
+        stepSize: stepData.stepSize ?? null,
         current: 0,
         target: stepData.target,
         done: false,
@@ -257,7 +258,7 @@ export async function getSteps(user: User): Promise<Step[]> {
 export async function createStep(
   user: User,
   resolutionId: string,
-  data: { title: string; unit: string; target: number | null },
+  data: { title: string; unit: string; target: number | null; stepSize?: number | null },
 ): Promise<Step> {
   const ref = doc(collection(db, 'users', uid(user), 'steps'))
   const now = Date.now()
@@ -266,6 +267,7 @@ export async function createStep(
     resolutionId,
     title: data.title,
     unit: data.unit,
+    stepSize: data.stepSize ?? null,
     current: 0,
     target: data.target,
     done: false,
@@ -332,7 +334,7 @@ export async function setStepDone(
 export async function updateStep(
   user: User,
   id: string,
-  data: { title?: string; unit?: string; target?: number | null; current?: number; done?: boolean },
+  data: { title?: string; unit?: string; target?: number | null; stepSize?: number | null; current?: number; done?: boolean },
 ): Promise<Step> {
   const ref = doc(db, 'users', uid(user), 'steps', id)
   const update: any = { ...data, updatedAt: Date.now() }

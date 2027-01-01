@@ -467,6 +467,40 @@ export function greetingFor(hour: number): string {
   return 'Good evening'
 }
 
+/** Amount added or removed by one tap on a counted step. */
+export function stepIncrement(step: Step): number {
+  const size = Number(step.stepSize)
+  if (Number.isFinite(size) && size > 0) return size
+  return 1
+}
+
+/** Suggest a comfortable tap size so a big target takes about 8 taps. */
+export function suggestStepSize(target: number): number {
+  if (!Number.isFinite(target) || target <= 1) return 1
+  const raw = target / 8
+  const rounded = Math.round(raw)
+  if (rounded >= 1 && Math.abs(target / rounded - Math.round(target / rounded)) < 1e-9) {
+    return rounded
+  }
+  const magnitude = Math.pow(10, Math.floor(Math.log10(raw)))
+  const nice: number[] = []
+  for (const m of [1, 2, 2.5, 5, 10]) {
+    for (const scale of [magnitude / 10, magnitude, magnitude * 10]) {
+      const value = m * scale
+      if (value > 0 && value <= target) nice.push(value)
+    }
+  }
+  const divisors = nice.filter((v) => {
+    const ratio = target / v
+    return Math.abs(ratio - Math.round(ratio)) < 1e-9
+  })
+  const pool = divisors.length > 0 ? divisors : nice
+  if (pool.length === 0) return Math.max(1, rounded)
+  return pool.reduce((best, value) =>
+    Math.abs(value - raw) < Math.abs(best - raw) ? value : best,
+  )
+}
+
 export function stepPercent(step: Step): number {
   if (step.done) return 100
   if (step.target === null || step.target <= 0) return 0

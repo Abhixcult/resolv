@@ -173,6 +173,31 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public String getAppVersion() {
+            try {
+                android.content.pm.PackageInfo info = activity.getPackageManager()
+                        .getPackageInfo(activity.getPackageName(), 0);
+                return info.versionName == null ? "" : info.versionName;
+            } catch (Exception ignored) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void openExternal(String url) {
+            if (url == null || url.trim().isEmpty()) return;
+            final String target = url.trim();
+            activity.runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(target));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(intent);
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void shareText(String title, String text, String url) {
             String body = (text == null ? "" : text.trim());
             if (url != null && !url.trim().isEmpty()) {

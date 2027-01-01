@@ -183,6 +183,7 @@ export function Shell({
   const [replayTour, setReplayTour] = useState(false)
   const [updateInfo, setUpdateInfo] = useState<{ version: string; build: string; apkUrl: string; notes?: string } | null>(null)
   const cheerSeq = useRef(0)
+  const celebrationReturn = useRef<string | null>(null)
 
   // Check for a newer published build (web & Android APK) when logged in and on foreground.
   useEffect(() => {
@@ -231,7 +232,15 @@ export function Shell({
     setCelebration({ ...input, key: cheerSeq.current })
   }, [])
 
-  const closeCelebration = useCallback(() => setCelebration(null), [])
+  const closeCelebration = useCallback(() => {
+    setCelebration(null)
+    const target = celebrationReturn.current
+    celebrationReturn.current = null
+    // Go back to the page where the win happened, not the completion screen.
+    if (target && window.location.hash.startsWith('#/complete/')) {
+      window.location.hash = target
+    }
+  }, [])
 
   // The app theme colours the whole page, including check-in reminders.
   useEffect(() => {
@@ -635,6 +644,8 @@ export function Shell({
 
     if (result.completedNow && resolution) {
       setToast('')
+      const here = window.location.hash || '#/'
+      if (!here.startsWith('#/complete/')) celebrationReturn.current = here
       navigate(`/complete/${resolution.id}`)
       openCelebration({
         kind: 'resolution',
@@ -860,6 +871,8 @@ export function Shell({
       if (result.completedNow) {
         const category = data.categories.find((item) => item.id === result.resolution.categoryId)
         setToast('')
+        const here = window.location.hash || '#/'
+        if (!here.startsWith('#/complete/')) celebrationReturn.current = here
         navigate(`/complete/${id}`)
         const awards = freshAwards(before, statsOf(next))
         const theme = category?.theme ?? 'other'
@@ -880,6 +893,7 @@ export function Shell({
         title: draft.title,
         unit: draft.unit,
         target: draft.target,
+        stepSize: draft.stepSize ?? null,
       })
       setData((previous) =>
         previous ? { ...previous, steps: [...previous.steps, result] } : previous,

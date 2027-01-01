@@ -11,6 +11,7 @@ import {
   phaseFor,
   resolutionStats,
   sortStepsForDisplay,
+  stepIncrement,
   type Badge,
   type LevelInfo,
   type Template,
@@ -28,7 +29,7 @@ import {
 import { BadgeArt, StreakFlame, ThemeMark, ThemeScene, streakFlameTier } from './illustrations'
 import { tapFeedback } from './notify'
 import { Ring } from './Ring'
-import { dateISO, isHabitDoneOn, resolutionProgress, xpEarnedOnDay } from './workspace'
+import { dateISO, isHabitDoneOn, resolutionProgress, resolutionProgressFactors, xpEarnedOnDay } from './workspace'
 import { loadWeather, type Weather, type WeatherIcon } from './weather'
 import type { Actions, AppData } from './store'
 import { navigate } from './store'
@@ -194,6 +195,7 @@ function areaProgress(
   books: number
   journal: number
   finance: number
+  tip: string
 } {
   const resolutions = data.resolutions.filter((item) => item.categoryId === category.id)
   const ws = data.workspace
@@ -202,12 +204,18 @@ function areaProgress(
   const books = ws.books.filter((b) => b.categoryId === category.id).length
   const journal = ws.journal.filter((j) => j.categoryId === category.id).length
   const finance = ws.finance.filter((f) => f.categoryId === category.id).length
-  const percents =
-    resolutions.length === 0
-      ? [0]
-      : resolutions.map(
-          (item) => resolutionProgress(item, data.steps, ws.habits, today).percent,
-        )
+  const rows = resolutions.map((item) => ({
+    title: item.title,
+    progress: resolutionProgress(item, data.steps, ws.habits, today),
+    factors: resolutionProgressFactors(item, data.steps, ws.habits, today),
+  }))
+  const percents = rows.length === 0 ? [0] : rows.map((row) => row.progress.percent)
+  const tip =
+    rows.length === 0
+      ? 'No resolutions in this area yet.'
+      : `Area progress is the average of ${rows.length} resolution${rows.length === 1 ? '' : 's'}: ${rows
+          .map((row) => `${row.title} ${row.progress.percent}% (${row.factors})`)
+          .join(' · ')}`
   return {
     resolutions: resolutions.length,
     percent: Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length),
@@ -216,6 +224,7 @@ function areaProgress(
     books,
     journal,
     finance,
+    tip,
   }
 }
 
@@ -423,7 +432,8 @@ export function Home({
     setBusyId(stepId)
     setError('')
     try {
-      await actions.logStep(stepId, 1)
+      const step = data.steps.find((item) => item.id === stepId)
+      await actions.logStep(stepId, step ? stepIncrement(step) : 1)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save progress.')
     } finally {
@@ -436,7 +446,8 @@ export function Home({
     setBusyId(stepId)
     setError('')
     try {
-      await actions.logStep(stepId, -1)
+      const step = data.steps.find((item) => item.id === stepId)
+      await actions.logStep(stepId, step ? -stepIncrement(step) : -1)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not undo progress.')
     } finally {
@@ -683,7 +694,12 @@ export function Home({
                       {info.percent}% done
                     </small>
                   </div>
-                  <div className="area-bar">
+                  <div
+                    className="area-bar progress-tip"
+                    data-tip={info.tip}
+                    tabIndex={0}
+                    aria-label={info.tip}
+                  >
                     <i style={{ width: `${info.percent}%` }} />
                   </div>
                   <div className="area-foot">
@@ -721,26 +737,36 @@ export function Home({
               const cat = data.categories.find((c) => c.id === res.categoryId)
               const meta = THEME_META[cat?.theme ?? 'other']
               const progress = resolutionProgress(res, data.steps, workspace.habits, today)
+              const factors = resolutionProgressFactors(res, data.steps, workspace.habits, today)
               const orderedSteps = sortStepsForDisplay(
                 data.steps.filter((s) => s.resolutionId === res.id),
               )
               const nextStep = orderedSteps.find((s) => !s.done)
               const lastDone = [...orderedSteps].reverse().find((s) => s.done)
+              const nextInc = nextStep ? stepIncrement(nextStep) : 1
+              const lastInc = lastDone ? stepIncrement(lastDone) : 1
               return (
                 <div key={res.id} className="bento-card res-dash-card">
                   <div className="res-dash-top">
                     <span className="goal-meta-pill" style={{ color: meta.deep, background: meta.soft }}>
                       {cat?.name ?? 'Goal'}
                     </span>
-                    <Ring percent={progress.percent} color={meta.accent} track="var(--line)" size={44} stroke={5}>
+                    <Ring percent={progress.percent} color={meta.accent} track="var(--line)" size={44} stroke={5} tip={factors}>
                       <small style={{ fontSize: 10, fontWeight: 700 }}>{progress.percent}%</small>
                     </Ring>
                   </div>
                   <a href={`#/c/${res.categoryId}`} className="res-dash-title">{res.title}</a>
-                  <div className="bar"><i style={{ width: `${progress.percent}%`, background: meta.accent }} /></div>
-                  {progress.linkedHabits.length > 0 && (
+                  <div className="bar progress-tip" data-tip={factors} tabIndex={0} aria-label={factors}>
+                    <i style={{ width: `${progress.percent}%`, background: meta.accent }} />
+                  </div>
+                  {progress.stepsTotal === 0 && progress.linkedHabits.length > 0 && (
                     <small className="res-dash-habit">
-                      From habits: {progress.habitPercent ?? 0}% · {progress.linkedHabits[0]!.title}
+                      From habit: {progress.habitPercent ?? 0}% · {progress.linkedHabits[0]!.title}
+                    </small>
+                  )}
+                  {progress.stepsTotal > 0 && progress.linkedHabits.length > 0 && (
+                    <small className="res-dash-habit">
+                      Progress from steps · linked habit: {progress.linkedHabits[0]!.title}
                     </small>
                   )}
                   <div className="res-dash-foot">
@@ -758,7 +784,7 @@ export function Home({
                               : void reopenStep(lastDone.id)
                           }
                         >
-                          {lastDone.target !== null ? `−1 ${lastDone.unit}` : 'Undo'}
+                          {lastDone.target !== null ? `−${formatNumber(lastInc)} ${lastDone.unit}` : 'Undo'}
                         </button>
                       )}
                       {nextStep && (
@@ -772,7 +798,7 @@ export function Home({
                               : void completeStep(nextStep.id)
                           }
                         >
-                          {nextStep.target !== null ? `+1 ${nextStep.unit}` : 'Done'}
+                          {nextStep.target !== null ? `+${formatNumber(nextInc)} ${nextStep.unit}` : 'Done'}
                         </button>
                       )}
                     </span>
@@ -815,7 +841,6 @@ export function Home({
               }
               void actions.saveWorkspace({ ...workspace, habits, sleepLogs: nextSleepLogs })
             }}
-            onSyncResolutionStep={(stepId, delta) => void actions.logStep(stepId, delta)}
             onHabitComplete={(habit) => onCelebrateHabit?.(habit)}
           />
         </div>
@@ -947,7 +972,7 @@ export function Home({
                       disabled={busyId === step.id}
                       onClick={() => void addOne(step.id)}
                     >
-                      +1 {step.unit}
+                      +{formatNumber(stepIncrement(step))} {step.unit}
                     </button>
                   ) : (
                     <button

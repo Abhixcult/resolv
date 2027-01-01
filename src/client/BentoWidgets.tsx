@@ -449,7 +449,6 @@ export function HabitsCard({
   today,
   appTheme = 'paper',
   onUpdateHabits,
-  onSyncResolutionStep,
   onHabitComplete,
 }: {
   habits: Habit[]
@@ -459,7 +458,6 @@ export function HabitsCard({
   today: string
   appTheme?: AppTheme
   onUpdateHabits: (next: Habit[]) => void
-  onSyncResolutionStep?: (stepId: string, delta: number) => void
   onHabitComplete?: (habit: Habit) => void
 }) {
   const uniqueCategories = categories.filter(
@@ -573,26 +571,9 @@ export function HabitsCard({
 
   const doneCount = habits.filter((h) => isHabitDoneOn(h, today)).length
 
-  function syncLinkedResolution(habit: Habit, delta: number) {
-    const linkedRes = resolutions.find(
-      (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
-    )
-    if (!linkedRes || !onSyncResolutionStep || delta <= 0) return
-    const targetStep =
-      steps.find((s) => s.resolutionId === linkedRes.id && s.target !== null && !s.done) ??
-      steps.find((s) => s.resolutionId === linkedRes.id && !s.done)
-    if (targetStep) onSyncResolutionStep(targetStep.id, delta)
-  }
-
   function triggerPop(id: string, xp: number) {
     setXpPop({ id, xp })
     setTimeout(() => setXpPop((cur) => (cur?.id === id ? null : cur)), 1400)
-  }
-
-  function isLinkedHabit(habit: Habit) {
-    return resolutions.some(
-      (r) => r.id === habit.linkedResolutionId || r.linkedHabitId === habit.id,
-    )
   }
 
   function advanceHabit(habit: Habit) {
@@ -625,8 +606,7 @@ export function HabitsCard({
     onUpdateHabits(nextHabits)
     if (!wasDone && nextVal >= habit.target) {
       triggerPop(habit.id, HABIT_XP)
-      if (isLinkedHabit(habit)) syncLinkedResolution(habit, 1)
-      else onHabitComplete?.(habit)
+      onHabitComplete?.(habit)
     }
   }
 
@@ -645,8 +625,7 @@ export function HabitsCard({
     onUpdateHabits(nextHabits)
     if (!wasDone && nextVal >= targetHabit.target) {
       triggerPop(targetHabit.id, HABIT_XP)
-      if (isLinkedHabit(targetHabit)) syncLinkedResolution(targetHabit, 1)
-      else onHabitComplete?.(targetHabit)
+      onHabitComplete?.(targetHabit)
       setAutoStepsOn(false)
       setStepsModalHabit(null)
     }
@@ -705,8 +684,7 @@ export function HabitsCard({
     )
     if (!wasDone) {
       triggerPop(habit.id, HABIT_XP)
-      if (isLinkedHabit(habit)) syncLinkedResolution(habit, 1)
-      else onHabitComplete?.(habit)
+      onHabitComplete?.(habit)
     }
   }
 
@@ -731,8 +709,7 @@ export function HabitsCard({
     )
     if (!wasDone && nextVal >= habit.target) {
       triggerPop(habit.id, HABIT_XP)
-      if (isLinkedHabit(habit)) syncLinkedResolution(habit, 1)
-      else onHabitComplete?.(habit)
+      onHabitComplete?.(habit)
     }
     setTimerId(null)
     setTimerSecs(0)

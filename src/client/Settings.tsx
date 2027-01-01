@@ -10,6 +10,16 @@ import { AVATAR_PRESETS, AvatarArt, isImageAvatar, ProfileAvatar, ThemeMark, The
 import { ResolvLogo } from './ResolvLogo'
 import bbhAttrixLogo from '../assets/bbh-attrix.png'
 import type { Actions, AppData } from './store'
+import {
+  CURRENT_BUILD,
+  RAW_APK_URL,
+  fetchLatestVersion,
+  hasNewBuild,
+  installedVersion,
+  isNativeApp,
+  openUpdate,
+  type VersionManifest,
+} from './updates'
 
 type Tab = 'profile' | 'look' | 'areas' | 'alerts' | 'alarms' | 'account'
 
@@ -230,6 +240,11 @@ export function Settings({
   )
 
   const [shareNote, setShareNote] = useState('')
+  const [updateState, setUpdateState] = useState<
+    'idle' | 'checking' | 'latest' | 'available' | 'error'
+  >('idle')
+  const [remoteVersion, setRemoteVersion] = useState<VersionManifest | null>(null)
+  const [installed, setInstalled] = useState('')
 
   useEffect(() => {
     if (!previewHero) return
@@ -241,6 +256,22 @@ export function Settings({
   }, [previewHero])
   const WEB_URL = 'https://abhixcult.github.io/resolv/'
   const APK_URL = 'https://github.com/Abhixcult/resolv/releases/tag/latest'
+
+  useEffect(() => {
+    setInstalled(installedVersion())
+  }, [])
+
+  async function checkForUpdates() {
+    setUpdateState('checking')
+    setRemoteVersion(null)
+    const remote = await fetchLatestVersion()
+    if (!remote || !remote.build) {
+      setUpdateState('error')
+      return
+    }
+    setRemoteVersion(remote)
+    setUpdateState(hasNewBuild(remote) ? 'available' : 'latest')
+  }
 
   async function shareResolv() {
     const shareData = {
@@ -328,6 +359,60 @@ export function Settings({
             <button type="button" className="ghost small" onClick={() => void copyAppLink(APK_URL, 'APK link')}>
               Copy APK link
             </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="card settings-card app-update-card" aria-label="App version and updates">
+        <div className="setting-row">
+          <div>
+            <h2>App version &amp; updates</h2>
+            <p>
+              Installed version: v{installed || '1.0.0'}
+              {CURRENT_BUILD ? ` · build ${CURRENT_BUILD.slice(-8)}` : ''}
+              {isNativeApp() ? ' · Android APK' : ' · Web app'}
+            </p>
+            {updateState === 'checking' && <small className="share-note">Checking for updates…</small>}
+            {updateState === 'latest' && (
+              <small className="share-note">You have the latest version.</small>
+            )}
+            {updateState === 'available' && remoteVersion && (
+              <small className="share-note update-available-note">
+                Update available: v{remoteVersion.version ?? remoteVersion.build}
+                {remoteVersion.notes ? ` — ${remoteVersion.notes}` : ''}
+              </small>
+            )}
+            {updateState === 'error' && (
+              <small className="share-note">Could not check for updates. Check your internet connection and try again.</small>
+            )}
+          </div>
+          <div className="share-app-actions">
+            <button
+              type="button"
+              className="ghost small"
+              disabled={updateState === 'checking'}
+              onClick={() => void checkForUpdates()}
+            >
+              {updateState === 'checking' ? 'Checking…' : 'Check for updates'}
+            </button>
+            {updateState === 'available' && (
+              <button
+                type="button"
+                className="primary small"
+                onClick={() => openUpdate(remoteVersion?.apkUrl || RAW_APK_URL)}
+              >
+                {isNativeApp() ? 'Download APK update' : 'Update app'}
+              </button>
+            )}
+            {isNativeApp() && (
+              <button
+                type="button"
+                className="ghost small"
+                onClick={() => openUpdate(RAW_APK_URL)}
+              >
+                Download APK
+              </button>
+            )}
           </div>
         </div>
       </section>

@@ -2,7 +2,7 @@ import type { Resolution } from '../shared/types'
 import { THEME_META, formatDate, formatNumber } from './game'
 import { Ring } from './Ring'
 import type { AppData } from './store'
-import { computeYearSnapshot, dateISO, habitScheduleText, resolutionProgress } from './workspace'
+import { computeYearSnapshot, dateISO, habitScheduleText, resolutionProgress, resolutionProgressFactors } from './workspace'
 
 export function VisionPage({
   data,
@@ -17,10 +17,11 @@ export function VisionPage({
     const category = data.categories.find((c) => c.id === resolution.categoryId)
     const meta = THEME_META[category?.theme ?? 'other']
     const stats = resolutionProgress(resolution, data.steps, data.workspace.habits, today)
+    const factors = resolutionProgressFactors(resolution, data.steps, data.workspace.habits, today)
     const linkedHabits = data.workspace.habits.filter(
       (h) => h.id === resolution.linkedHabitId || h.linkedResolutionId === resolution.id,
     )
-    return { resolution, category, meta, stats, linkedHabits }
+    return { resolution, category, meta, stats, factors, linkedHabits }
   })
   const achieved = rows.filter((row) => row.stats.done).length
   const inProgress = rows.filter((row) => !row.stats.done && row.stats.stepsDone > 0).length
@@ -154,7 +155,7 @@ export function VisionPage({
           </div>
         ) : (
           <div className="vision-grid">
-            {rows.map(({ resolution, category, meta, stats, linkedHabits }) => {
+            {rows.map(({ resolution, category, meta, stats, factors, linkedHabits }) => {
               const statusLabel = stats.done ? '✓ Achieved' : stats.stepsDone > 0 ? 'In progress' : 'To start'
               const statusClass = stats.done ? 'done' : stats.stepsDone > 0 ? 'progress' : 'idle'
               const previewSteps = stats.steps.slice(0, 3)
@@ -176,12 +177,18 @@ export function VisionPage({
                   {resolution.why && <p className="vision-why">“{resolution.why}”</p>}
 
                   <div className="vision-progress-row">
-                    <Ring percent={stats.percent} color={meta.accent} track="var(--line)" size={56} stroke={6}>
+                    <Ring percent={stats.percent} color={meta.accent} track="var(--line)" size={56} stroke={6} tip={factors}>
                       <small style={{ fontSize: 11, fontWeight: 800 }}>{stats.percent}%</small>
                     </Ring>
                     <div className="vision-progress-info">
-                      <strong>{stats.stepsDone} of {stats.stepsTotal} steps done</strong>
-                      <div className="bar">
+                      <strong>
+                        {stats.stepsTotal > 0
+                          ? `${stats.stepsDone} of ${stats.stepsTotal} steps done`
+                          : linkedHabits.length > 0
+                            ? `From habit: ${linkedHabits[0]!.title}`
+                            : 'No steps yet'}
+                      </strong>
+                      <div className="bar progress-tip" data-tip={factors} tabIndex={0} aria-label={factors}>
                         <i style={{ width: `${stats.percent}%`, background: meta.accent }} />
                       </div>
                       <small>

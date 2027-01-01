@@ -336,7 +336,7 @@ export function ResolutionModal({
               </>
             )}
             <small className="hint">
-              Completing linked habits on Today automatically pushes this resolution forward.
+Without steps, linked habits decide the resolution progress. With steps, progress follows only the steps.
             </small>
           </div>
         </div>

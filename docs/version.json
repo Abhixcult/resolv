@@ -1,7 +1,7 @@
 {
   "version": "1.0.1",
-  "build": "1.0.1-5505a124",
-  "publishedAt": "2027-01-01T09:34:25.742Z",
+  "build": "1.0.1-8b4abc62",
+  "publishedAt": "2027-01-01T10:08:20.559Z",
   "apkUrl": "https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk",
-  "notes": "Undo buttons for steps and progress, linked-habit progress bars, uniform area cards, no card outlines, better contrast, pop-up back handling, and working mobile dropdowns."
+  "notes": "Steps decide resolution progress, habit-only progress for step-free goals, compact resolution cards, tap-size steps, progress hover details, single-fold celebrations, and in-app APK update checks."
 }

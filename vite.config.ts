@@ -40,7 +40,7 @@ export default defineConfig({
           build: buildId,
           publishedAt: new Date().toISOString(),
           apkUrl: 'https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk',
-          notes: 'Undo buttons for steps and progress, linked-habit progress bars, uniform area cards, no card outlines, better contrast, pop-up back handling, and working mobile dropdowns.',
+          notes: 'Steps decide resolution progress, habit-only progress for step-free goals, compact resolution cards, tap-size steps, progress hover details, single-fold celebrations, and in-app APK update checks.',
         }
         try {
           writeFileSync(resolve(outDir, 'version.json'), JSON.stringify(manifest, null, 2))
@@ -53,6 +53,7 @@ export default defineConfig({
   define: {
     __APP_BUILD__: JSON.stringify(buildId),
     __APP_BUILT_AT__: JSON.stringify(Date.now()),
+    __APP_VERSION__: JSON.stringify(appVersion),
   },
   base: './',
 })

@@ -6,6 +6,7 @@ export function Ring({
   size = 96,
   stroke = 10,
   track = 'rgba(43,38,34,0.08)',
+  tip,
   children,
 }: {
   percent: number
@@ -13,6 +14,8 @@ export function Ring({
   size?: number
   stroke?: number
   track?: string
+  /** Text shown on hover to explain what moves this ring. */
+  tip?: string
   children?: ReactNode
 }) {
   const radius = (size - stroke) / 2
@@ -20,7 +23,13 @@ export function Ring({
   const clamped = Math.min(100, Math.max(0, percent))
   const dash = (circumference * clamped) / 100
   return (
-    <div className="ring" style={{ width: size, height: size }}>
+    <div
+      className={`ring${tip ? ' progress-tip' : ''}`}
+      style={{ width: size, height: size }}
+      data-tip={tip}
+      tabIndex={tip ? 0 : undefined}
+      aria-label={tip ? `${percent}%. ${tip}` : undefined}
+    >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle
           cx={size / 2}
