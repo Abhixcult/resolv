@@ -6350,7 +6350,16 @@ html[data-color-mode='dark'] .hab-suggest {
 /* Journal cards: colour cover from title and body */
 html[data-color-mode='dark'] .journal-card,
 html[data-color-mode='dark'] .journal-card .bento-head h3,
-html[data-color-mode='dark'] .journal-card .bento-head strong {
+html[data-color-mode='dark'] .journal-card .bento-head strong,
+html[data-color-mode='dark'] .journal-card .journal-body,
+html[data-color-mode='dark'] .journal-card .journal-body strong,
+html[data-color-mode='dark'] .journal-card .journal-body em,
+html[data-color-mode='dark'] .journal-card .journal-body s,
+html[data-color-mode='dark'] .journal-card .journal-body u,
+html[data-color-mode='dark'] .journal-card .journal-body h4,
+html[data-color-mode='dark'] .journal-card .journal-body p,
+html[data-color-mode='dark'] .journal-card .journal-body blockquote,
+html[data-color-mode='dark'] .journal-card .journal-body span {
   color: #2b2622 !important;
 }
 html[data-color-mode='dark'] .journal-card .muted,
@@ -11275,4 +11284,56 @@ html[data-color-mode='dark'] .res-card .step-check {
   background: var(--tone, var(--accent)) !important;
   border-color: var(--tone, var(--accent)) !important;
   color: #ffffff !important;
+}
+
+/* Single-fold mobile pop-ups & zero horizontal scroll */
+html,
+body,
+.app-main,
+.page {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.journal-banner-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.journal-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .journal-banner-side {
+    width: 100%;
+    align-items: stretch;
+  }
+  .modal,
+  .modal.modal-wide {
+    width: min(100%, calc(100vw - 14px));
+    max-height: calc(100dvh - 14px);
+    padding: 13px 13px 11px;
+    gap: 8px;
+    overflow-x: hidden;
+  }
+  .modal .modal-head {
+    margin-bottom: 4px;
+  }
+  .modal .form,
+  .journal-modal-form {
+    gap: 8px;
+  }
+  .journal-modal-form textarea {
+    min-height: 92px;
+  }
+  .bento-card,
+  .goal-card,
+  .res-card,
+  .journal-card {
+    padding: 12px;
+    gap: 8px;
+    min-width: 0;
+  }
 }

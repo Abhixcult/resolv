@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AppSelect } from './AppSelect'
 import { AppDateInput, AppTimeInput } from './AppDateTime'
+import { Modal } from './Modals'
 import type { AlarmTone, Book, Category, FinanceEntry, Habit, JournalEntry, Prefs, Resolution, WorkspaceData } from '../shared/types'
 import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
@@ -339,7 +340,7 @@ export function LibraryPage({
 
 function renderInlineJournal(text: string): ReactNode[] {
   const parts: ReactNode[] = []
-  const token = /(\*\*[^*]+\*\*|\*[^*]+\*|~~[^~]+~~)/g
+  const token = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|~~[^~]+~~)/g
   let last = 0
   let match: RegExpExecArray | null
   let key = 0
@@ -350,6 +351,8 @@ function renderInlineJournal(text: string): ReactNode[] {
     const raw = match[0]
     if (raw.startsWith('**')) {
       parts.push(<strong key={`b-${key++}`}>{raw.slice(2, -2)}</strong>)
+    } else if (raw.startsWith('__')) {
+      parts.push(<u key={`u-${key++}`}>{raw.slice(2, -2)}</u>)
     } else if (raw.startsWith('~~')) {
       parts.push(<s key={`s-${key++}`}>{raw.slice(2, -2)}</s>)
     } else {
@@ -423,6 +426,7 @@ export function JournalPage({
   const [mood, setMood] = useState<JournalEntry['mood']>('good')
   const [areaId, setAreaId] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [showCompose, setShowCompose] = useState(false)
   const [search, setSearch] = useState('')
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
   const today = dateISO()
@@ -510,6 +514,7 @@ export function JournalPage({
       )
       onSaveWorkspace({ ...workspace, journal: nextJournal })
       setEditingId(null)
+      setShowCompose(false)
       setTitle('')
       setBody('')
       setAreaId('')
@@ -534,8 +539,19 @@ export function JournalPage({
         : h,
     )
     onSaveWorkspace({ ...workspace, habits, journal: [next, ...workspace.journal] })
+    setShowCompose(false)
     setTitle('')
     setBody('')
+  }
+
+  function openNewCompose() {
+    setEditingId(null)
+    setTitle('')
+    setBody('')
+    setMood('good')
+    setAreaId('')
+    setShowCompose(true)
+    requestAnimationFrame(() => bodyRef.current?.focus())
   }
 
   function startEdit(entry: JournalEntry) {
@@ -544,18 +560,37 @@ export function JournalPage({
     setBody(entry.body)
     setMood(entry.mood)
     setAreaId(entry.categoryId ?? '')
+    setShowCompose(true)
     requestAnimationFrame(() => {
-      bodyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       bodyRef.current?.focus()
     })
   }
 
   function cancelEdit() {
     setEditingId(null)
+    setShowCompose(false)
     setTitle('')
     setBody('')
     setMood('good')
     setAreaId('')
+  }
+
+  function handleBodyKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (!(e.ctrlKey || e.metaKey)) return
+    const key = e.key.toLowerCase()
+    if (key === 'b') {
+      e.preventDefault()
+      applyFormat('**', '**', 'bold')
+    } else if (key === 'i') {
+      e.preventDefault()
+      applyFormat('*', '*', 'italic')
+    } else if (key === 'u') {
+      e.preventDefault()
+      applyFormat('__', '__', 'underline')
+    } else if (key === 's' && e.shiftKey) {
+      e.preventDefault()
+      applyFormat('~~', '~~', 'text')
+    }
   }
 
   const entries = workspace.journal.filter((j) =>
@@ -588,6 +623,9 @@ export function JournalPage({
           </div>
         </div>
         <div className="journal-banner-side">
+          <button type="button" className="primary small" onClick={openNewCompose}>
+            + New entry
+          </button>
           <input
             type="search"
             className="mod-search"
@@ -598,94 +636,106 @@ export function JournalPage({
         </div>
       </section>
 
-      <form className="bento-card journal-compose" onSubmit={saveEntry}>
-        <div className="journal-mood-row">
-          <input
-            type="text"
-            placeholder="Entry title (optional)"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <AppSelect
-            value={mood}
-            onChange={(v) => setMood(v as JournalEntry['mood'])}
-            options={[
-              { value: 'great', label: '😊 Great' },
-              { value: 'good', label: '🙂 Good' },
-              { value: 'calm', label: '😌 Calm' },
-              { value: 'tired', label: '😴 Tired' },
-              { value: 'low', label: '😔 Low' },
-            ]}
-          />
-          <AppSelect
-            value={areaId}
-            onChange={(v) => setAreaId(v)}
-            title="Link to an area"
-            options={[
-              { value: '', label: 'No area' },
-              ...categories
-                .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
-                .map((c) => ({ value: c.id, label: c.name, dotColor: THEME_DOT[c.theme] })),
-            ]}
-          />
-        </div>
-        <div className="journal-toolbar" role="toolbar" aria-label="Text formatting and icons">
-          <div className="journal-format-btns">
-            <button type="button" className="j-tool-btn" title="Bold" onClick={() => applyFormat('**', '**', 'bold')}>
-              <strong>B</strong>
-            </button>
-            <button type="button" className="j-tool-btn" title="Italic" onClick={() => applyFormat('*', '*', 'italic')}>
-              <em>I</em>
-            </button>
-            <button type="button" className="j-tool-btn" title="Strikethrough" onClick={() => applyFormat('~~', '~~', 'text')}>
-              <s>S</s>
-            </button>
-            <button type="button" className="j-tool-btn" title="Heading" onClick={() => applyLinePrefix('## ')}>
-              H
-            </button>
-            <button type="button" className="j-tool-btn" title="Bullet list" onClick={() => applyLinePrefix('- ')}>
-              • List
-            </button>
-            <button type="button" className="j-tool-btn" title="Numbered list" onClick={() => applyLinePrefix('1. ')}>
-              1. List
-            </button>
-            <button type="button" className="j-tool-btn" title="Quote" onClick={() => applyLinePrefix('> ')}>
-              ❝
-            </button>
-          </div>
-          <div className="journal-icon-strip" aria-label="Insert icon">
-            {['✨', '💡', '🌿', '🔥', '❤️', '🎯', '📚', '🙏', '⚡', '☀️', '🌙', '💪'].map((icon) => (
-              <button
-                key={icon}
-                type="button"
-                className="j-icon-btn"
-                title={`Insert ${icon}`}
-                onClick={() => insertIcon(icon)}
-              >
-                {icon}
+      {showCompose && (
+        <Modal
+          wide
+          title={editingId ? 'Edit journal entry' : 'New journal entry'}
+          subtitle="Use formatting buttons or Ctrl+B, Ctrl+I, Ctrl+U."
+          onClose={cancelEdit}
+        >
+          <form className="journal-compose journal-modal-form" onSubmit={saveEntry}>
+            <div className="journal-mood-row">
+              <input
+                type="text"
+                placeholder="Entry title (optional)"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              <AppSelect
+                value={mood}
+                onChange={(v) => setMood(v as JournalEntry['mood'])}
+                options={[
+                  { value: 'great', label: '😊 Great' },
+                  { value: 'good', label: '🙂 Good' },
+                  { value: 'calm', label: '😌 Calm' },
+                  { value: 'tired', label: '😴 Tired' },
+                  { value: 'low', label: '😔 Low' },
+                ]}
+              />
+              <AppSelect
+                value={areaId}
+                onChange={(v) => setAreaId(v)}
+                title="Link to an area"
+                options={[
+                  { value: '', label: 'No area' },
+                  ...categories
+                    .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
+                    .map((c) => ({ value: c.id, label: c.name, dotColor: THEME_DOT[c.theme] })),
+                ]}
+              />
+            </div>
+            <div className="journal-toolbar" role="toolbar" aria-label="Text formatting and icons">
+              <div className="journal-format-btns">
+                <button type="button" className="j-tool-btn" title="Bold (Ctrl+B)" onClick={() => applyFormat('**', '**', 'bold')}>
+                  <strong>B</strong>
+                </button>
+                <button type="button" className="j-tool-btn" title="Italic (Ctrl+I)" onClick={() => applyFormat('*', '*', 'italic')}>
+                  <em>I</em>
+                </button>
+                <button type="button" className="j-tool-btn" title="Underline (Ctrl+U)" onClick={() => applyFormat('__', '__', 'underline')}>
+                  <u>U</u>
+                </button>
+                <button type="button" className="j-tool-btn" title="Strikethrough (Ctrl+Shift+S)" onClick={() => applyFormat('~~', '~~', 'text')}>
+                  <s>S</s>
+                </button>
+                <button type="button" className="j-tool-btn" title="Heading" onClick={() => applyLinePrefix('## ')}>
+                  H
+                </button>
+                <button type="button" className="j-tool-btn" title="Bullet list" onClick={() => applyLinePrefix('- ')}>
+                  • List
+                </button>
+                <button type="button" className="j-tool-btn" title="Numbered list" onClick={() => applyLinePrefix('1. ')}>
+                  1. List
+                </button>
+                <button type="button" className="j-tool-btn" title="Quote" onClick={() => applyLinePrefix('> ')}>
+                  ❝
+                </button>
+              </div>
+              <div className="journal-icon-strip" aria-label="Insert icon">
+                {['✨', '💡', '🌿', '🔥', '❤️', '🎯', '📚', '🙏', '⚡', '☀️', '🌙', '💪'].map((icon) => (
+                  <button
+                    key={icon}
+                    type="button"
+                    className="j-icon-btn"
+                    title={`Insert ${icon}`}
+                    onClick={() => insertIcon(icon)}
+                  >
+                    {icon}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <textarea
+              ref={bodyRef}
+              rows={5}
+              placeholder="What happened today? What are you grateful for?"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              onKeyDown={handleBodyKeyDown}
+              required
+              autoFocus
+            />
+            <div className="journal-compose-actions">
+              <button type="submit" className="primary small" style={{ width: 'fit-content' }}>
+                {editingId ? 'Update entry' : 'Save entry'}
               </button>
-            ))}
-          </div>
-        </div>
-        <textarea
-          ref={bodyRef}
-          rows={4}
-          placeholder="What happened today? What are you grateful for?"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          required
-        />
-        <div className="journal-compose-actions">
-          <button type="submit" className="primary small" style={{ width: 'fit-content' }}>
-            {editingId ? 'Update entry' : 'Save entry'}
-          </button>
-          {editingId && (
-            <button type="button" className="ghost small" onClick={cancelEdit}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
+              <button type="button" className="ghost small" onClick={cancelEdit}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       <div className="journal-list">
         {entries.length === 0 ? (

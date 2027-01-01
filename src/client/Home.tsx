@@ -821,11 +821,6 @@ export function Home({
                         From habit: {progress.habitPercent ?? 0}% · {progress.linkedHabits[0]!.title}
                       </small>
                     )}
-                    {progress.stepsTotal > 0 && progress.linkedHabits.length > 0 && (
-                      <small className="res-dash-habit">
-                        Progress from steps · linked habit: {progress.linkedHabits[0]!.title}
-                      </small>
-                    )}
                     <div className="res-dash-foot">
                       <small className="muted">{progress.stepsDone}/{progress.stepsTotal} steps</small>
                       <span className="res-dash-actions">

@@ -218,27 +218,29 @@ export function GoalsPage({
                       </div>
                     )}
 
-                    <div className="goal-link-row">
-                      <span>🔗</span>
-                      <AppSelect
-                        value={linkedHabit?.id ?? ''}
-                        onChange={(v) => linkHabit(res, v)}
-                        ariaLabel="Link habit for automatic counting"
-                        options={[
-                          { value: '', label: 'Link a habit...' },
-                          ...data.workspace.habits.map((h) => ({
-                            value: h.id,
-                            label: `Linked habit: ${h.title}`,
-                          })),
-                        ]}
-                      />
-                    </div>
-                    {linkedHabit && (
-                      <small className="hint goal-link-hint">
-                        {usesHabits
-                          ? `Progress comes from “${linkedHabit.title}” because this resolution has no steps.`
-                          : 'This resolution has steps, so progress comes from the steps only.'}
-                      </small>
+                    {resSteps.length === 0 && (
+                      <>
+                        <div className="goal-link-row">
+                          <span>🔗</span>
+                          <AppSelect
+                            value={linkedHabit?.id ?? ''}
+                            onChange={(v) => linkHabit(res, v)}
+                            ariaLabel="Link habit for automatic counting"
+                            options={[
+                              { value: '', label: 'Link a habit...' },
+                              ...data.workspace.habits.map((h) => ({
+                                value: h.id,
+                                label: `Linked habit: ${h.title}`,
+                              })),
+                            ]}
+                          />
+                        </div>
+                        {linkedHabit && (
+                          <small className="hint goal-link-hint">
+                            Progress comes from “{linkedHabit.title}” because this resolution has no steps.
+                          </small>
+                        )}
+                      </>
                     )}
                   </article>
                 )

@@ -387,8 +387,13 @@ export function ResolutionModal({
             </div>
           </div>
 
-          <div className="field">
-            <span>Habits for this resolution ({linkedHabitIds.length + newHabits.length})</span>
+          {steps.length > 0 ? (
+            <small className="hint">
+              This resolution has steps, so progress comes from steps only. Remove all steps if you want to link a habit instead.
+            </small>
+          ) : (
+            <div className="field">
+              <span>Habits for this resolution ({linkedHabitIds.length + newHabits.length})</span>
             <div className="res-new-habit-box">
               <div className="res-new-habit-row">
                 <input
@@ -489,9 +494,10 @@ export function ResolutionModal({
               </>
             )}
             <small className="hint">
-Without steps, linked habits decide the resolution progress. With steps, progress follows only the steps.
+              Linked habits decide resolution progress when no steps are attached.
             </small>
           </div>
+          )}
         </div>
         </div>
 
