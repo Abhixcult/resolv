@@ -11392,10 +11392,24 @@ html[data-color-mode='dark'] .res-card .step-check {
     max-height: 44dvh;
     z-index: 5000;
   }
+  .page,
   .vision-page,
   .vision-card,
-  .vision-stat {
+  .vision-stat,
+  .goals-page,
+  .goals-grid,
+  .goal-card,
+  .goal-milestones,
+  .goal-ms-row,
+  .res-card,
+  .bento-card,
+  .journal-card {
     touch-action: pan-y;
+  }
+  .goals-page,
+  .goals-grid,
+  .goal-card {
+    overflow: visible;
   }
   .journal-banner-side {
     width: 100%;
