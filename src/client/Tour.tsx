@@ -22,8 +22,8 @@ const STEPS: TourStep[] = [
     route: '/',
   },
   {
-    title: 'Habits, widgets & real-time sync',
-    body: 'Create one-time, daily, or weekly habits synced to your Life Area colours, with custom in-app date and time pickers. Drag the Sleep moon, tap your Orchard tree to shed leaves in all directions, breathe, and stay synced live between Web and Android APK.',
+    title: 'Habits, widgets & instant cloud sync',
+    body: 'Create one-time, daily, or weekly habits synced to your Life Area colours, with custom in-app date and time pickers. Drag the Sleep moon, tap your Orchard tree to shed leaves in all directions, breathe, and stay synced live with offline cache across Web and Android APK.',
     target: 'bento',
     route: '/',
   },
@@ -53,19 +53,19 @@ const STEPS: TourStep[] = [
   },
   {
     title: 'Resolutions',
-    body: 'Create resolutions directly from scratch, pick an area from the themed list, and link the habits that power each resolution forward.',
+    body: 'Create or edit resolutions with Details and Steps & Habits tabs on mobile. Add numeric steps with custom each-tap amounts (like 5,000 at a time), tap any progress bar or ring for a tabular breakdown, and link habits when a resolution has no steps.',
     target: 'goals',
     route: '/resolutions',
   },
   {
     title: 'Vision Board',
-    body: 'Your Vision Board shows every resolution at a glance alongside your saved previous-year snapshot and vision notes.',
+    body: 'Your Vision Board shows every resolution at a glance alongside dynamic “Your vision in words” cards built from your goals and your saved previous-year snapshot.',
     target: 'vision',
     route: '/vision',
   },
   {
     title: 'Journal & Notes',
-    body: 'Write daily reflections under the journal banner. Each entry gets its own cover colour and can be linked to any Life Area.',
+    body: 'Tap + New entry or Edit on any card to write in a compact pop-up with rich formatting (Ctrl+B, Ctrl+I, Ctrl+U), quick icons, per-entry cover colours, and Life Area links.',
     target: 'journal',
     route: '/journal',
   },

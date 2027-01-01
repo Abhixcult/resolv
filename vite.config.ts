@@ -40,7 +40,7 @@ export default defineConfig({
           build: buildId,
           publishedAt: new Date().toISOString(),
           apkUrl: 'https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk',
-          notes: 'Steps decide resolution progress, habit-only progress for step-free goals, compact resolution cards, tap-size steps, progress hover details, single-fold celebrations, and in-app APK update checks.',
+          notes: 'Partial numeric step progress, per-step unit steppers, Edit Resolution steps & mobile tabs, tabular progress popovers, Journal pop-up formatting & shortcuts, dynamic Vision in words, instant offline-ready cloud sync, and smooth mobile scrolling.',
         }
         try {
           writeFileSync(resolve(outDir, 'version.json'), JSON.stringify(manifest, null, 2))

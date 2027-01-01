@@ -3085,8 +3085,8 @@ body {
 }
 
 body {
-  overflow-x: hidden;
-  touch-action: manipulation;
+  overflow-x: clip;
+  touch-action: pan-y manipulation;
   -webkit-user-select: none;
   user-select: none;
 }
