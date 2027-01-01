@@ -11097,7 +11097,13 @@ html[data-color-mode='dark'] .update-available-note {
 }
 
 .step-edit-row .step-size-input {
-  width: 82px;
+  width: 100%;
+  min-width: 0;
+}
+html[data-color-mode='dark'] .step-edit-row input {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #eef1f7;
 }
 
 .upnext-actions {

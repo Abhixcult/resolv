@@ -778,6 +778,44 @@ export function Shell({
                 }
               : previous,
           )
+          const finalResSteps = [
+            ...existing
+              .filter((s) => !removedIds.has(s.id))
+              .map((s) => updatedSteps.get(s.id) ?? s),
+            ...createdSteps,
+          ]
+          if (finalResSteps.length > 0) {
+            const allDone = finalResSteps.every((s) => s.done)
+            if (allDone && result.completedAt === null) {
+              const completedRes = await updateResolution(user, id, {
+                completedAt: Date.now(),
+              } as Partial<Resolution>)
+              setData((previous) =>
+                previous
+                  ? {
+                      ...previous,
+                      resolutions: previous.resolutions.map((item) =>
+                        item.id === id ? completedRes : item,
+                      ),
+                    }
+                  : previous,
+              )
+            } else if (!allDone && result.completedAt !== null) {
+              const reopenedRes = await updateResolution(user, id, {
+                completedAt: null,
+              } as Partial<Resolution>)
+              setData((previous) =>
+                previous
+                  ? {
+                      ...previous,
+                      resolutions: previous.resolutions.map((item) =>
+                        item.id === id ? reopenedRes : item,
+                      ),
+                    }
+                  : previous,
+              )
+            }
+          }
         }
         if ((draft.linkedHabitIds || (draft.newHabits && draft.newHabits.length > 0)) && data) {
           const linkedSet = new Set(draft.linkedHabitIds ?? [])

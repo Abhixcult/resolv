@@ -736,7 +736,10 @@ export function JournalPage({
                     type="button"
                     className="ghost small journal-del-btn"
                     aria-label="Delete entry"
-                    onClick={() => onSaveWorkspace({ ...workspace, journal: workspace.journal.filter((x) => x.id !== entry.id) })}
+                    onClick={() => {
+                      if (editingId === entry.id) cancelEdit()
+                      onSaveWorkspace({ ...workspace, journal: workspace.journal.filter((x) => x.id !== entry.id) })
+                    }}
                   >
                     ×
                   </button>
