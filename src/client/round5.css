@@ -11286,14 +11286,7 @@ html[data-color-mode='dark'] .res-card .step-check {
   color: #ffffff !important;
 }
 
-/* Single-fold mobile pop-ups & zero horizontal scroll */
-html,
-body,
-.app-main,
-.page {
-  max-width: 100%;
-  overflow-x: hidden;
-}
+/* Single-fold mobile pop-ups & compact forms (keep main pages freely scrollable) */
 .journal-banner-side {
   display: flex;
   flex-direction: column;
@@ -11311,19 +11304,55 @@ body,
     align-items: stretch;
   }
   .modal,
-  .modal.modal-wide {
+  .modal.modal-wide,
+  .hab-modal {
     width: min(100%, calc(100vw - 14px));
     max-height: calc(100dvh - 14px);
-    padding: 13px 13px 11px;
-    gap: 8px;
+    padding: 12px 12px 10px;
+    gap: 6px;
     overflow-x: hidden;
   }
   .modal .modal-head {
-    margin-bottom: 4px;
+    margin-bottom: 2px;
+  }
+  .modal .modal-head h2 {
+    font-size: 18px;
+  }
+  .modal .modal-head p {
+    font-size: 11.5px;
   }
   .modal .form,
-  .journal-modal-form {
-    gap: 8px;
+  .res-form,
+  .hab-modal .modal-grid {
+    gap: 6px;
+  }
+  .res-form .field,
+  .hab-modal .modal-field {
+    gap: 3px;
+  }
+  .res-form .field span,
+  .hab-modal .modal-field span {
+    font-size: 11.5px;
+  }
+  .res-form input,
+  .hab-modal input {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  .res-form .chips-row {
+    gap: 4px;
+  }
+  .res-form .chip-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .res-form-steps .step-editor {
+    max-height: 116px;
+    padding: 7px;
+  }
+  .modal-actions {
+    margin-top: 2px;
+    gap: 6px;
   }
   .journal-modal-form {
     gap: 6px;
