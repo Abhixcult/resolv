@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
 import { ResolvLogo } from './ResolvLogo'
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   DEFAULT_PREFS,
   type Category,
@@ -170,6 +170,44 @@ const json = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 })
 
+class RouteErrorBoundary extends Component<
+  { route: string; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidUpdate(prevProps: { route: string }) {
+    if (prevProps.route !== this.props.route && this.state.hasError) {
+      this.setState({ hasError: false })
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="bento-card" style={{ margin: '1rem auto', maxWidth: 460 }}>
+          <h3 style={{ marginTop: 0 }}>Could not open this view offline</h3>
+          <p className="muted">
+            Reconnect briefly or retry loading the cached view.
+          </p>
+          <button
+            type="button"
+            className="primary small"
+            onClick={() => this.setState({ hasError: false })}
+          >
+            Try again
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
 export function Shell({
   user,
   onSignedOut,
@@ -189,6 +227,10 @@ export function Shell({
   const cheerSeq = useRef(0)
   const localMutationSeq = useRef(0)
   const pendingWorkspaceWrites = useRef(0)
+  const pendingStepWrites = useRef(0)
+  const pendingResolutionWrites = useRef(0)
+  const pendingPrefsWrites = useRef(0)
+  const pendingCategoryWrites = useRef(0)
   const celebrationReturn = useRef<string | null>(null)
 
   useEffect(() => {
@@ -362,22 +404,76 @@ export function Shell({
     const unsub = subscribeUserData(user, {
       onWorkspace: (workspace) => {
         if (pendingWorkspaceWrites.current > 0) return
-        setData((prev) => (prev ? { ...prev, workspace } : prev))
+        setData((prev) => {
+          const next = prev ? { ...prev, workspace } : prev
+          if (next) dataRef.current = next
+          return next
+        })
       },
-      onPrefs: (prefs) =>
-        setData((prev) => (prev ? { ...prev, prefs } : prev)),
-      onCategories: (categories) =>
-        setData((prev) => (prev ? { ...prev, categories } : prev)),
-      onResolutions: (resolutions) =>
-        setData((prev) => (prev ? { ...prev, resolutions } : prev)),
-      onSteps: (steps) =>
-        setData((prev) => (prev ? { ...prev, steps } : prev)),
+      onPrefs: (prefs) => {
+        if (pendingPrefsWrites.current > 0) return
+        setData((prev) => {
+          const next = prev ? { ...prev, prefs } : prev
+          if (next) dataRef.current = next
+          return next
+        })
+      },
+      onCategories: (categories) => {
+        if (pendingCategoryWrites.current > 0) return
+        setData((prev) => {
+          const next = prev ? { ...prev, categories } : prev
+          if (next) dataRef.current = next
+          return next
+        })
+      },
+      onResolutions: (resolutions) => {
+        if (pendingResolutionWrites.current > 0) return
+        setData((prev) => {
+          const next = prev ? { ...prev, resolutions } : prev
+          if (next) dataRef.current = next
+          return next
+        })
+      },
+      onSteps: (steps) => {
+        if (pendingStepWrites.current > 0) return
+        setData((prev) => {
+          const next = prev ? { ...prev, steps } : prev
+          if (next) dataRef.current = next
+          return next
+        })
+      },
     })
 
     return () => {
       unsub()
     }
   }, [user])
+
+  // Background-preload secondary route chunks once the app is loaded so tabs work offline.
+  useEffect(() => {
+    if (!loaded) return
+    let cancelled = false
+    const preload = () => {
+      if (cancelled) return
+      void Promise.allSettled([
+        import('./CalendarPage'),
+        import('./GoalsPage'),
+        import('./VisionPage'),
+        import('./ModulesPages'),
+        import('./CategoryPage'),
+        import('./Completion'),
+        import('./Awards'),
+        import('./Settings'),
+        import('./Tour'),
+        import('./Invite'),
+      ])
+    }
+    const timer = window.setTimeout(preload, 350)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [loaded])
 
   // Keep the device cache in step with the latest changes.
   useEffect(() => {
@@ -703,528 +799,585 @@ export function Shell({
     notifyAwards(awards, theme, category?.name ?? 'Resolv')
   }
 
+  const applyData = useCallback(
+    (updater: (previous: AppData) => AppData) => {
+      const current = dataRef.current
+      if (!current) return null
+      const next = updater(current)
+      dataRef.current = next
+      writeDataCache(user, next)
+      setData(next)
+      return next
+    },
+    [user],
+  )
+
   const actions: Actions = {
     async saveResolution(draft: ResolutionDraft, id?: string) {
-      if (id) {
-        const result = await updateResolution(user, id, {
-          categoryId: draft.categoryId,
-          title: draft.title,
-          why: draft.why,
-          startDate: draft.startDate,
-          endDate: draft.endDate,
-          reminderTime: draft.reminderTime,
-          ...(draft.linkedHabitId !== undefined ? { linkedHabitId: draft.linkedHabitId } : {}),
-          ...(draft.pillar !== undefined ? { pillar: draft.pillar } : {}),
-        } as Partial<Resolution>)
-        setData((previous) =>
-          previous
-            ? {
-                ...previous,
-                resolutions: previous.resolutions.map((item) =>
-                  item.id === id ? result : item,
-                ),
+      pendingResolutionWrites.current += 1
+      pendingStepWrites.current += 1
+      try {
+        if (id) {
+          const result = await updateResolution(user, id, {
+            categoryId: draft.categoryId,
+            title: draft.title,
+            why: draft.why,
+            startDate: draft.startDate,
+            endDate: draft.endDate,
+            reminderTime: draft.reminderTime,
+            ...(draft.linkedHabitId !== undefined ? { linkedHabitId: draft.linkedHabitId } : {}),
+            ...(draft.pillar !== undefined ? { pillar: draft.pillar } : {}),
+          } as Partial<Resolution>)
+          applyData((previous) => ({
+            ...previous,
+            resolutions: previous.resolutions.map((item) =>
+              item.id === id ? result : item,
+            ),
+          }))
+          const currentSnapshot = dataRef.current
+          if (draft.steps !== undefined && currentSnapshot) {
+            const existing = currentSnapshot.steps.filter((s) => s.resolutionId === id)
+            const keptIds = new Set(draft.steps.map((s) => s.id).filter(Boolean) as string[])
+            const removedIds = new Set(existing.filter((s) => !keptIds.has(s.id)).map((s) => s.id))
+            for (const stepId of removedIds) {
+              await deleteStep(user, stepId)
+            }
+            const updatedSteps = new Map<string, Step>()
+            for (const s of draft.steps) {
+              if (!s.id) continue
+              const prev = existing.find((item) => item.id === s.id)
+              if (!prev) continue
+              const prevSize = prev.stepSize ?? null
+              const nextSize = s.stepSize ?? null
+              const nextDone = s.target !== null ? prev.current >= s.target : prev.done
+              if (
+                prev.title !== s.title ||
+                prev.unit !== s.unit ||
+                prev.target !== s.target ||
+                prevSize !== nextSize ||
+                prev.done !== nextDone
+              ) {
+                const savedStep = await updateStep(user, s.id, {
+                  title: s.title,
+                  unit: s.unit,
+                  target: s.target,
+                  stepSize: nextSize,
+                  done: nextDone,
+                })
+                updatedSteps.set(s.id, savedStep)
               }
-            : previous,
-        )
-        if (draft.steps !== undefined && data) {
-          const existing = data.steps.filter((s) => s.resolutionId === id)
-          const keptIds = new Set(draft.steps.map((s) => s.id).filter(Boolean) as string[])
-          const removedIds = new Set(existing.filter((s) => !keptIds.has(s.id)).map((s) => s.id))
-          for (const stepId of removedIds) {
-            await deleteStep(user, stepId)
-          }
-          const updatedSteps = new Map<string, Step>()
-          for (const s of draft.steps) {
-            if (!s.id) continue
-            const prev = existing.find((item) => item.id === s.id)
-            if (!prev) continue
-            const prevSize = prev.stepSize ?? null
-            const nextSize = s.stepSize ?? null
-            const nextDone = s.target !== null ? prev.current >= s.target : prev.done
-            if (
-              prev.title !== s.title ||
-              prev.unit !== s.unit ||
-              prev.target !== s.target ||
-              prevSize !== nextSize ||
-              prev.done !== nextDone
-            ) {
-              const savedStep = await updateStep(user, s.id, {
+            }
+            const createdSteps: Step[] = []
+            for (const s of draft.steps) {
+              if (s.id) continue
+              const created = await createStep(user, id, {
                 title: s.title,
                 unit: s.unit,
                 target: s.target,
-                stepSize: nextSize,
-                done: nextDone,
+                stepSize: s.stepSize ?? null,
               })
-              updatedSteps.set(s.id, savedStep)
+              createdSteps.push(created)
             }
-          }
-          const createdSteps: Step[] = []
-          for (const s of draft.steps) {
-            if (s.id) continue
-            const created = await createStep(user, id, {
-              title: s.title,
-              unit: s.unit,
-              target: s.target,
-              stepSize: s.stepSize ?? null,
-            })
-            createdSteps.push(created)
-          }
-          setData((previous) =>
-            previous
-              ? {
+            applyData((previous) => ({
+              ...previous,
+              steps: [
+                ...previous.steps
+                  .filter((s) => !removedIds.has(s.id))
+                  .map((s) => updatedSteps.get(s.id) ?? s),
+                ...createdSteps,
+              ],
+            }))
+            const finalResSteps = [
+              ...existing
+                .filter((s) => !removedIds.has(s.id))
+                .map((s) => updatedSteps.get(s.id) ?? s),
+              ...createdSteps,
+            ]
+            if (finalResSteps.length > 0) {
+              const allDone = finalResSteps.every((s) => s.done)
+              if (allDone && result.completedAt === null) {
+                const completedRes = await updateResolution(user, id, {
+                  completedAt: Date.now(),
+                } as Partial<Resolution>)
+                applyData((previous) => ({
                   ...previous,
-                  steps: [
-                    ...previous.steps
-                      .filter((s) => !removedIds.has(s.id))
-                      .map((s) => updatedSteps.get(s.id) ?? s),
-                    ...createdSteps,
-                  ],
-                }
-              : previous,
-          )
-          const finalResSteps = [
-            ...existing
-              .filter((s) => !removedIds.has(s.id))
-              .map((s) => updatedSteps.get(s.id) ?? s),
-            ...createdSteps,
-          ]
-          if (finalResSteps.length > 0) {
-            const allDone = finalResSteps.every((s) => s.done)
-            if (allDone && result.completedAt === null) {
-              const completedRes = await updateResolution(user, id, {
-                completedAt: Date.now(),
-              } as Partial<Resolution>)
-              setData((previous) =>
-                previous
-                  ? {
-                      ...previous,
-                      resolutions: previous.resolutions.map((item) =>
-                        item.id === id ? completedRes : item,
-                      ),
-                    }
-                  : previous,
-              )
-            } else if (!allDone && result.completedAt !== null) {
-              const reopenedRes = await updateResolution(user, id, {
-                completedAt: null,
-              } as Partial<Resolution>)
-              setData((previous) =>
-                previous
-                  ? {
-                      ...previous,
-                      resolutions: previous.resolutions.map((item) =>
-                        item.id === id ? reopenedRes : item,
-                      ),
-                    }
-                  : previous,
-              )
+                  resolutions: previous.resolutions.map((item) =>
+                    item.id === id ? completedRes : item,
+                  ),
+                }))
+              } else if (!allDone && result.completedAt !== null) {
+                const reopenedRes = await updateResolution(user, id, {
+                  completedAt: null,
+                } as Partial<Resolution>)
+                applyData((previous) => ({
+                  ...previous,
+                  resolutions: previous.resolutions.map((item) =>
+                    item.id === id ? reopenedRes : item,
+                  ),
+                }))
+              }
             }
           }
-        }
-        const hasStepsAfterEdit =
-          draft.steps !== undefined
-            ? draft.steps.length > 0
-            : Boolean(data?.steps.some((s) => s.resolutionId === id))
-        if (hasStepsAfterEdit && data) {
-          if (result.linkedHabitId) {
-            const clearedRes = await updateResolution(user, id, {
-              linkedHabitId: null,
-            } as Partial<Resolution>)
-            setData((previous) =>
-              previous
-                ? {
-                    ...previous,
-                    resolutions: previous.resolutions.map((item) =>
-                      item.id === id ? clearedRes : item,
-                    ),
-                  }
-                : previous,
-            )
-          }
-          if (data.workspace.habits.some((h) => h.linkedResolutionId === id)) {
+          const afterStepSnapshot = dataRef.current
+          const hasStepsAfterEdit =
+            draft.steps !== undefined
+              ? draft.steps.length > 0
+              : Boolean(afterStepSnapshot?.steps.some((s) => s.resolutionId === id))
+          if (hasStepsAfterEdit && afterStepSnapshot) {
+            if (result.linkedHabitId) {
+              const clearedRes = await updateResolution(user, id, {
+                linkedHabitId: null,
+              } as Partial<Resolution>)
+              applyData((previous) => ({
+                ...previous,
+                resolutions: previous.resolutions.map((item) =>
+                  item.id === id ? clearedRes : item,
+                ),
+              }))
+            }
+            if (afterStepSnapshot.workspace.habits.some((h) => h.linkedResolutionId === id)) {
+              void actions.saveWorkspace((prev) => ({
+                ...prev,
+                habits: prev.habits.map((h) =>
+                  h.linkedResolutionId === id ? { ...h, linkedResolutionId: null } : h,
+                ),
+              }))
+            }
+          } else if (
+            (draft.linkedHabitIds || (draft.newHabits && draft.newHabits.length > 0)) &&
+            afterStepSnapshot
+          ) {
+            const linkedSet = new Set(draft.linkedHabitIds ?? [])
+            const cat = afterStepSnapshot.categories.find((c) => c.id === result.categoryId)
+            const pillar = cat ? pillarForTheme(cat.theme) : 'life'
+            const color = cat ? habitColorForTheme(cat.theme) : 'sage'
+            const todayStr = todayISO()
+            const createdHabits = (draft.newHabits ?? []).map((nh, i) => ({
+              id: `hab-${Date.now()}-${i}`,
+              title: nh.title,
+              icon: (pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness') as 'meditation' | 'work' | 'fitness',
+              pillar,
+              categoryId: result.categoryId || null,
+              cadence: nh.cadence,
+              target: nh.target,
+              unit: nh.unit,
+              color,
+              xp: HABIT_XP,
+              flower: (['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower'] as const)[i % 6]!,
+              logs: {},
+              daysOfWeek: nh.cadence === 'daily' || nh.cadence === 'weekly' ? [0, 1, 2, 3, 4, 5, 6] : [],
+              onceDate: nh.cadence === 'once' ? todayStr : null,
+              reminderTime: null,
+              linkedResolutionId: id,
+              createdAt: Date.now() + i,
+            }))
             void actions.saveWorkspace((prev) => ({
               ...prev,
-              habits: prev.habits.map((h) =>
-                h.linkedResolutionId === id ? { ...h, linkedResolutionId: null } : h,
-              ),
+              habits: [
+                ...prev.habits.map((h) => {
+                  if (linkedSet.has(h.id))
+                    return {
+                      ...h,
+                      linkedResolutionId: id,
+                      ...(cat ? { categoryId: cat.id, pillar, color } : {}),
+                    }
+                  if (h.linkedResolutionId === id) return { ...h, linkedResolutionId: null }
+                  return h
+                }),
+                ...createdHabits,
+              ],
             }))
           }
-        } else if ((draft.linkedHabitIds || (draft.newHabits && draft.newHabits.length > 0)) && data) {
-          const linkedSet = new Set(draft.linkedHabitIds ?? [])
-          const cat = data.categories.find((c) => c.id === result.categoryId)
-          const pillar = cat ? pillarForTheme(cat.theme) : 'life'
-          const color = cat ? habitColorForTheme(cat.theme) : 'sage'
-          const todayStr = todayISO()
-          const createdHabits = (draft.newHabits ?? []).map((nh, i) => ({
-            id: `hab-${Date.now()}-${i}`,
-            title: nh.title,
-            icon: (pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness') as 'meditation' | 'work' | 'fitness',
-            pillar,
-            categoryId: result.categoryId || null,
-            cadence: nh.cadence,
-            target: nh.target,
-            unit: nh.unit,
-            color,
-            xp: HABIT_XP,
-            flower: (['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower'] as const)[i % 6]!,
-            logs: {},
-            daysOfWeek: nh.cadence === 'daily' || nh.cadence === 'weekly' ? [0, 1, 2, 3, 4, 5, 6] : [],
-            onceDate: nh.cadence === 'once' ? todayStr : null,
-            reminderTime: null,
-            linkedResolutionId: id,
-            createdAt: Date.now() + i,
-          }))
-          void actions.saveWorkspace((prev) => ({
-            ...prev,
-            habits: [
-              ...prev.habits.map((h) => {
-                if (linkedSet.has(h.id))
-                  return {
-                    ...h,
-                    linkedResolutionId: id,
-                    ...(cat ? { categoryId: cat.id, pillar, color } : {}),
-                  }
-                if (h.linkedResolutionId === id) return { ...h, linkedResolutionId: null }
-                return h
-              }),
-              ...createdHabits,
-            ],
-          }))
-        }
-        setToast('Resolution updated.')
-      } else {
-        const result = await createResolution(user, {
-          categoryId: draft.categoryId,
-          title: draft.title,
-          why: draft.why,
-          startDate: draft.startDate,
-          endDate: draft.endDate,
-          reminderTime: draft.reminderTime,
-          steps: draft.steps,
-        })
-        if (
-          (!draft.steps || draft.steps.length === 0) &&
-          ((draft.linkedHabitIds && draft.linkedHabitIds.length > 0) ||
-            (draft.newHabits && draft.newHabits.length > 0)) &&
-          data
-        ) {
-          const linkedSet = new Set(draft.linkedHabitIds ?? [])
-          const cat = data.categories.find((c) => c.id === result.resolution.categoryId)
-          const pillar = cat ? pillarForTheme(cat.theme) : 'life'
-          const color = cat ? habitColorForTheme(cat.theme) : 'sage'
-          const todayStr = todayISO()
-          const createdHabits = (draft.newHabits ?? []).map((nh, i) => ({
-            id: `hab-${Date.now()}-${i}`,
-            title: nh.title,
-            icon: (pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness') as 'meditation' | 'work' | 'fitness',
-            pillar,
-            categoryId: result.resolution.categoryId || null,
-            cadence: nh.cadence,
-            target: nh.target,
-            unit: nh.unit,
-            color,
-            xp: HABIT_XP,
-            flower: (['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower'] as const)[i % 6]!,
-            logs: {},
-            daysOfWeek: nh.cadence === 'daily' || nh.cadence === 'weekly' ? [0, 1, 2, 3, 4, 5, 6] : [],
-            onceDate: nh.cadence === 'once' ? todayStr : null,
-            reminderTime: null,
-            linkedResolutionId: result.resolution.id,
-            createdAt: Date.now() + i,
-          }))
-          void actions.saveWorkspace((prev) => ({
-            ...prev,
-            habits: [
-              ...prev.habits.map((h) =>
-                linkedSet.has(h.id) ? { ...h, linkedResolutionId: result.resolution.id } : h,
-              ),
-              ...createdHabits,
-            ],
-          }))
-        }
-        const bookStep = result.steps.find((s) => /book/i.test(s.unit) || /book/i.test(s.title))
-        const titleBookMatch = draft.title.match(/(\d+)\s+books?/i)
-        const syncedBookGoal = bookStep?.target ?? (titleBookMatch ? Number(titleBookMatch[1]) : null)
-        if (syncedBookGoal && syncedBookGoal > 0 && data && syncedBookGoal !== data.prefs.readingGoalYear) {
-          void savePrefs(user, { ...data.prefs, readingGoalYear: syncedBookGoal }).then((saved) => {
-            setData((prev) => (prev ? { ...prev, prefs: saved } : prev))
+          setToast('Resolution updated.')
+        } else {
+          const result = await createResolution(user, {
+            categoryId: draft.categoryId,
+            title: draft.title,
+            why: draft.why,
+            startDate: draft.startDate,
+            endDate: draft.endDate,
+            reminderTime: draft.reminderTime,
+            steps: draft.steps,
           })
+          const currentSnapshot = dataRef.current
+          if (
+            (!draft.steps || draft.steps.length === 0) &&
+            ((draft.linkedHabitIds && draft.linkedHabitIds.length > 0) ||
+              (draft.newHabits && draft.newHabits.length > 0)) &&
+            currentSnapshot
+          ) {
+            const linkedSet = new Set(draft.linkedHabitIds ?? [])
+            const cat = currentSnapshot.categories.find(
+              (c) => c.id === result.resolution.categoryId,
+            )
+            const pillar = cat ? pillarForTheme(cat.theme) : 'life'
+            const color = cat ? habitColorForTheme(cat.theme) : 'sage'
+            const todayStr = todayISO()
+            const createdHabits = (draft.newHabits ?? []).map((nh, i) => ({
+              id: `hab-${Date.now()}-${i}`,
+              title: nh.title,
+              icon: (pillar === 'mind' ? 'meditation' : pillar === 'life' ? 'work' : 'fitness') as 'meditation' | 'work' | 'fitness',
+              pillar,
+              categoryId: result.resolution.categoryId || null,
+              cadence: nh.cadence,
+              target: nh.target,
+              unit: nh.unit,
+              color,
+              xp: HABIT_XP,
+              flower: (['daisy', 'cosmos', 'tulip', 'lavender', 'poppy', 'sunflower'] as const)[i % 6]!,
+              logs: {},
+              daysOfWeek: nh.cadence === 'daily' || nh.cadence === 'weekly' ? [0, 1, 2, 3, 4, 5, 6] : [],
+              onceDate: nh.cadence === 'once' ? todayStr : null,
+              reminderTime: null,
+              linkedResolutionId: result.resolution.id,
+              createdAt: Date.now() + i,
+            }))
+            void actions.saveWorkspace((prev) => ({
+              ...prev,
+              habits: [
+                ...prev.habits.map((h) =>
+                  linkedSet.has(h.id) ? { ...h, linkedResolutionId: result.resolution.id } : h,
+                ),
+                ...createdHabits,
+              ],
+            }))
+          }
+          const bookStep = result.steps.find((s) => /book/i.test(s.unit) || /book/i.test(s.title))
+          const titleBookMatch = draft.title.match(/(\d+)\s+books?/i)
+          const syncedBookGoal = bookStep?.target ?? (titleBookMatch ? Number(titleBookMatch[1]) : null)
+          if (
+            syncedBookGoal &&
+            syncedBookGoal > 0 &&
+            currentSnapshot &&
+            syncedBookGoal !== currentSnapshot.prefs.readingGoalYear
+          ) {
+            pendingPrefsWrites.current += 1
+            void savePrefs(user, { ...currentSnapshot.prefs, readingGoalYear: syncedBookGoal })
+              .then((saved) => {
+                applyData((prev) => ({ ...prev, prefs: saved }))
+              })
+              .finally(() => {
+                pendingPrefsWrites.current = Math.max(0, pendingPrefsWrites.current - 1)
+              })
+          }
+          applyData((previous) => ({
+            ...previous,
+            resolutions: [result.resolution, ...previous.resolutions],
+            steps: [...previous.steps, ...result.steps],
+          }))
+          setToast(
+            draft.steps && draft.steps.length > 0
+              ? 'Resolution added. Your steps are ready!'
+              : 'Resolution added. Let’s go!',
+          )
         }
-        setData((previous) =>
-          previous
-            ? {
-                ...previous,
-                resolutions: [result.resolution, ...previous.resolutions],
-                steps: [...previous.steps, ...result.steps],
-              }
-            : previous,
-        )
-        setToast(
-          draft.steps && draft.steps.length > 0
-            ? 'Resolution added. Your steps are ready!'
-            : 'Resolution added. Let’s go!',
-        )
+      } finally {
+        pendingResolutionWrites.current = Math.max(0, pendingResolutionWrites.current - 1)
+        pendingStepWrites.current = Math.max(0, pendingStepWrites.current - 1)
       }
     },
     async deleteResolution(id: string) {
-      await deleteResolution(user, id)
-      setData((previous) =>
-        previous
-          ? {
-              ...previous,
-              resolutions: previous.resolutions.filter((item) => item.id !== id),
-              steps: previous.steps.filter((item) => item.resolutionId !== id),
-            }
-          : previous,
-      )
-      setToast('Resolution deleted.')
+      pendingResolutionWrites.current += 1
+      pendingStepWrites.current += 1
+      try {
+        await deleteResolution(user, id)
+        applyData((previous) => ({
+          ...previous,
+          resolutions: previous.resolutions.filter((item) => item.id !== id),
+          steps: previous.steps.filter((item) => item.resolutionId !== id),
+        }))
+        setToast('Resolution deleted.')
+      } finally {
+        pendingResolutionWrites.current = Math.max(0, pendingResolutionWrites.current - 1)
+        pendingStepWrites.current = Math.max(0, pendingStepWrites.current - 1)
+      }
     },
     async reopenResolution(id: string) {
-      const result = await reopenResolution(user, id)
-      setData((previous) =>
-        previous
-          ? {
-              ...previous,
-              resolutions: previous.resolutions.map((item) =>
-                item.id === id ? result : item,
-              ),
-            }
-          : previous,
-      )
-      setToast('Resolution reopened. You can keep going.')
+      pendingResolutionWrites.current += 1
+      try {
+        const result = await reopenResolution(user, id)
+        applyData((previous) => ({
+          ...previous,
+          resolutions: previous.resolutions.map((item) =>
+            item.id === id ? result : item,
+          ),
+        }))
+        setToast('Resolution reopened. You can keep going.')
+      } finally {
+        pendingResolutionWrites.current = Math.max(0, pendingResolutionWrites.current - 1)
+      }
     },
     async completeResolution(id: string) {
-      const result = await completeResolution(user, id)
-      if (!data) return
-      const before = statsOf(data)
-      const next: AppData = {
-        ...data,
-        resolutions: data.resolutions.map((item) =>
-          item.id === id ? result.resolution : item,
-        ),
-      }
-      setData(next)
-      if (result.completedNow) {
-        const category = data.categories.find((item) => item.id === result.resolution.categoryId)
-        setToast('')
-        const here = window.location.hash || '#/'
-        if (!here.startsWith('#/complete/')) celebrationReturn.current = here
-        navigate(`/complete/${id}`)
-        const awards = freshAwards(before, statsOf(next))
-        const theme = category?.theme ?? 'other'
-        openCelebration({
-          kind: 'resolution',
-          eyebrow: 'Resolution complete',
-          title: result.resolution.title,
-          subtitle: category ? `${category.name} · you did it!` : 'You did it!',
-          xp: '+100 XP',
-          theme,
-          ...awards,
-        })
-        notifyAwards(awards, theme, category?.name ?? 'Resolv')
+      pendingResolutionWrites.current += 1
+      try {
+        const result = await completeResolution(user, id)
+        const currentSnapshot = dataRef.current
+        if (!currentSnapshot) return
+        const before = statsOf(currentSnapshot)
+        const next = applyData((previous) => ({
+          ...previous,
+          resolutions: previous.resolutions.map((item) =>
+            item.id === id ? result.resolution : item,
+          ),
+        }))
+        if (result.completedNow && next) {
+          const category = currentSnapshot.categories.find(
+            (item) => item.id === result.resolution.categoryId,
+          )
+          setToast('')
+          const here = window.location.hash || '#/'
+          if (!here.startsWith('#/complete/')) celebrationReturn.current = here
+          navigate(`/complete/${id}`)
+          const awards = freshAwards(before, statsOf(next))
+          const theme = category?.theme ?? 'other'
+          openCelebration({
+            kind: 'resolution',
+            eyebrow: 'Resolution complete',
+            title: result.resolution.title,
+            subtitle: category ? `${category.name} · you did it!` : 'You did it!',
+            xp: '+100 XP',
+            theme,
+            ...awards,
+          })
+          notifyAwards(awards, theme, category?.name ?? 'Resolv')
+        }
+      } finally {
+        pendingResolutionWrites.current = Math.max(0, pendingResolutionWrites.current - 1)
       }
     },
     async addStep(resolutionId: string, draft: StepDraft) {
-      const result = await createStep(user, resolutionId, {
-        title: draft.title,
-        unit: draft.unit,
-        target: draft.target,
-        stepSize: draft.stepSize ?? null,
-      })
-      const existingRes = data?.resolutions.find((r) => r.id === resolutionId)
-      if (existingRes?.linkedHabitId) {
-        const cleared = await updateResolution(user, resolutionId, {
-          linkedHabitId: null,
-        } as Partial<Resolution>)
-        setData((previous) =>
-          previous
-            ? {
-                ...previous,
-                resolutions: previous.resolutions.map((item) =>
-                  item.id === resolutionId ? cleared : item,
-                ),
-                steps: [...previous.steps, result],
-              }
-            : previous,
-        )
-      } else {
-        setData((previous) =>
-          previous ? { ...previous, steps: [...previous.steps, result] } : previous,
-        )
+      pendingStepWrites.current += 1
+      pendingResolutionWrites.current += 1
+      try {
+        const result = await createStep(user, resolutionId, {
+          title: draft.title,
+          unit: draft.unit,
+          target: draft.target,
+          stepSize: draft.stepSize ?? null,
+        })
+        const currentSnapshot = dataRef.current
+        const existingRes = currentSnapshot?.resolutions.find((r) => r.id === resolutionId)
+        if (existingRes?.linkedHabitId) {
+          const cleared = await updateResolution(user, resolutionId, {
+            linkedHabitId: null,
+          } as Partial<Resolution>)
+          applyData((previous) => ({
+            ...previous,
+            resolutions: previous.resolutions.map((item) =>
+              item.id === resolutionId ? cleared : item,
+            ),
+            steps: [...previous.steps, result],
+          }))
+        } else {
+          applyData((previous) => ({ ...previous, steps: [...previous.steps, result] }))
+        }
+        if (dataRef.current?.workspace.habits.some((h) => h.linkedResolutionId === resolutionId)) {
+          void actions.saveWorkspace((prev) => ({
+            ...prev,
+            habits: prev.habits.map((h) =>
+              h.linkedResolutionId === resolutionId ? { ...h, linkedResolutionId: null } : h,
+            ),
+          }))
+        }
+        setToast('Step added.')
+      } finally {
+        pendingStepWrites.current = Math.max(0, pendingStepWrites.current - 1)
+        pendingResolutionWrites.current = Math.max(0, pendingResolutionWrites.current - 1)
       }
-      if (data?.workspace.habits.some((h) => h.linkedResolutionId === resolutionId)) {
-        void actions.saveWorkspace((prev) => ({
-          ...prev,
-          habits: prev.habits.map((h) =>
-            h.linkedResolutionId === resolutionId ? { ...h, linkedResolutionId: null } : h,
-          ),
-        }))
-      }
-      setToast('Step added.')
     },
     async setStepDone(stepId: string, done: boolean) {
       localMutationSeq.current += 1
+      pendingStepWrites.current += 1
+      pendingResolutionWrites.current += 1
       tapFeedback()
-      const currentData = dataRef.current
-      const existing = currentData?.steps.find((s) => s.id === stepId)
-      if (currentData && existing) {
-        const now = Date.now()
-        const nextStep: Step = {
-          ...existing,
-          done,
-          doneAt: done ? (existing.doneAt || now) : null,
-          updatedAt: now,
+      try {
+        const currentData = dataRef.current
+        const existing = currentData?.steps.find((s) => s.id === stepId)
+        if (currentData && existing) {
+          const now = Date.now()
+          const nextStep: Step = {
+            ...existing,
+            done,
+            doneAt: done ? (existing.doneAt || now) : null,
+            updatedAt: now,
+          }
+          const res = currentData.resolutions.find((r) => r.id === existing.resolutionId) ?? null
+          const siblingSteps = currentData.steps.map((s) => (s.id === stepId ? nextStep : s)).filter((s) => s.resolutionId === existing.resolutionId)
+          const allDone = siblingSteps.length > 0 && siblingSteps.every((s) => s.done)
+          const completedNow = Boolean(res && allDone && res.completedAt === null)
+          const nextRes = res
+            ? allDone && res.completedAt === null
+              ? { ...res, completedAt: now, updatedAt: now }
+              : !allDone && res.completedAt !== null
+                ? { ...res, completedAt: null, updatedAt: now }
+                : res
+            : null
+          commitStep({ step: nextStep, resolution: nextRes, completedNow })
+          try {
+            await setStepDone(user, stepId, done)
+          } catch (err) {
+            dataRef.current = currentData
+            writeDataCache(user, currentData)
+            setData(currentData)
+            closeCelebration()
+            throw err
+          }
+          return
         }
-        const res = currentData.resolutions.find((r) => r.id === existing.resolutionId) ?? null
-        const siblingSteps = currentData.steps.map((s) => (s.id === stepId ? nextStep : s)).filter((s) => s.resolutionId === existing.resolutionId)
-        const allDone = siblingSteps.length > 0 && siblingSteps.every((s) => s.done)
-        const completedNow = Boolean(res && allDone && res.completedAt === null)
-        const nextRes = res
-          ? allDone && res.completedAt === null
-            ? { ...res, completedAt: now, updatedAt: now }
-            : !allDone && res.completedAt !== null
-              ? { ...res, completedAt: null, updatedAt: now }
-              : res
-          : null
-        commitStep({ step: nextStep, resolution: nextRes, completedNow })
-        try {
-          await setStepDone(user, stepId, done)
-        } catch (err) {
-          dataRef.current = currentData
-          writeDataCache(user, currentData)
-          setData(currentData)
-          closeCelebration()
-          throw err
-        }
-        return
+        const result = await setStepDone(user, stepId, done)
+        commitStep(result)
+      } finally {
+        pendingStepWrites.current = Math.max(0, pendingStepWrites.current - 1)
+        pendingResolutionWrites.current = Math.max(0, pendingResolutionWrites.current - 1)
       }
-      const result = await setStepDone(user, stepId, done)
-      commitStep(result)
     },
     async logStep(stepId: string, amount: number) {
       localMutationSeq.current += 1
+      pendingStepWrites.current += 1
+      pendingResolutionWrites.current += 1
       tapFeedback()
-      const currentData = dataRef.current
-      const existing = currentData?.steps.find((s) => s.id === stepId)
-      if (currentData && existing) {
-        const now = Date.now()
-        const maxTarget = existing.target !== null ? existing.target : Infinity
-        const nextCurrent = Math.max(0, Math.min(maxTarget, existing.current + amount))
-        const nextDone = existing.target !== null && nextCurrent >= existing.target
-        const nextStep: Step = {
-          ...existing,
-          current: nextCurrent,
-          done: nextDone,
-          doneAt: nextDone ? (existing.done && existing.doneAt ? existing.doneAt : now) : null,
-          updatedAt: now,
+      try {
+        const currentData = dataRef.current
+        const existing = currentData?.steps.find((s) => s.id === stepId)
+        if (currentData && existing) {
+          const now = Date.now()
+          const maxTarget = existing.target !== null ? existing.target : Infinity
+          const nextCurrent = Math.max(0, Math.min(maxTarget, existing.current + amount))
+          const nextDone = existing.target !== null && nextCurrent >= existing.target
+          const nextStep: Step = {
+            ...existing,
+            current: nextCurrent,
+            done: nextDone,
+            doneAt: nextDone ? (existing.done && existing.doneAt ? existing.doneAt : now) : null,
+            updatedAt: now,
+          }
+          const res = currentData.resolutions.find((r) => r.id === existing.resolutionId) ?? null
+          const siblingSteps = currentData.steps.map((s) => (s.id === stepId ? nextStep : s)).filter((s) => s.resolutionId === existing.resolutionId)
+          const allDone = siblingSteps.length > 0 && siblingSteps.every((s) => s.done)
+          const completedNow = Boolean(res && allDone && res.completedAt === null)
+          const nextRes = res
+            ? allDone && res.completedAt === null
+              ? { ...res, completedAt: now, updatedAt: now }
+              : !allDone && res.completedAt !== null
+                ? { ...res, completedAt: null, updatedAt: now }
+                : res
+            : null
+          commitStep({ step: nextStep, resolution: nextRes, completedNow })
+          try {
+            await logStep(user, stepId, amount)
+          } catch (err) {
+            dataRef.current = currentData
+            writeDataCache(user, currentData)
+            setData(currentData)
+            closeCelebration()
+            throw err
+          }
+          return
         }
-        const res = currentData.resolutions.find((r) => r.id === existing.resolutionId) ?? null
-        const siblingSteps = currentData.steps.map((s) => (s.id === stepId ? nextStep : s)).filter((s) => s.resolutionId === existing.resolutionId)
-        const allDone = siblingSteps.length > 0 && siblingSteps.every((s) => s.done)
-        const completedNow = Boolean(res && allDone && res.completedAt === null)
-        const nextRes = res
-          ? allDone && res.completedAt === null
-            ? { ...res, completedAt: now, updatedAt: now }
-            : !allDone && res.completedAt !== null
-              ? { ...res, completedAt: null, updatedAt: now }
-              : res
-          : null
-        commitStep({ step: nextStep, resolution: nextRes, completedNow })
-        try {
-          await logStep(user, stepId, amount)
-        } catch (err) {
-          dataRef.current = currentData
-          writeDataCache(user, currentData)
-          setData(currentData)
-          closeCelebration()
-          throw err
-        }
-        return
+        const result = await logStep(user, stepId, amount)
+        commitStep(result)
+      } finally {
+        pendingStepWrites.current = Math.max(0, pendingStepWrites.current - 1)
+        pendingResolutionWrites.current = Math.max(0, pendingResolutionWrites.current - 1)
       }
-      const result = await logStep(user, stepId, amount)
-      commitStep(result)
     },
     async deleteStep(stepId: string) {
-      await deleteStep(user, stepId)
-      setData((previous) => {
-        if (!previous) return previous
-        return {
+      pendingStepWrites.current += 1
+      try {
+        await deleteStep(user, stepId)
+        applyData((previous) => ({
           ...previous,
           steps: previous.steps.filter((item) => item.id !== stepId),
-        }
-      })
-      setToast('Step removed.')
+        }))
+        setToast('Step removed.')
+      } finally {
+        pendingStepWrites.current = Math.max(0, pendingStepWrites.current - 1)
+      }
     },
     async saveCategory(draft: CategoryDraft, id?: string) {
-      if (id) {
-        const result = await updateCategory(user, id, draft)
-        setData((previous) =>
-          previous
-            ? {
-                ...previous,
-                categories: previous.categories.map((item) =>
-                  item.id === id ? result : item,
-                ),
-              }
-            : previous,
-        )
-        setToast('Area updated.')
-      } else {
-        const result = await createCategory(user, {
-          name: draft.name,
-          theme: draft.theme,
-          banner: draft.banner,
-        })
-        setData((previous) =>
-          previous
-            ? { ...previous, categories: [...previous.categories, result] }
-            : previous,
-        )
-        setToast(`${result.name} added with its own themed page.`)
+      pendingCategoryWrites.current += 1
+      try {
+        if (id) {
+          const result = await updateCategory(user, id, draft)
+          applyData((previous) => ({
+            ...previous,
+            categories: previous.categories.map((item) =>
+              item.id === id ? result : item,
+            ),
+          }))
+          setToast('Area updated.')
+        } else {
+          const result = await createCategory(user, {
+            name: draft.name,
+            theme: draft.theme,
+            banner: draft.banner,
+          })
+          applyData((previous) => ({
+            ...previous,
+            categories: [...previous.categories, result],
+          }))
+          setToast(`${result.name} added with its own themed page.`)
+        }
+      } finally {
+        pendingCategoryWrites.current = Math.max(0, pendingCategoryWrites.current - 1)
       }
     },
     async deleteCategory(id: string) {
-      await deleteCategory(user, id)
-      setData((previous) => {
-        if (!previous) return previous
-        const removed = new Set(
-          previous.resolutions
-            .filter((item) => item.categoryId === id)
-            .map((item) => item.id),
-        )
-        return {
-          ...previous,
-          categories: previous.categories.filter((item) => item.id !== id),
-          resolutions: previous.resolutions.filter((item) => item.categoryId !== id),
-          steps: previous.steps.filter((item) => !removed.has(item.resolutionId)),
-        }
-      })
-      setToast('Area deleted.')
-      if (window.location.hash.startsWith('#/c/')) navigate('/')
+      pendingCategoryWrites.current += 1
+      pendingResolutionWrites.current += 1
+      pendingStepWrites.current += 1
+      try {
+        await deleteCategory(user, id)
+        applyData((previous) => {
+          const removed = new Set(
+            previous.resolutions
+              .filter((item) => item.categoryId === id)
+              .map((item) => item.id),
+          )
+          return {
+            ...previous,
+            categories: previous.categories.filter((item) => item.id !== id),
+            resolutions: previous.resolutions.filter((item) => item.categoryId !== id),
+            steps: previous.steps.filter((item) => !removed.has(item.resolutionId)),
+          }
+        })
+        setToast('Area deleted.')
+        if (window.location.hash.startsWith('#/c/')) navigate('/')
+      } finally {
+        pendingCategoryWrites.current = Math.max(0, pendingCategoryWrites.current - 1)
+        pendingResolutionWrites.current = Math.max(0, pendingResolutionWrites.current - 1)
+        pendingStepWrites.current = Math.max(0, pendingStepWrites.current - 1)
+      }
     },
     async savePrefs(prefs) {
-      const result = await savePrefs(user, prefs)
-      const nextGoal = result.readingGoalYear
-      const stepsToPersist: Array<{ id: string; target: number; done: boolean }> = []
-      setData((previous) => {
-        if (!previous) return previous
-        const updatedSteps =
-          typeof nextGoal === 'number' && nextGoal > 0
-            ? previous.steps.map((s) => {
-                if (s.target !== null && /book/i.test(s.unit) && s.target !== nextGoal) {
-                  const nextDone = s.current >= nextGoal
-                  stepsToPersist.push({ id: s.id, target: nextGoal, done: nextDone })
-                  return { ...s, target: nextGoal, done: nextDone }
-                }
-                return s
-              })
-            : previous.steps
-        return { ...previous, prefs: result, steps: updatedSteps }
-      })
-      for (const item of stepsToPersist) {
-        void updateStep(user, item.id, { target: item.target, done: item.done })
+      pendingPrefsWrites.current += 1
+      pendingStepWrites.current += 1
+      try {
+        const result = await savePrefs(user, prefs)
+        const nextGoal = result.readingGoalYear
+        const stepsToPersist: Array<{ id: string; target: number; done: boolean }> = []
+        applyData((previous) => {
+          const updatedSteps =
+            typeof nextGoal === 'number' && nextGoal > 0
+              ? previous.steps.map((s) => {
+                  if (s.target !== null && /book/i.test(s.unit) && s.target !== nextGoal) {
+                    const nextDone = s.current >= nextGoal
+                    stepsToPersist.push({ id: s.id, target: nextGoal, done: nextDone })
+                    return { ...s, target: nextGoal, done: nextDone }
+                  }
+                  return s
+                })
+              : previous.steps
+          return { ...previous, prefs: result, steps: updatedSteps }
+        })
+        for (const item of stepsToPersist) {
+          await updateStep(user, item.id, { target: item.target, done: item.done })
+        }
+        setToast('Settings saved.')
+      } finally {
+        pendingPrefsWrites.current = Math.max(0, pendingPrefsWrites.current - 1)
+        pendingStepWrites.current = Math.max(0, pendingStepWrites.current - 1)
       }
-      setToast('Settings saved.')
     },
     async saveWorkspace(
       workspaceOrUpdater: WorkspaceData | ((previous: WorkspaceData) => WorkspaceData),
@@ -1513,6 +1666,7 @@ export function Shell({
       </aside>
 
       <main className="main" id="main-content" tabIndex={-1}>
+        <RouteErrorBoundary route={route}>
         <Suspense fallback={null}>
         <div className="global-mode-bar">
           <span className="global-year-pill" title="Current year">
@@ -1697,6 +1851,7 @@ export function Shell({
           />
         )}
         </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       {/* Floating bottom navigation dock for mobile & Android app */}

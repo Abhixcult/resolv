@@ -22,7 +22,9 @@ try {
     ],
     { stdio: 'inherit', shell: isWin },
   )
-  execFileSync(process.execPath, ['--test', outFile], { stdio: 'inherit' })
+  execFileSync(process.execPath, ['--test', outFile, 'tests/mobile-layout.test.mjs'], {
+    stdio: 'inherit',
+  })
 } finally {
   rmSync(outFile, { force: true })
 }
