@@ -11564,3 +11564,39 @@ html[data-color-mode='dark'] .res-card .step-check {
   flex-wrap: wrap;
   max-width: 100%;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Round 32: Zero-lag fast scroll & instant paint on WebView/mobile  */
+/* ------------------------------------------------------------------ */
+.page {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.ambient span {
+  filter: none !important;
+  animation: none !important;
+  opacity: 0.28;
+}
+.ambient span:nth-child(1) {
+  background: radial-gradient(circle, rgba(253, 224, 184, 0.9) 0%, rgba(253, 224, 184, 0) 70%);
+}
+.ambient span:nth-child(2) {
+  background: radial-gradient(circle, rgba(227, 215, 251, 0.9) 0%, rgba(227, 215, 251, 0) 70%);
+}
+.ambient span:nth-child(3) {
+  background: radial-gradient(circle, rgba(205, 238, 231, 0.9) 0%, rgba(205, 238, 231, 0) 70%);
+}
+.mobile-dock {
+  animation: none !important;
+}
+.sidebar,
+.topbar,
+.page-banner,
+.goal-card,
+.res-card,
+.vision-card,
+.journal-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
