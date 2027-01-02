@@ -9370,7 +9370,6 @@ html[data-color-mode='dark'] .page-banner-meta {
   transform: none !important;
 }
 .hab-card {
-  transform: translateZ(0);
   color: #2b2622;
 }
 html[data-color-mode='dark'] .hab-card {
@@ -9617,17 +9616,6 @@ html[data-color-mode='dark'] .year-archive-stat {
 .bento-library,
 .bento-orchard,
 .bento-sleep,
-.bento-breathe,
-.shelf-stage,
-.orchard-stage,
-.shelf-plant-svg,
-.shelf-candle-svg,
-.shelf-cat-svg,
-.orchard-tree-svg {
-  transform: translateZ(0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
 .shelf-plant-svg path,
 .shelf-candle-svg path,
 .shelf-cat-svg path,
@@ -9641,9 +9629,6 @@ html[data-color-mode='dark'] .year-archive-stat {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: rgba(16, 20, 28, 0.72) !important;
-}
-.hero-preview-stage {
-  contain: layout paint;
 }
 
 /* Themed in-app Life Area picker inside Add/Edit Habit modal */
@@ -9857,12 +9842,7 @@ html[data-color-mode='dark'] .hab-menu.hab-menu-inline button:hover {
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* Fix Orchard tree SVG GPU layer & multi-directional leaf/blossom fall */
-.orchard-tree {
-  transform: translateZ(0);
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
+/* Orchard tree SVG & multi-directional leaf/blossom fall */
 .orchard-tree * {
   opacity: 1;
 }
@@ -11556,17 +11536,31 @@ html[data-color-mode='dark'] .res-card .step-check {
 .vision-summary p {
   margin: 0;
 }
+.fin-filter-card {
+  padding: 10px 12px !important;
+}
 .fin-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 0;
+}
+.fin-filter-bar .cal-seg {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  border-radius: 14px;
+}
+.fin-filter-bar .cal-seg button {
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 .fin-custom-dates {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  max-width: 100%;
 }

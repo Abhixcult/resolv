@@ -955,6 +955,33 @@ export function FinancePage({
         </div>
       </div>
 
+      <div className="bento-card fin-filter-card">
+        <div className="fin-filter-bar">
+          <div className="cal-seg" role="tablist" aria-label="Finance timeline">
+            {(
+              [
+                ['month', 'This month'],
+                ['week', 'This week'],
+                ['last-month', 'Last month'],
+                ['all', 'All time'],
+                ['custom', 'Custom'],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" className={period === id ? 'active' : ''} onClick={() => setPeriod(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {period === 'custom' && (
+            <div className="fin-custom-dates">
+              <AppDateInput value={customFrom} onChange={setCustomFrom} ariaLabel="From date" />
+              <span>to</span>
+              <AppDateInput value={customTo} onChange={setCustomTo} ariaLabel="To date" />
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="bento-row-two">
         <div className="bento-card">
           <h2>Spent ({periodLabel})</h2>
@@ -991,30 +1018,6 @@ export function FinancePage({
       </form>
 
       <div className="bento-card">
-        <div className="fin-filter-bar">
-          <div className="cal-seg" role="tablist" aria-label="Finance timeline">
-            {(
-              [
-                ['month', 'This month'],
-                ['week', 'This week'],
-                ['last-month', 'Last month'],
-                ['all', 'All time'],
-                ['custom', 'Custom'],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} type="button" className={period === id ? 'active' : ''} onClick={() => setPeriod(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {period === 'custom' && (
-            <div className="fin-custom-dates">
-              <AppDateInput value={customFrom} onChange={setCustomFrom} ariaLabel="From date" />
-              <span>to</span>
-              <AppDateInput value={customTo} onChange={setCustomTo} ariaLabel="To date" />
-            </div>
-          )}
-        </div>
         {filteredEntries.length === 0 ? (
           <p className="muted">No entries in this period.</p>
         ) : (
