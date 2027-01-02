@@ -560,6 +560,54 @@ export function activityStreak(
   return { current, best }
 }
 
+/**
+ * Derive an annual Library goal (Books, Articles, or Videos/Courses) from
+ * matching resolutions and their numeric step targets.
+ */
+export function goalFromResolutions(
+  resolutions: Resolution[],
+  steps: Step[],
+  pattern: RegExp,
+): number | null {
+  for (const res of resolutions) {
+    if (!pattern.test(res.title)) continue
+    const rSteps = steps.filter((s) => s.resolutionId === res.id && s.target !== null)
+    const sum = rSteps.reduce((acc, s) => acc + (s.target ?? 0), 0)
+    if (sum > 0) return sum
+    const numMatch = res.title.match(/(\d+)/)
+    if (numMatch) return Number(numMatch[1])
+  }
+  return null
+}
+
+export type FinancePeriod = 'month' | 'week' | 'last-month' | 'all' | 'custom'
+
+export function filterFinanceEntries<T extends { date: string }>(
+  entries: T[],
+  period: FinancePeriod,
+  today = dateISO(),
+  customFrom = '',
+  customTo = '',
+): T[] {
+  if (period === 'all') return entries
+  if (period === 'month') {
+    const monthPrefix = today.slice(0, 7)
+    return entries.filter((f) => f.date.startsWith(monthPrefix))
+  }
+  if (period === 'last-month') {
+    const lastMonthDate = new Date(`${today.slice(0, 7)}-01T12:00:00`)
+    lastMonthDate.setMonth(lastMonthDate.getMonth() - 1)
+    const lastMonthPrefix = dateISO(lastMonthDate).slice(0, 7)
+    return entries.filter((f) => f.date.startsWith(lastMonthPrefix))
+  }
+  if (period === 'week') {
+    const weekStart = startOfWeekISO(today)
+    const weekEnd = addDaysISO(weekStart, 6)
+    return entries.filter((f) => f.date >= weekStart && f.date <= weekEnd)
+  }
+  return entries.filter((f) => f.date >= customFrom && f.date <= customTo)
+}
+
 export type ResolutionProgress = ResolutionStats & {
   linkedHabits: Habit[]
   habitPercent: number | null

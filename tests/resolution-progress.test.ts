@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {
   activityStreak,
   consistencyGrid,
+  filterFinanceEntries,
+  goalFromResolutions,
   habitResolutionProgress,
   resolutionProgress,
   resolutionProgressFactors,
@@ -325,5 +327,40 @@ describe('consistencyGrid and buildDailyLog', () => {
     const log = buildDailyLog(data)
     assert.ok(log[d0])
     assert.ok(log[d0]!.xp >= 35)
+  })
+})
+
+describe('goalFromResolutions and filterFinanceEntries', () => {
+  it('derives separate goals for books, articles, and videos/courses/podcasts', () => {
+    const resolutions = [
+      makeResolution({ id: 'r-book', title: 'Read 15 Books' }),
+      makeResolution({ id: 'r-art', title: 'Read 24 Online Articles' }),
+      makeResolution({ id: 'r-vid', title: 'Watch 12 Educational Podcast' }),
+    ]
+    const steps = [
+      makeStep({ id: 's-book', resolutionId: 'r-book', target: 15 }),
+      makeStep({ id: 's-art', resolutionId: 'r-art', target: 24 }),
+      makeStep({ id: 's-vid', resolutionId: 'r-vid', target: 12 }),
+    ]
+    assert.equal(goalFromResolutions(resolutions, steps, /\bbooks?\b/i), 15)
+    assert.equal(goalFromResolutions(resolutions, steps, /\barticles?\b/i), 24)
+    assert.equal(goalFromResolutions(resolutions, steps, /\b(videos?|courses?|podcasts?)\b/i), 12)
+  })
+
+  it('filters finance entries by month, week, last-month, all, and custom range', () => {
+    const entries = [
+      { id: '1', date: '2027-01-02' },
+      { id: '2', date: '2026-12-30' },
+      { id: '3', date: '2026-12-10' },
+      { id: '4', date: '2026-11-15' },
+    ]
+    assert.deepEqual(filterFinanceEntries(entries, 'month', '2027-01-02').map((e) => e.id), ['1'])
+    assert.deepEqual(filterFinanceEntries(entries, 'week', '2027-01-02').map((e) => e.id), ['1', '2'])
+    assert.deepEqual(filterFinanceEntries(entries, 'last-month', '2027-01-02').map((e) => e.id), ['2', '3'])
+    assert.deepEqual(filterFinanceEntries(entries, 'all', '2027-01-02').map((e) => e.id), ['1', '2', '3', '4'])
+    assert.deepEqual(
+      filterFinanceEntries(entries, 'custom', '2027-01-02', '2026-12-01', '2026-12-31').map((e) => e.id),
+      ['2', '3'],
+    )
   })
 })

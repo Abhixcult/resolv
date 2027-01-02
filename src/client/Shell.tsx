@@ -836,10 +836,12 @@ export function Shell({
             )
           }
           if (data.workspace.habits.some((h) => h.linkedResolutionId === id)) {
-            const nextHabits = data.workspace.habits.map((h) =>
-              h.linkedResolutionId === id ? { ...h, linkedResolutionId: null } : h,
-            )
-            void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+            void actions.saveWorkspace((prev) => ({
+              ...prev,
+              habits: prev.habits.map((h) =>
+                h.linkedResolutionId === id ? { ...h, linkedResolutionId: null } : h,
+              ),
+            }))
           }
         } else if ((draft.linkedHabitIds || (draft.newHabits && draft.newHabits.length > 0)) && data) {
           const linkedSet = new Set(draft.linkedHabitIds ?? [])
@@ -866,20 +868,22 @@ export function Shell({
             linkedResolutionId: id,
             createdAt: Date.now() + i,
           }))
-          const nextHabits = [
-            ...data.workspace.habits.map((h) => {
-              if (linkedSet.has(h.id))
-                return {
-                  ...h,
-                  linkedResolutionId: id,
-                  ...(cat ? { categoryId: cat.id, pillar, color } : {}),
-                }
-              if (h.linkedResolutionId === id) return { ...h, linkedResolutionId: null }
-              return h
-            }),
-            ...createdHabits,
-          ]
-          void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+          void actions.saveWorkspace((prev) => ({
+            ...prev,
+            habits: [
+              ...prev.habits.map((h) => {
+                if (linkedSet.has(h.id))
+                  return {
+                    ...h,
+                    linkedResolutionId: id,
+                    ...(cat ? { categoryId: cat.id, pillar, color } : {}),
+                  }
+                if (h.linkedResolutionId === id) return { ...h, linkedResolutionId: null }
+                return h
+              }),
+              ...createdHabits,
+            ],
+          }))
         }
         setToast('Resolution updated.')
       } else {
@@ -922,13 +926,15 @@ export function Shell({
             linkedResolutionId: result.resolution.id,
             createdAt: Date.now() + i,
           }))
-          const nextHabits = [
-            ...data.workspace.habits.map((h) =>
-              linkedSet.has(h.id) ? { ...h, linkedResolutionId: result.resolution.id } : h,
-            ),
-            ...createdHabits,
-          ]
-          void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+          void actions.saveWorkspace((prev) => ({
+            ...prev,
+            habits: [
+              ...prev.habits.map((h) =>
+                linkedSet.has(h.id) ? { ...h, linkedResolutionId: result.resolution.id } : h,
+              ),
+              ...createdHabits,
+            ],
+          }))
         }
         const bookStep = result.steps.find((s) => /book/i.test(s.unit) || /book/i.test(s.title))
         const titleBookMatch = draft.title.match(/(\d+)\s+books?/i)
@@ -1041,10 +1047,12 @@ export function Shell({
         )
       }
       if (data?.workspace.habits.some((h) => h.linkedResolutionId === resolutionId)) {
-        const nextHabits = data.workspace.habits.map((h) =>
-          h.linkedResolutionId === resolutionId ? { ...h, linkedResolutionId: null } : h,
-        )
-        void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+        void actions.saveWorkspace((prev) => ({
+          ...prev,
+          habits: prev.habits.map((h) =>
+            h.linkedResolutionId === resolutionId ? { ...h, linkedResolutionId: null } : h,
+          ),
+        }))
       }
       setToast('Step added.')
     },

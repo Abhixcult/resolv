@@ -8,7 +8,7 @@ import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
 import { THEME_META } from './game'
 import { useBackClose } from './store'
-import { addDaysISO, bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme, resolvedHabitColor, startOfWeekISO } from './workspace'
+import { bookCoverTheme, dateISO, filterFinanceEntries, goalFromResolutions, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme, resolvedHabitColor, type FinancePeriod } from './workspace'
 
 const THEME_DOT = Object.fromEntries(
   Object.entries(THEME_META).map(([key, value]) => [key, value.accent]),
@@ -27,22 +27,6 @@ const HABIT_ACCENTS: Record<string, string> = {
   butter: '#b98a12',
 }
 
-
-function goalFromResolutions(
-  resolutions: Resolution[],
-  steps: Step[],
-  pattern: RegExp,
-): number | null {
-  for (const res of resolutions) {
-    if (!pattern.test(res.title)) continue
-    const rSteps = steps.filter((s) => s.resolutionId === res.id && s.target !== null)
-    const sum = rSteps.reduce((acc, s) => acc + (s.target ?? 0), 0)
-    if (sum > 0) return sum
-    const numMatch = res.title.match(/(\d+)/)
-    if (numMatch) return Number(numMatch[1])
-  }
-  return null
-}
 
 export function LibraryPage({
   workspace,
@@ -867,7 +851,7 @@ export function FinancePage({
   const today = dateISO()
   const [entryDate, setEntryDate] = useState(today)
   const [areaId, setAreaId] = useState('')
-  const [period, setPeriod] = useState<'month' | 'week' | 'last-month' | 'all' | 'custom'>('month')
+  const [period, setPeriod] = useState<FinancePeriod>('month')
   const [customFrom, setCustomFrom] = useState(() => `${today.slice(0, 7)}-01`)
   const [customTo, setCustomTo] = useState(today)
   const dedupCategories = categories.filter(
@@ -914,20 +898,7 @@ export function FinancePage({
     setAmount('')
   }
 
-  const weekStart = startOfWeekISO(today)
-  const weekEnd = addDaysISO(weekStart, 6)
-  const monthPrefix = today.slice(0, 7)
-  const lastMonthDate = new Date(`${today.slice(0, 7)}-01T12:00:00`)
-  lastMonthDate.setMonth(lastMonthDate.getMonth() - 1)
-  const lastMonthPrefix = dateISO(lastMonthDate).slice(0, 7)
-
-  const filteredEntries = workspace.finance.filter((f) => {
-    if (period === 'all') return true
-    if (period === 'month') return f.date.startsWith(monthPrefix)
-    if (period === 'last-month') return f.date.startsWith(lastMonthPrefix)
-    if (period === 'week') return f.date >= weekStart && f.date <= weekEnd
-    return f.date >= customFrom && f.date <= customTo
-  })
+  const filteredEntries = filterFinanceEntries(workspace.finance, period, today, customFrom, customTo)
   const spent = filteredEntries.filter((f) => f.kind === 'expense').reduce((s, f) => s + f.amount, 0)
   const saved = filteredEntries.filter((f) => f.kind === 'saving').reduce((s, f) => s + f.amount, 0)
   const income = filteredEntries.filter((f) => f.kind === 'income').reduce((s, f) => s + f.amount, 0)

@@ -121,82 +121,88 @@ export function CalendarPage({
       googleSynced: false,
       googleEventId: editing?.googleEventId ?? null,
     }
-    const nextEvents = editing
-      ? workspace.events.map((item) => (item.id === editing.id ? nextEv : item))
-      : [...workspace.events, nextEv]
-    onSaveWorkspace({ ...workspace, events: nextEvents })
+    onSaveWorkspace((prev) => ({
+      ...prev,
+      events: editing
+        ? prev.events.map((item) => (item.id === editing.id ? nextEv : item))
+        : [...prev.events, nextEv],
+    }))
     setModalOpen(false)
   }
 
   function moveEventTo(evId: string, targetDate: string, targetHour?: number) {
-    const ev = workspace.events.find((item) => item.id === evId)
-    if (!ev) return
-    let nextStart = ev.startTime
-    let nextEnd = ev.endTime
-    if (typeof targetHour === 'number' && !ev.allDay) {
-      const [sh, sm] = (ev.startTime || '09:00').split(':').map(Number)
-      const [eh, em] = (ev.endTime || '10:00').split(':').map(Number)
-      const dur = Math.max(30, ((eh ?? 10) * 60 + (em ?? 0)) - ((sh ?? 9) * 60 + (sm ?? 0)))
-      const newStartMin = targetHour * 60
-      const newEndMin = Math.min(23 * 60, newStartMin + dur)
-      nextStart = `${String(Math.floor(newStartMin / 60)).padStart(2, '0')}:00`
-      nextEnd = `${String(Math.floor(newEndMin / 60)).padStart(2, '0')}:${String(newEndMin % 60).padStart(2, '0')}`
-    }
-    const updated: CalendarEvent = {
-      ...ev,
-      date: targetDate,
-      startTime: nextStart,
-      endTime: nextEnd,
-      googleSynced: false,
-      googleEventId: ev.googleEventId ?? null,
-    }
-    onSaveWorkspace({
-      ...workspace,
-      events: workspace.events.map((item) => (item.id === evId ? updated : item)),
+    onSaveWorkspace((prev) => {
+      const ev = prev.events.find((item) => item.id === evId)
+      if (!ev) return prev
+      let nextStart = ev.startTime
+      let nextEnd = ev.endTime
+      if (typeof targetHour === 'number' && !ev.allDay) {
+        const [sh, sm] = (ev.startTime || '09:00').split(':').map(Number)
+        const [eh, em] = (ev.endTime || '10:00').split(':').map(Number)
+        const dur = Math.max(30, ((eh ?? 10) * 60 + (em ?? 0)) - ((sh ?? 9) * 60 + (sm ?? 0)))
+        const newStartMin = targetHour * 60
+        const newEndMin = Math.min(23 * 60, newStartMin + dur)
+        nextStart = `${String(Math.floor(newStartMin / 60)).padStart(2, '0')}:00`
+        nextEnd = `${String(Math.floor(newEndMin / 60)).padStart(2, '0')}:${String(newEndMin % 60).padStart(2, '0')}`
+      }
+      const updated: CalendarEvent = {
+        ...ev,
+        date: targetDate,
+        startTime: nextStart,
+        endTime: nextEnd,
+        googleSynced: false,
+        googleEventId: ev.googleEventId ?? null,
+      }
+      return {
+        ...prev,
+        events: prev.events.map((item) => (item.id === evId ? updated : item)),
+      }
     })
   }
 
   function moveHabitToDate(habitId: string, fromDate: string, toDate: string, targetHour?: number) {
-    const habit = workspace.habits.find((h) => h.id === habitId)
-    if (!habit) return
-    const fromVal = habit.logs[fromDate] ?? 0
-    const nextLogs = { ...habit.logs }
-    if (fromDate !== toDate && fromVal > 0) {
-      delete nextLogs[fromDate]
-      nextLogs[toDate] = Math.max(nextLogs[toDate] ?? 0, fromVal)
-    }
-    let nextDays = habit.daysOfWeek
-    let nextOnceDate = habit.onceDate
-    if (fromDate !== toDate) {
-      const fromDow = new Date(`${fromDate}T12:00:00`).getDay()
-      const toDow = new Date(`${toDate}T12:00:00`).getDay()
-      if (habitOccurrence(habit) === 'once') {
-        nextOnceDate = toDate
-      } else if (habit.daysOfWeek && habit.daysOfWeek.length > 0) {
-        const filtered = habit.daysOfWeek.filter((d) => d !== fromDow)
-        if (!filtered.includes(toDow)) filtered.push(toDow)
-        nextDays = filtered.sort()
-      } else {
-        nextDays = [toDow]
+    onSaveWorkspace((prev) => {
+      const habit = prev.habits.find((h) => h.id === habitId)
+      if (!habit) return prev
+      const fromVal = habit.logs[fromDate] ?? 0
+      const nextLogs = { ...habit.logs }
+      if (fromDate !== toDate && fromVal > 0) {
+        delete nextLogs[fromDate]
+        nextLogs[toDate] = Math.max(nextLogs[toDate] ?? 0, fromVal)
       }
-    }
-    const nextTime =
-      typeof targetHour === 'number'
-        ? `${String(targetHour).padStart(2, '0')}:00`
-        : habit.reminderTime
-    onSaveWorkspace({
-      ...workspace,
-      habits: workspace.habits.map((h) =>
-        h.id === habitId
-          ? {
-              ...h,
-              logs: nextLogs,
-              daysOfWeek: nextDays,
-              onceDate: nextOnceDate,
-              reminderTime: nextTime,
-            }
-          : h,
-      ),
+      let nextDays = habit.daysOfWeek
+      let nextOnceDate = habit.onceDate
+      if (fromDate !== toDate) {
+        const fromDow = new Date(`${fromDate}T12:00:00`).getDay()
+        const toDow = new Date(`${toDate}T12:00:00`).getDay()
+        if (habitOccurrence(habit) === 'once') {
+          nextOnceDate = toDate
+        } else if (habit.daysOfWeek && habit.daysOfWeek.length > 0) {
+          const filtered = habit.daysOfWeek.filter((d) => d !== fromDow)
+          if (!filtered.includes(toDow)) filtered.push(toDow)
+          nextDays = filtered.sort()
+        } else {
+          nextDays = [toDow]
+        }
+      }
+      const nextTime =
+        typeof targetHour === 'number'
+          ? `${String(targetHour).padStart(2, '0')}:00`
+          : habit.reminderTime
+      return {
+        ...prev,
+        habits: prev.habits.map((h) =>
+          h.id === habitId
+            ? {
+                ...h,
+                logs: nextLogs,
+                daysOfWeek: nextDays,
+                onceDate: nextOnceDate,
+                reminderTime: nextTime,
+              }
+            : h,
+        ),
+      }
     })
   }
 
@@ -266,10 +272,10 @@ export function CalendarPage({
   }
 
   function deleteEvent(id: string) {
-    onSaveWorkspace({
-      ...workspace,
-      events: workspace.events.filter((e) => e.id !== id),
-    })
+    onSaveWorkspace((prev) => ({
+      ...prev,
+      events: prev.events.filter((e) => e.id !== id),
+    }))
     setModalOpen(false)
   }
 
