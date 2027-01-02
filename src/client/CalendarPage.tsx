@@ -39,7 +39,7 @@ export function CalendarPage({
 }: {
   workspace: WorkspaceData
   prefs: Prefs
-  onSaveWorkspace: (next: WorkspaceData) => void
+  onSaveWorkspace: (next: WorkspaceData | ((prev: WorkspaceData) => WorkspaceData)) => void
   onSavePrefs: (next: Prefs) => void
 }) {
   const today = dateISO()

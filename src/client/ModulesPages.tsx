@@ -58,7 +58,7 @@ export function LibraryPage({
   categories: Category[]
   resolutions?: Resolution[]
   steps?: Step[]
-  onSaveWorkspace: (next: WorkspaceData) => void
+  onSaveWorkspace: (next: WorkspaceData | ((prev: WorkspaceData) => WorkspaceData)) => void
   onSavePrefs: (next: Prefs) => void
 }) {
   const [title, setTitle] = useState('')
@@ -104,36 +104,39 @@ export function LibraryPage({
       finishedAt: status === 'finished' ? today : null,
       createdAt: Date.now(),
     }
-    onSaveWorkspace({ ...workspace, books: [next, ...workspace.books] })
+    onSaveWorkspace((prev) => ({ ...prev, books: [next, ...prev.books] }))
     setTitle('')
     setAuthor('')
     setUrl('')
   }
 
   function updatePage(book: Book, delta: number) {
-    const nextPage = Math.max(0, Math.min(book.totalPages, book.currentPage + delta))
-    const done = nextPage >= book.totalPages
-    const habits =
-      delta > 0
-        ? workspace.habits.map((h) =>
-            h.icon === 'read' || h.id === 'hab-read'
-              ? { ...h, logs: { ...h.logs, [today]: (h.logs[today] ?? 0) + delta } }
-              : h,
-          )
-        : workspace.habits
-    onSaveWorkspace({
-      ...workspace,
-      habits,
-      books: workspace.books.map((b) =>
-        b.id === book.id
-          ? {
-              ...b,
-              currentPage: nextPage,
-              status: done ? 'finished' : b.status,
-              finishedAt: done ? b.finishedAt || today : b.finishedAt,
-            }
-          : b,
-      ),
+    onSaveWorkspace((prev) => {
+      const currentBook = prev.books.find((b) => b.id === book.id) ?? book
+      const nextPage = Math.max(0, Math.min(currentBook.totalPages, currentBook.currentPage + delta))
+      const done = nextPage >= currentBook.totalPages
+      const habits =
+        delta > 0
+          ? prev.habits.map((h) =>
+              h.icon === 'read' || h.id === 'hab-read'
+                ? { ...h, logs: { ...h.logs, [today]: (h.logs[today] ?? 0) + delta } }
+                : h,
+            )
+          : prev.habits
+      return {
+        ...prev,
+        habits,
+        books: prev.books.map((b) =>
+          b.id === book.id
+            ? {
+                ...b,
+                currentPage: nextPage,
+                status: done ? 'finished' : b.status,
+                finishedAt: done ? b.finishedAt || today : b.finishedAt,
+              }
+            : b,
+        ),
+      }
     })
   }
 
@@ -317,7 +320,7 @@ export function LibraryPage({
                     <button
                       type="button"
                       className="icon-close-sm"
-                      onClick={() => onSaveWorkspace({ ...workspace, books: workspace.books.filter((x) => x.id !== b.id) })}
+                      onClick={() => onSaveWorkspace((prev) => ({ ...prev, books: prev.books.filter((x) => x.id !== b.id) }))}
                       aria-label={`Remove ${b.title}`}
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
@@ -453,7 +456,7 @@ export function JournalPage({
 }: {
   workspace: WorkspaceData
   categories: Category[]
-  onSaveWorkspace: (next: WorkspaceData) => void
+  onSaveWorkspace: (next: WorkspaceData | ((prev: WorkspaceData) => WorkspaceData)) => void
 }) {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
@@ -534,19 +537,22 @@ export function JournalPage({
     if (!body.trim()) return
     const now = Date.now()
     if (editingId) {
-      const nextJournal = workspace.journal.map((item) =>
-        item.id === editingId
-          ? {
-              ...item,
-              title: title.trim() || `Reflection · ${item.date}`,
-              body: body.trim(),
-              mood,
-              categoryId: areaId || null,
-              updatedAt: now,
-            }
-          : item,
-      )
-      onSaveWorkspace({ ...workspace, journal: nextJournal })
+      const targetId = editingId
+      onSaveWorkspace((prev) => ({
+        ...prev,
+        journal: prev.journal.map((item) =>
+          item.id === targetId
+            ? {
+                ...item,
+                title: title.trim() || `Reflection · ${item.date}`,
+                body: body.trim(),
+                mood,
+                categoryId: areaId || null,
+                updatedAt: now,
+              }
+            : item,
+        ),
+      }))
       setEditingId(null)
       setShowCompose(false)
       setTitle('')
@@ -566,13 +572,16 @@ export function JournalPage({
       createdAt: now,
       updatedAt: now,
     }
-    const habits = workspace.habits.map((h) =>
-      (h.icon === 'journal' || h.id === 'hab-journal') &&
-      (!areaId || !h.categoryId || h.categoryId === areaId)
-        ? { ...h, logs: { ...h.logs, [today]: Math.max(h.logs[today] ?? 0, h.target) } }
-        : h,
-    )
-    onSaveWorkspace({ ...workspace, habits, journal: [next, ...workspace.journal] })
+    onSaveWorkspace((prev) => ({
+      ...prev,
+      habits: prev.habits.map((h) =>
+        (h.icon === 'journal' || h.id === 'hab-journal') &&
+        (!areaId || !h.categoryId || h.categoryId === areaId)
+          ? { ...h, logs: { ...h.logs, [today]: Math.max(h.logs[today] ?? 0, h.target) } }
+          : h,
+      ),
+      journal: [next, ...prev.journal],
+    }))
     setShowCompose(false)
     setTitle('')
     setBody('')
@@ -822,7 +831,7 @@ export function JournalPage({
                     aria-label="Delete entry"
                     onClick={() => {
                       if (editingId === entry.id) cancelEdit()
-                      onSaveWorkspace({ ...workspace, journal: workspace.journal.filter((x) => x.id !== entry.id) })
+                      onSaveWorkspace((prev) => ({ ...prev, journal: prev.journal.filter((x) => x.id !== entry.id) }))
                     }}
                   >
                     ×
@@ -849,7 +858,7 @@ export function FinancePage({
   workspace: WorkspaceData
   prefs: Prefs
   categories: Category[]
-  onSaveWorkspace: (next: WorkspaceData) => void
+  onSaveWorkspace: (next: WorkspaceData | ((prev: WorkspaceData) => WorkspaceData)) => void
   onSavePrefs: (next: Prefs) => void
 }) {
   const [title, setTitle] = useState('')
@@ -888,16 +897,19 @@ export function FinancePage({
       categoryId: areaId || null,
       createdAt: Date.now(),
     }
-    const habits =
-      kind === 'expense'
-        ? workspace.habits.map((h) =>
-            (h.icon === 'finance' || h.id === 'hab-nospend') &&
-            (!areaId || !h.categoryId || h.categoryId === areaId)
-              ? { ...h, logs: { ...h.logs, [dateVal]: 0 } }
-              : h,
-          )
-        : workspace.habits
-    onSaveWorkspace({ ...workspace, habits, finance: [next, ...workspace.finance] })
+    onSaveWorkspace((prev) => ({
+      ...prev,
+      habits:
+        kind === 'expense'
+          ? prev.habits.map((h) =>
+              (h.icon === 'finance' || h.id === 'hab-nospend') &&
+              (!areaId || !h.categoryId || h.categoryId === areaId)
+                ? { ...h, logs: { ...h.logs, [dateVal]: 0 } }
+                : h,
+            )
+          : prev.habits,
+      finance: [next, ...prev.finance],
+    }))
     setTitle('')
     setAmount('')
   }
@@ -1039,7 +1051,7 @@ export function FinancePage({
                   <button
                     type="button"
                     className="icon-close-sm"
-                    onClick={() => onSaveWorkspace({ ...workspace, finance: workspace.finance.filter((x) => x.id !== item.id) })}
+                    onClick={() => onSaveWorkspace((prev) => ({ ...prev, finance: prev.finance.filter((x) => x.id !== item.id) }))}
                     aria-label="Remove entry"
                   >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
@@ -1266,7 +1278,7 @@ export function HistoryPage({
   categories: Category[]
   resolutions: Resolution[]
   steps?: Step[]
-  onSaveWorkspace: (next: WorkspaceData) => void
+  onSaveWorkspace: (next: WorkspaceData | ((prev: WorkspaceData) => WorkspaceData)) => void
 }) {
   const today = dateISO()
   const dedupCategories = categories.filter(
@@ -1303,22 +1315,22 @@ export function HistoryPage({
   ).size
 
   function toggleDoneToday(habitId: string) {
-    onSaveWorkspace({
-      ...workspace,
-      habits: workspace.habits.map((h) => {
+    onSaveWorkspace((prev) => ({
+      ...prev,
+      habits: prev.habits.map((h) => {
         if (h.id !== habitId) return h
         const done = isHabitDoneOn(h, today)
         return { ...h, logs: { ...h.logs, [today]: done ? 0 : h.target } }
       }),
-    })
+    }))
   }
 
   function requestDeleteHabit(habit: Habit) {
     if (habit.cadence === 'once') {
-      onSaveWorkspace({
-        ...workspace,
-        habits: workspace.habits.filter((x) => x.id !== habit.id),
-      })
+      onSaveWorkspace((prev) => ({
+        ...prev,
+        habits: prev.habits.filter((x) => x.id !== habit.id),
+      }))
       return
     }
     setDeleteConfirmHabit(habit)
@@ -1517,10 +1529,10 @@ export function HistoryPage({
             requestDeleteHabit(target)
           }}
           onSave={(next) => {
-            onSaveWorkspace({
-              ...workspace,
-              habits: workspace.habits.map((x) => (x.id === next.id ? next : x)),
-            })
+            onSaveWorkspace((prev) => ({
+              ...prev,
+              habits: prev.habits.map((x) => (x.id === next.id ? next : x)),
+            }))
             setEditing(null)
           }}
         />
@@ -1546,14 +1558,15 @@ export function HistoryPage({
                   type="button"
                   className="ghost"
                   onClick={() => {
-                    onSaveWorkspace({
-                      ...workspace,
-                      habits: workspace.habits.map((h) =>
-                        h.id === deleteConfirmHabit.id
+                    const targetId = deleteConfirmHabit.id
+                    onSaveWorkspace((prev) => ({
+                      ...prev,
+                      habits: prev.habits.map((h) =>
+                        h.id === targetId
                           ? { ...h, excludedDates: [...(h.excludedDates ?? []), today] }
                           : h,
                       ),
-                    })
+                    }))
                     setDeleteConfirmHabit(null)
                   }}
                 >
@@ -1563,10 +1576,11 @@ export function HistoryPage({
                   type="button"
                   className="primary danger-btn"
                   onClick={() => {
-                    onSaveWorkspace({
-                      ...workspace,
-                      habits: workspace.habits.filter((h) => h.id !== deleteConfirmHabit.id),
-                    })
+                    const targetId = deleteConfirmHabit.id
+                    onSaveWorkspace((prev) => ({
+                      ...prev,
+                      habits: prev.habits.filter((h) => h.id !== targetId),
+                    }))
                     setDeleteConfirmHabit(null)
                   }}
                 >

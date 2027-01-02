@@ -53,12 +53,14 @@ export function GoalsPage({
       },
       res.id,
     )
-    const nextHabits = data.workspace.habits.map((h) => {
-      if (h.id === habitId) return { ...h, linkedResolutionId: res.id }
-      if (h.linkedResolutionId === res.id) return { ...h, linkedResolutionId: null }
-      return h
-    })
-    void actions.saveWorkspace({ ...data.workspace, habits: nextHabits })
+    void actions.saveWorkspace((prev) => ({
+      ...prev,
+      habits: prev.habits.map((h) => {
+        if (h.id === habitId) return { ...h, linkedResolutionId: res.id }
+        if (h.linkedResolutionId === res.id) return { ...h, linkedResolutionId: null }
+        return h
+      }),
+    }))
   }
 
   return (

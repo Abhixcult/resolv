@@ -1211,23 +1211,20 @@ export function Shell({
     async saveWorkspace(
       workspaceOrUpdater: WorkspaceData | ((previous: WorkspaceData) => WorkspaceData),
     ) {
+      const current = dataRef.current
+      if (!current) return
       localMutationSeq.current += 1
       pendingWorkspaceWrites.current += 1
-      let resolved: WorkspaceData | null = null
-      setData((previous) => {
-        if (!previous) return previous
-        const nextWorkspace =
-          typeof workspaceOrUpdater === 'function'
-            ? workspaceOrUpdater(previous.workspace)
-            : workspaceOrUpdater
-        resolved = nextWorkspace
-        const next = { ...previous, workspace: nextWorkspace }
-        dataRef.current = next
-        writeDataCache(user, next)
-        return next
-      })
+      const nextWorkspace =
+        typeof workspaceOrUpdater === 'function'
+          ? workspaceOrUpdater(current.workspace)
+          : workspaceOrUpdater
+      const nextData: AppData = { ...current, workspace: nextWorkspace }
+      dataRef.current = nextData
+      writeDataCache(user, nextData)
+      setData(nextData)
       try {
-        if (resolved) await saveWorkspace(user, resolved)
+        await saveWorkspace(user, nextWorkspace)
       } finally {
         pendingWorkspaceWrites.current = Math.max(0, pendingWorkspaceWrites.current - 1)
       }
