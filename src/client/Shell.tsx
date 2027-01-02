@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
 import { ResolvLogo } from './ResolvLogo'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   DEFAULT_PREFS,
   type Category,
@@ -48,10 +48,13 @@ import {
   type Template,
 } from './game'
 import { Home } from './Home'
-import { CalendarPage } from './CalendarPage'
-import { GoalsPage } from './GoalsPage'
-import { VisionPage } from './VisionPage'
-import { FinancePage, HistoryPage, JournalPage, LibraryPage } from './ModulesPages'
+const CalendarPage = lazy(() => import('./CalendarPage').then((m) => ({ default: m.CalendarPage })))
+const GoalsPage = lazy(() => import('./GoalsPage').then((m) => ({ default: m.GoalsPage })))
+const VisionPage = lazy(() => import('./VisionPage').then((m) => ({ default: m.VisionPage })))
+const FinancePage = lazy(() => import('./ModulesPages').then((m) => ({ default: m.FinancePage })))
+const HistoryPage = lazy(() => import('./ModulesPages').then((m) => ({ default: m.HistoryPage })))
+const JournalPage = lazy(() => import('./ModulesPages').then((m) => ({ default: m.JournalPage })))
+const LibraryPage = lazy(() => import('./ModulesPages').then((m) => ({ default: m.LibraryPage })))
 import {
   EMPTY_WORKSPACE,
   HABIT_XP,
@@ -63,13 +66,13 @@ import {
   resolvedHabitTheme,
   totalWorkspaceXP,
 } from './workspace'
-import { Tour } from './Tour'
-import { InvitePage } from './Invite'
+const Tour = lazy(() => import('./Tour').then((m) => ({ default: m.Tour })))
+const InvitePage = lazy(() => import('./Invite').then((m) => ({ default: m.InvitePage })))
 import { buildDailyLog, saveProfile } from './social'
-import { CategoryPage } from './CategoryPage'
-import { Completion } from './Completion'
-import { Awards } from './Awards'
-import { Settings } from './Settings'
+const CategoryPage = lazy(() => import('./CategoryPage').then((m) => ({ default: m.CategoryPage })))
+const Completion = lazy(() => import('./Completion').then((m) => ({ default: m.Completion })))
+const Awards = lazy(() => import('./Awards').then((m) => ({ default: m.Awards })))
+const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
 import { AddGoalModal, CategoryModal, ResolutionModal } from './Modals'
 import { NotFound } from './NotFound'
 import { ProfileAvatar, ThemeMark } from './illustrations'
@@ -625,19 +628,22 @@ export function Shell({
 
   // Shows a big cheer pop-up for every finished step, progress mark, badge or win.
   function commitStep(result: StepResult) {
-    if (!data) return
-    const before = statsOf(data)
-    const previousStep = data.steps.find((item) => item.id === result.step.id)
-    const next = mergeStep(data, result)
+    const currentData = dataRef.current
+    if (!currentData) return
+    const before = statsOf(currentData)
+    const previousStep = currentData.steps.find((item) => item.id === result.step.id)
+    const next = mergeStep(currentData, result)
     const after = statsOf(next)
+    dataRef.current = next
+    writeDataCache(user, next)
     setData(next)
     const awards = freshAwards(before, after)
     const step = result.step
     const resolution =
       result.resolution ??
-      data.resolutions.find((item) => item.id === step.resolutionId) ??
+      currentData.resolutions.find((item) => item.id === step.resolutionId) ??
       null
-    const category = data.categories.find((item) => item.id === resolution?.categoryId)
+    const category = currentData.categories.find((item) => item.id === resolution?.categoryId)
     const theme = category?.theme ?? 'other'
 
     if (result.completedNow && resolution) {
@@ -1059,7 +1065,7 @@ export function Shell({
     async setStepDone(stepId: string, done: boolean) {
       localMutationSeq.current += 1
       tapFeedback()
-      const currentData = data
+      const currentData = dataRef.current
       const existing = currentData?.steps.find((s) => s.id === stepId)
       if (currentData && existing) {
         const now = Date.now()
@@ -1084,6 +1090,8 @@ export function Shell({
         try {
           await setStepDone(user, stepId, done)
         } catch (err) {
+          dataRef.current = currentData
+          writeDataCache(user, currentData)
           setData(currentData)
           closeCelebration()
           throw err
@@ -1096,7 +1104,7 @@ export function Shell({
     async logStep(stepId: string, amount: number) {
       localMutationSeq.current += 1
       tapFeedback()
-      const currentData = data
+      const currentData = dataRef.current
       const existing = currentData?.steps.find((s) => s.id === stepId)
       if (currentData && existing) {
         const now = Date.now()
@@ -1125,6 +1133,8 @@ export function Shell({
         try {
           await logStep(user, stepId, amount)
         } catch (err) {
+          dataRef.current = currentData
+          writeDataCache(user, currentData)
           setData(currentData)
           closeCelebration()
           throw err
@@ -1503,6 +1513,7 @@ export function Shell({
       </aside>
 
       <main className="main" id="main-content" tabIndex={-1}>
+        <Suspense fallback={null}>
         <div className="global-mode-bar">
           <span className="global-year-pill" title="Current year">
             <i aria-hidden="true" />
@@ -1685,6 +1696,7 @@ export function Shell({
             onReplayTour={() => setReplayTour(true)}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Floating bottom navigation dock for mobile & Android app */}
@@ -1988,12 +2000,14 @@ export function Shell({
         )
       })()}
       {(!data.prefs.tourDone || replayTour) && !inviteCode && (
-        <Tour
-          key={replayTour ? 'replay' : 'first'}
-          data={data}
-          actions={actions}
-          onClose={() => setReplayTour(false)}
-        />
+        <Suspense fallback={null}>
+          <Tour
+            key={replayTour ? 'replay' : 'first'}
+            data={data}
+            actions={actions}
+            onClose={() => setReplayTour(false)}
+          />
+        </Suspense>
       )}
     </div>
   )

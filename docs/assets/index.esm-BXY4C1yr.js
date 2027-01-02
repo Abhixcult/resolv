@@ -1,0 +1,1 @@
+import{tt as e}from"./index.esm-B3N0H8x0.js";e(`firebase`,`13.5.1`,`app`);

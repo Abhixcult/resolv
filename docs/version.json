@@ -1,7 +1,7 @@
 {
   "version": "1.0.1",
-  "build": "1.0.1-74b12f7a",
-  "publishedAt": "2027-01-02T05:35:55.089Z",
+  "build": "1.0.1-3018e7b6",
+  "publishedAt": "2027-01-02T05:39:27.731Z",
   "apkUrl": "https://github.com/Abhixcult/resolv/releases/download/latest/Resolv.apk",
   "notes": "Partial numeric step progress, per-step unit steppers, Edit Resolution steps & mobile tabs, tabular progress popovers, Journal pop-up formatting & shortcuts, dynamic Vision in words, instant offline-ready cloud sync, and smooth mobile scrolling."
 }
