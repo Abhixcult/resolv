@@ -1365,7 +1365,7 @@ export function HistoryPage({
       </div>
 
       <section className="history-heat">
-        <ConsistencyCard workspace={workspace} today={today} />
+        <ConsistencyCard workspace={workspace} steps={steps} today={today} />
       </section>
 
       <section className="history-section">

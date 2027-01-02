@@ -956,7 +956,7 @@ export function Home({
           />
         </div>
 
-        <ConsistencyCard workspace={workspace} today={today} />
+        <ConsistencyCard workspace={workspace} steps={data.steps} today={today} />
       </div>
 
       <section className="two-col">

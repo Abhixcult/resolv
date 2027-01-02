@@ -94,12 +94,19 @@ export function buildDailyLog(data: AppData): Record<string, DailyActivity> {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   }
   for (const step of data.steps) {
-    if (!step.done) continue
-    const day = isoDay(step.doneAt)
-    if (day && day >= minDay) {
-      const entry = ensure(day)
-      entry.steps += 1
-      entry.xp += 20
+    if (step.done) {
+      const day = isoDay(step.doneAt)
+      if (day && day >= minDay) {
+        const entry = ensure(day)
+        entry.steps += 1
+        entry.xp += 20
+      }
+    } else if (step.current > 0) {
+      const day = isoDay(step.updatedAt)
+      if (day && day >= minDay) {
+        const entry = ensure(day)
+        entry.xp += 5
+      }
     }
   }
   for (const res of data.resolutions) {
@@ -116,7 +123,29 @@ export function buildDailyLog(data: AppData): Record<string, DailyActivity> {
         const entry = ensure(day)
         entry.habits += 1
         entry.xp += 10
+      } else if (day >= minDay && val > 0) {
+        const entry = ensure(day)
+        entry.xp += Math.max(2, Math.round(((10 * val) / Math.max(1, habit.target)) * 0.5))
       }
+    }
+  }
+  for (const j of data.workspace.journal) {
+    if (j.date && j.date >= minDay) {
+      const entry = ensure(j.date)
+      entry.xp += 10
+    }
+  }
+  for (const f of data.workspace.finance) {
+    if (f.date && f.date >= minDay) {
+      const entry = ensure(f.date)
+      entry.xp += 5
+    }
+  }
+  for (const b of data.workspace.books) {
+    const day = b.finishedAt ?? (b.currentPage > 0 ? isoDay(b.createdAt) : null)
+    if (day && day >= minDay) {
+      const entry = ensure(day)
+      entry.xp += b.status === 'finished' ? 15 : 5
     }
   }
   return log

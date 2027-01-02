@@ -2417,8 +2417,16 @@ export function LifeBalanceCard({
   )
 }
 
-export function ConsistencyCard({ workspace, today }: { workspace: WorkspaceData; today: string }) {
-  const grid = useMemo(() => consistencyGrid(workspace, 37, today), [workspace, today])
+export function ConsistencyCard({
+  workspace,
+  today,
+  steps = [],
+}: {
+  workspace: WorkspaceData
+  today: string
+  steps?: Step[]
+}) {
+  const grid = useMemo(() => consistencyGrid(workspace, 37, today, steps), [workspace, today, steps])
   return (
     <section className="bento-card bento-heatmap" aria-label="Consistency heatmap">
       <div className="bento-head">

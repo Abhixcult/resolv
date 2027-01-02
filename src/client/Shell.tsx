@@ -184,7 +184,12 @@ export function Shell({
   const [replayTour, setReplayTour] = useState(false)
   const [updateInfo, setUpdateInfo] = useState<{ version: string; build: string; apkUrl: string; notes?: string } | null>(null)
   const cheerSeq = useRef(0)
+  const localMutationSeq = useRef(0)
   const celebrationReturn = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (data) writeDataCache(user, data)
+  }, [data, user])
 
   // Check for a newer published build (web & Android APK) when logged in and on foreground.
   useEffect(() => {
@@ -289,6 +294,7 @@ export function Shell({
 
   const load = useCallback(async () => {
     setError('')
+    const startSeq = localMutationSeq.current
     // Show the last saved planner at once, then refresh it from the cloud.
     const cached = readDataCache(user)
     if (cached) {
@@ -297,6 +303,7 @@ export function Shell({
     }
     try {
       const loaded = await loadAllData(user)
+      if (localMutationSeq.current !== startSeq) return
       let nextData = loaded
       // Calendar access is granted at sign-in. Turn sync on once after login.
       if (getGcalToken() && consumeGcalLoginFlag() && !loaded.prefs.googleCalendarSync) {
@@ -332,6 +339,7 @@ export function Shell({
           void saveWorkspace(user, nextWorkspace).catch(() => {})
         }
       }
+      if (localMutationSeq.current !== startSeq) return
       setData(nextData)
     } catch (e) {
       // Keep the cached view if one exists, so a slow network does not stop the app.
@@ -1038,6 +1046,7 @@ export function Shell({
       setToast('Step added.')
     },
     async setStepDone(stepId: string, done: boolean) {
+      localMutationSeq.current += 1
       tapFeedback()
       const currentData = data
       const existing = currentData?.steps.find((s) => s.id === stepId)
@@ -1074,6 +1083,7 @@ export function Shell({
       commitStep(result)
     },
     async logStep(stepId: string, amount: number) {
+      localMutationSeq.current += 1
       tapFeedback()
       const currentData = data
       const existing = currentData?.steps.find((s) => s.id === stepId)
@@ -1196,7 +1206,13 @@ export function Shell({
       setToast('Settings saved.')
     },
     async saveWorkspace(workspace: WorkspaceData) {
-      setData((previous) => (previous ? { ...previous, workspace } : previous))
+      localMutationSeq.current += 1
+      setData((previous) => {
+        if (!previous) return previous
+        const next = { ...previous, workspace }
+        writeDataCache(user, next)
+        return next
+      })
       await saveWorkspace(user, workspace)
     },
     testAlarm(sample?: AlarmSample) {

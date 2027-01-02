@@ -755,17 +755,43 @@ export function consistencyGrid(
   workspace: WorkspaceData,
   weeks = 37,
   today = dateISO(),
+  steps: Step[] = [],
 ): Array<Array<{ date: string; ratio: number; count: number; total: number }>> {
   const totalDays = weeks * 7
   const start = addDaysISO(today, -(totalDays - 1))
   const grid: Array<Array<{ date: string; ratio: number; count: number; total: number }>> = []
   const total = Math.max(1, workspace.habits.length)
+  const toLocalISO = (ms: number) => dateISO(new Date(ms))
+  const stepDays = new Set<string>()
+  for (const s of steps) {
+    if (s.doneAt) stepDays.add(toLocalISO(s.doneAt))
+    else if ((s.current > 0 || s.done) && s.updatedAt) stepDays.add(toLocalISO(s.updatedAt))
+  }
+  const journalDays = new Set(workspace.journal.map((j) => j.date).filter(Boolean))
+  const financeDays = new Set(workspace.finance.map((f) => f.date).filter(Boolean))
+  const libraryDays = new Set<string>()
+  for (const b of workspace.books) {
+    if (b.finishedAt) libraryDays.add(b.finishedAt)
+    else if (b.currentPage > 0 && b.createdAt) libraryDays.add(toLocalISO(b.createdAt))
+  }
+
   for (let w = 0; w < weeks; w++) {
     const col: Array<{ date: string; ratio: number; count: number; total: number }> = []
     for (let r = 0; r < 7; r++) {
       const d = addDaysISO(start, w * 7 + r)
       const count = workspace.habits.filter((h) => (h.logs[d] ?? 0) >= h.target).length
-      const hasActivity = count > 0 || (workspace.xpBonusLogs[d] ?? 0) > 0
+      const partialHabits = workspace.habits.some((h) => {
+        const val = h.logs[d] ?? 0
+        return val > 0 && val < h.target
+      })
+      const extraActivity =
+        partialHabits ||
+        stepDays.has(d) ||
+        journalDays.has(d) ||
+        financeDays.has(d) ||
+        libraryDays.has(d) ||
+        (workspace.xpBonusLogs[d] ?? 0) > 0
+      const hasActivity = count > 0 || extraActivity
       const ratio = hasActivity ? Math.max(0.2, Math.min(1, count / total)) : 0
       col.push({ date: d, ratio, count, total: workspace.habits.length })
     }
