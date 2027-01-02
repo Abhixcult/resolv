@@ -1,13 +1,16 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Habit, Resolution, Step, WorkspaceData } from '../src/shared/types'
-import { resolutionStats, stepIncrement, suggestStepSize } from '../src/client/game'
 import {
   activityStreak,
+  consistencyGrid,
   habitResolutionProgress,
   resolutionProgress,
   resolutionProgressFactors,
 } from '../src/client/workspace'
+import { buildDailyLog } from '../src/client/social'
+import type { AppData } from '../src/client/store'
+import type { Habit, Resolution, Step, WorkspaceData } from '../src/shared/types'
+import { resolutionStats, stepIncrement, suggestStepSize } from '../src/client/game'
 
 function makeResolution(overrides: Partial<Resolution> = {}): Resolution {
   return {
@@ -193,5 +196,134 @@ describe('activityStreak', () => {
     const streak = activityStreak(ws, [], '2027-01-02')
     assert.equal(streak.current, 2)
     assert.equal(streak.best, 3)
+  })
+})
+
+describe('consistencyGrid and buildDailyLog', () => {
+  it('lights up heatmap cells for partial habit, step, journal, finance, and library activity', () => {
+    const ws: WorkspaceData = {
+      habits: [makeHabit({ target: 8, logs: { '2027-01-01': 2 } })],
+      tasks: [],
+      events: [],
+      books: [
+        {
+          id: 'b1',
+          title: 'Book',
+          author: 'Author',
+          status: 'finished',
+          currentPage: 100,
+          totalPages: 100,
+          color: '#fff',
+          finishedAt: '2027-01-02',
+          createdAt: 1,
+        },
+      ],
+      journal: [
+        {
+          id: 'j1',
+          date: '2026-12-31',
+          title: 'Note',
+          body: 'Reflections',
+          mood: 'good',
+          tags: [],
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      finance: [
+        {
+          id: 'f1',
+          date: '2026-12-30',
+          title: 'Saving',
+          amount: 50,
+          kind: 'saving',
+          category: 'Saving',
+          createdAt: 1,
+        },
+      ],
+      vision: [],
+      sleepLogs: {},
+      breatheSessions: [],
+      xpBonusLogs: {},
+    }
+    const stepTime = new Date('2026-12-29T12:00:00').getTime()
+    const steps = [makeStep({ current: 1, target: 15, updatedAt: stepTime })]
+    const grid = consistencyGrid(ws, 2, '2027-01-02', steps)
+    const byDate = new Map(grid.flat().map((c) => [c.date, c]))
+    assert.ok((byDate.get('2027-01-02')?.ratio ?? 0) >= 0.2)
+    assert.ok((byDate.get('2027-01-01')?.ratio ?? 0) >= 0.2)
+    assert.ok((byDate.get('2026-12-31')?.ratio ?? 0) >= 0.2)
+    assert.ok((byDate.get('2026-12-30')?.ratio ?? 0) >= 0.2)
+    assert.ok((byDate.get('2026-12-29')?.ratio ?? 0) >= 0.2)
+  })
+
+  it('includes partial habit/step progress, journal, finance, and library in buildDailyLog', () => {
+    const today = new Date()
+    const d0 = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    const data: AppData = {
+      categories: [],
+      resolutions: [makeResolution()],
+      steps: [makeStep({ current: 2, target: 15, updatedAt: today.getTime() })],
+      prefs: {
+        notifications: true,
+        dailyTime: '09:00',
+        appTheme: 'paper',
+        avatar: '',
+        displayName: '',
+        reminderDaily: true,
+        reminderResolutions: true,
+        reminderAchievements: true,
+        bannerStyle: 'themed',
+        alarmSound: true,
+      },
+      workspace: {
+        habits: [makeHabit({ target: 10, logs: { [d0]: 2 } })],
+        tasks: [],
+        events: [],
+        books: [
+          {
+            id: 'b1',
+            title: 'B',
+            author: 'A',
+            status: 'finished',
+            currentPage: 10,
+            totalPages: 10,
+            color: '#fff',
+            finishedAt: d0,
+            createdAt: today.getTime(),
+          },
+        ],
+        journal: [
+          {
+            id: 'j1',
+            date: d0,
+            title: 'T',
+            body: 'B',
+            mood: 'good',
+            tags: [],
+            createdAt: today.getTime(),
+            updatedAt: today.getTime(),
+          },
+        ],
+        finance: [
+          {
+            id: 'f1',
+            date: d0,
+            title: 'S',
+            amount: 20,
+            kind: 'saving',
+            category: 'Saving',
+            createdAt: today.getTime(),
+          },
+        ],
+        vision: [],
+        sleepLogs: {},
+        breatheSessions: [],
+        xpBonusLogs: {},
+      },
+    }
+    const log = buildDailyLog(data)
+    assert.ok(log[d0])
+    assert.ok(log[d0]!.xp >= 35)
   })
 })

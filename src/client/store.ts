@@ -61,7 +61,7 @@ export type Actions = {
   saveCategory(draft: CategoryDraft, id?: string): Promise<void>
   deleteCategory(id: string): Promise<void>
   savePrefs(prefs: Prefs): Promise<void>
-  saveWorkspace(workspace: WorkspaceData): Promise<void>
+  saveWorkspace(workspace: WorkspaceData | ((previous: WorkspaceData) => WorkspaceData)): Promise<void>
   testAlarm(sample?: AlarmSample): void
   deleteAccount(): Promise<void>
 }

@@ -185,6 +185,7 @@ export function Shell({
   const [updateInfo, setUpdateInfo] = useState<{ version: string; build: string; apkUrl: string; notes?: string } | null>(null)
   const cheerSeq = useRef(0)
   const localMutationSeq = useRef(0)
+  const pendingWorkspaceWrites = useRef(0)
   const celebrationReturn = useRef<string | null>(null)
 
   useEffect(() => {
@@ -356,8 +357,10 @@ export function Shell({
   // Real-time Firestore sync across Web App and Android APK.
   useEffect(() => {
     const unsub = subscribeUserData(user, {
-      onWorkspace: (workspace) =>
-        setData((prev) => (prev ? { ...prev, workspace } : prev)),
+      onWorkspace: (workspace) => {
+        if (pendingWorkspaceWrites.current > 0) return
+        setData((prev) => (prev ? { ...prev, workspace } : prev))
+      },
       onPrefs: (prefs) =>
         setData((prev) => (prev ? { ...prev, prefs } : prev)),
       onCategories: (categories) =>
@@ -1205,15 +1208,29 @@ export function Shell({
       }
       setToast('Settings saved.')
     },
-    async saveWorkspace(workspace: WorkspaceData) {
+    async saveWorkspace(
+      workspaceOrUpdater: WorkspaceData | ((previous: WorkspaceData) => WorkspaceData),
+    ) {
       localMutationSeq.current += 1
+      pendingWorkspaceWrites.current += 1
+      let resolved: WorkspaceData | null = null
       setData((previous) => {
         if (!previous) return previous
-        const next = { ...previous, workspace }
+        const nextWorkspace =
+          typeof workspaceOrUpdater === 'function'
+            ? workspaceOrUpdater(previous.workspace)
+            : workspaceOrUpdater
+        resolved = nextWorkspace
+        const next = { ...previous, workspace: nextWorkspace }
+        dataRef.current = next
         writeDataCache(user, next)
         return next
       })
-      await saveWorkspace(user, workspace)
+      try {
+        if (resolved) await saveWorkspace(user, resolved)
+      } finally {
+        pendingWorkspaceWrites.current = Math.max(0, pendingWorkspaceWrites.current - 1)
+      }
     },
     testAlarm(sample?: AlarmSample) {
       const next = sample ?? { theme: 'app' as const }
