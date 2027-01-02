@@ -295,6 +295,10 @@ export type Prefs = {
   waterGlassMl?: number
   /** Annual reading goal in books. */
   readingGoalYear?: number
+  /** Annual reading goal in articles. */
+  articleGoalYear?: number
+  /** Annual video/course/podcast goal. */
+  videoGoalYear?: number
   /** Monthly budget target for Finance page. */
   monthlyBudget?: number
   /** Optional Google Calendar sync preference. */

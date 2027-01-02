@@ -6,9 +6,11 @@ import { computeYearSnapshot, dateISO, habitScheduleText, resolutionProgress, re
 
 export function VisionPage({
   data,
+  userName = '',
   onNewResolution,
 }: {
   data: AppData
+  userName?: string
   onNewResolution: () => void
 }) {
   const year = new Date().getFullYear()
@@ -84,35 +86,60 @@ export function VisionPage({
               <h2>Your vision in words</h2>
               <p className="muted">
                 {rows.length > 0
-                  ? 'Written from your active resolutions and why they matter.'
+                  ? 'A personal summary of who you are becoming this year.'
                   : 'The feeling you want from this year.'}
               </p>
             </div>
           </div>
-          <div className="vision-notes-grid">
-            {rows.length > 0
-              ? rows.slice(0, 6).map(({ resolution, category, stats }) => (
-                  <a
-                    key={resolution.id}
-                    href={`#/c/${resolution.categoryId}`}
-                    className="vision-note"
-                    data-theme={category?.theme ?? 'other'}
-                  >
-                    <strong>{resolution.title}</strong>
-                    <span>
-                      {resolution.why
-                        ? resolution.why
-                        : `${category?.name ?? 'Goal'} · ${stats.percent}% done`}
-                    </span>
-                  </a>
-                ))
-              : visionNotes.map((note) => (
-                  <div key={note.id} className="vision-note" data-theme={note.pillar === 'body' ? 'health' : note.pillar === 'mind' ? 'mind' : 'other'}>
-                    <strong>{note.title}</strong>
-                    {note.subtitle && <span>{note.subtitle}</span>}
-                  </div>
-                ))}
-          </div>
+          {rows.length > 0 ? (
+            (() => {
+              const firstName = userName.trim().split(/\s+/)[0] || 'You'
+              const isYou = firstName === 'You'
+              const areaNames = [...new Set(rows.map((r) => r.category?.name).filter(Boolean))] as string[]
+              const areaList =
+                areaNames.length <= 2
+                  ? areaNames.join(' and ')
+                  : `${areaNames.slice(0, -1).join(', ')}, and ${areaNames[areaNames.length - 1]}`
+              const whys = rows
+                .map((r) => r.resolution.why.trim().replace(/[.]+$/, ''))
+                .filter(Boolean)
+                .slice(0, 4)
+              const habitTitles = [...new Set(rows.flatMap((r) => r.linkedHabits.map((h) => h.title)))]
+              return (
+                <div className="vision-summary">
+                  <p>
+                    {isYou ? 'This year, you are' : `${firstName} is`} intentionally growing across{' '}
+                    <strong>{areaList || 'every key area of life'}</strong> — committing to{' '}
+                    <strong>{rows.length}</strong> resolution{rows.length === 1 ? '' : 's'} with{' '}
+                    <strong>{overall}%</strong> overall momentum so far.
+                  </p>
+                  {whys.length > 0 && (
+                    <p>
+                      At the heart of {isYou ? 'your' : `${firstName}’s`} year:{' '}
+                      <em>{whys.join(' · ')}</em>.
+                    </p>
+                  )}
+                  <p className="muted">
+                    {achieved > 0
+                      ? `${achieved} resolution${achieved === 1 ? '' : 's'} already achieved, ${inProgress} actively in motion`
+                      : `${inProgress} in motion and ${notStarted} ready to begin`}
+                    {habitTitles.length > 0
+                      ? `, supported daily by ${habitTitles.slice(0, 3).join(', ')}.`
+                      : '.'}
+                  </p>
+                </div>
+              )
+            })()
+          ) : (
+            <div className="vision-notes-grid">
+              {visionNotes.map((note) => (
+                <div key={note.id} className="vision-note" data-theme={note.pillar === 'body' ? 'health' : note.pillar === 'mind' ? 'mind' : 'other'}>
+                  <strong>{note.title}</strong>
+                  {note.subtitle && <span>{note.subtitle}</span>}
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 

@@ -5186,6 +5186,12 @@ html[data-color-mode='dark'] .water-minus {
   margin-top: auto;
 }
 
+html[data-color-mode='dark'] .vision-title:hover,
+html[data-color-mode='dark'] .res-dash-title:hover,
+html[data-color-mode='dark'] .link:hover {
+  color: #ffd4ad !important;
+}
+
 html[data-color-mode='dark'] .vision-stat,
 html[data-color-mode='dark'] .vision-card {
   background: #202531;
@@ -11532,4 +11538,35 @@ html[data-color-mode='dark'] .res-card .step-check {
     gap: 7px;
     min-width: 0;
   }
+}
+
+/* Calendar spacing, narrative Vision summary, Finance timeline filter */
+.calendar-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.vision-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.vision-summary p {
+  margin: 0;
+}
+.fin-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.fin-custom-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }

@@ -55,6 +55,7 @@ import { FinancePage, HistoryPage, JournalPage, LibraryPage } from './ModulesPag
 import {
   EMPTY_WORKSPACE,
   HABIT_XP,
+  activityStreak,
   computeYearSnapshot,
   habitColorForTheme,
   isHabitScheduledOn,
@@ -117,7 +118,7 @@ function statsOf(source: AppData): Stats {
   const steps = source.steps
   const xp = xpFrom(resolutions, steps) + totalWorkspaceXP(source.workspace)
   const level = levelInfo(xp)
-  const streak = streaks(steps)
+  const streak = activityStreak(source.workspace, steps)
   const stepsDone = steps.filter((step) => step.done).length
   const completed = resolutions.filter(
     (resolution) =>
@@ -1580,7 +1581,11 @@ export function Shell({
         )}
 
         {route === '/vision' && (
-          <VisionPage data={data} onNewResolution={() => setResModal({ resolution: null })} />
+          <VisionPage
+            data={data}
+            userName={profile.name || data.prefs.displayName || ''}
+            onNewResolution={() => setResModal({ resolution: null })}
+          />
         )}
 
         {route === '/library' && (
@@ -1588,6 +1593,8 @@ export function Shell({
             workspace={data.workspace}
             prefs={data.prefs}
             categories={data.categories}
+            resolutions={data.resolutions}
+            steps={data.steps}
             onSaveWorkspace={(w) => void actions.saveWorkspace(w)}
             onSavePrefs={(p) => void actions.savePrefs(p)}
           />

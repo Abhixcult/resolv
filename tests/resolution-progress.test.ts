@@ -1,8 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Habit, Resolution, Step } from '../src/shared/types'
+import type { Habit, Resolution, Step, WorkspaceData } from '../src/shared/types'
 import { resolutionStats, stepIncrement, suggestStepSize } from '../src/client/game'
 import {
+  activityStreak,
   habitResolutionProgress,
   resolutionProgress,
   resolutionProgressFactors,
@@ -162,5 +163,35 @@ describe('step tap increment helpers', () => {
     assert.equal(suggestStepSize(40000), 5000)
     assert.equal(suggestStepSize(12), 2)
     assert.equal(suggestStepSize(8), 1)
+  })
+})
+
+describe('activityStreak', () => {
+  it('counts consecutive days with any habit, journal, or finance activity and resets on missed day', () => {
+    const ws: WorkspaceData = {
+      habits: [
+        makeHabit({
+          logs: {
+            '2027-01-01': 1,
+            '2027-01-02': 2,
+            '2026-12-28': 1,
+            '2026-12-29': 1,
+            '2026-12-30': 1,
+          },
+        }),
+      ],
+      tasks: [],
+      events: [],
+      books: [],
+      journal: [],
+      finance: [],
+      vision: [],
+      sleepLogs: {},
+      breatheSessions: [],
+      xpBonusLogs: {},
+    }
+    const streak = activityStreak(ws, [], '2027-01-02')
+    assert.equal(streak.current, 2)
+    assert.equal(streak.best, 3)
   })
 })

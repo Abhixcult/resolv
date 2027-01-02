@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AppSelect } from './AppSelect'
 import { AppDateInput, AppTimeInput } from './AppDateTime'
 import type { BannerId, Category, Habit, Resolution, Step, Theme } from '../shared/types'
@@ -47,7 +48,7 @@ export function Modal({
     }
   }, [onClose])
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       onMouseDown={(event) => {
@@ -66,7 +67,8 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

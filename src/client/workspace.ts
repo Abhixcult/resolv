@@ -508,6 +508,58 @@ export function habitResolutionProgress(
   return { achieved, target: total, percent: achieved > 0 ? Math.max(1, rawPct) : 0 }
 }
 
+/**
+ * Daily streak across all real progressive activity:
+ * any habit log > 0, step progress/completion, journal entry, finance entry,
+ * or library item progress/completion. Missing a full day resets current to 0.
+ */
+export function activityStreak(
+  workspace: WorkspaceData,
+  steps: Step[],
+  today = dateISO(),
+): { current: number; best: number } {
+  const activeDays = new Set<string>()
+  const toLocalISO = (ms: number) => dateISO(new Date(ms))
+
+  for (const h of workspace.habits) {
+    for (const [day, val] of Object.entries(h.logs)) {
+      if (Number.isFinite(val) && val > 0) activeDays.add(day)
+    }
+  }
+  for (const s of steps) {
+    if (s.doneAt) activeDays.add(toLocalISO(s.doneAt))
+    else if ((s.current > 0 || s.done) && s.updatedAt) activeDays.add(toLocalISO(s.updatedAt))
+  }
+  for (const j of workspace.journal) {
+    if (j.date) activeDays.add(j.date)
+  }
+  for (const f of workspace.finance) {
+    if (f.date) activeDays.add(f.date)
+  }
+  for (const b of workspace.books) {
+    if (b.finishedAt) activeDays.add(b.finishedAt)
+    else if (b.currentPage > 0 && b.createdAt) activeDays.add(toLocalISO(b.createdAt))
+  }
+
+  let current = 0
+  let cursor = activeDays.has(today) ? today : addDaysISO(today, -1)
+  while (activeDays.has(cursor)) {
+    current++
+    cursor = addDaysISO(cursor, -1)
+  }
+
+  const sorted = [...activeDays].sort()
+  let best = 0
+  let run = 0
+  let prev = ''
+  for (const day of sorted) {
+    run = prev && addDaysISO(prev, 1) === day ? run + 1 : 1
+    if (run > best) best = run
+    prev = day
+  }
+  return { current, best }
+}
+
 export type ResolutionProgress = ResolutionStats & {
   linkedHabits: Habit[]
   habitPercent: number | null

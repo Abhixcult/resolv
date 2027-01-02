@@ -8,7 +8,7 @@ import { ConsistencyCard } from './BentoWidgets'
 import { StreakFlame } from './illustrations'
 import { THEME_META } from './game'
 import { useBackClose } from './store'
-import { bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme, resolvedHabitColor } from './workspace'
+import { addDaysISO, bookCoverTheme, dateISO, habitScheduleText, habitStreak, isHabitDoneOn, journalCoverTheme, pillarForTheme, resolvedHabitColor, startOfWeekISO } from './workspace'
 
 const THEME_DOT = Object.fromEntries(
   Object.entries(THEME_META).map(([key, value]) => [key, value.accent]),
@@ -28,16 +28,36 @@ const HABIT_ACCENTS: Record<string, string> = {
 }
 
 
+function goalFromResolutions(
+  resolutions: Resolution[],
+  steps: Step[],
+  pattern: RegExp,
+): number | null {
+  for (const res of resolutions) {
+    if (!pattern.test(res.title)) continue
+    const rSteps = steps.filter((s) => s.resolutionId === res.id && s.target !== null)
+    const sum = rSteps.reduce((acc, s) => acc + (s.target ?? 0), 0)
+    if (sum > 0) return sum
+    const numMatch = res.title.match(/(\d+)/)
+    if (numMatch) return Number(numMatch[1])
+  }
+  return null
+}
+
 export function LibraryPage({
   workspace,
   prefs,
   categories,
+  resolutions = [],
+  steps = [],
   onSaveWorkspace,
   onSavePrefs,
 }: {
   workspace: WorkspaceData
   prefs: Prefs
   categories: Category[]
+  resolutions?: Resolution[]
+  steps?: Step[]
   onSaveWorkspace: (next: WorkspaceData) => void
   onSavePrefs: (next: Prefs) => void
 }) {
@@ -117,8 +137,15 @@ export function LibraryPage({
     })
   }
 
-  const finishedCount = workspace.books.filter((b) => b.status === 'finished').length
-  const goal = prefs.readingGoalYear ?? 24
+  const finishedBooks = workspace.books.filter((b) => (b.kind ?? 'book') === 'book' && b.status === 'finished').length
+  const finishedArticles = workspace.books.filter((b) => b.kind === 'article' && b.status === 'finished').length
+  const finishedVideos = workspace.books.filter((b) => b.kind === 'video' && b.status === 'finished').length
+  const bookGoal = prefs.readingGoalYear ?? goalFromResolutions(resolutions, steps, /\bbooks?\b/i) ?? 24
+  const articleGoal = prefs.articleGoalYear ?? goalFromResolutions(resolutions, steps, /\barticles?\b/i) ?? 24
+  const videoGoal = prefs.videoGoalYear ?? goalFromResolutions(resolutions, steps, /\b(videos?|courses?|podcasts?)\b/i) ?? 12
+  const activeGoal = kind === 'article' ? articleGoal : kind === 'video' ? videoGoal : bookGoal
+  const activeFinished = kind === 'article' ? finishedArticles : kind === 'video' ? finishedVideos : finishedBooks
+  const activeLabel = kind === 'article' ? 'articles' : kind === 'video' ? 'videos / courses' : 'books'
   const query = search.trim().toLowerCase()
   const filtered = workspace.books
     .filter((b) => tab === 'all' || b.status === tab)
@@ -137,19 +164,26 @@ export function LibraryPage({
           <span className="eyebrow">Library</span>
           <h1>Your bookshelf</h1>
           <p>
-            Track books you are reading, want to read, or finished. Link each book to an area and log pages as you go.
+            Track books, articles, and video courses separately. Link each item to an area and log progress as you go.
           </p>
-          <span className="page-banner-meta">{finishedCount} of {goal} books finished in {new Date().getFullYear()}</span>
+          <span className="page-banner-meta">
+            {activeFinished} of {activeGoal} {activeLabel} finished in {new Date().getFullYear()} · Books {finishedBooks}/{bookGoal} · Articles {finishedArticles}/{articleGoal} · Videos {finishedVideos}/{videoGoal}
+          </span>
         </div>
         <div className="page-banner-actions">
           <label className="inline-goal-edit">
-            <span>Goal</span>
+            <span>{kind === 'article' ? 'Article goal' : kind === 'video' ? 'Video goal' : 'Book goal'}</span>
             <input
               type="number"
               min={1}
-              max={200}
-              value={goal}
-              onChange={(e) => onSavePrefs({ ...prefs, readingGoalYear: Math.max(1, Number(e.target.value) || 24) })}
+              max={500}
+              value={activeGoal}
+              onChange={(e) => {
+                const nextVal = Math.max(1, Number(e.target.value) || 1)
+                if (kind === 'article') onSavePrefs({ ...prefs, articleGoalYear: nextVal })
+                else if (kind === 'video') onSavePrefs({ ...prefs, videoGoalYear: nextVal })
+                else onSavePrefs({ ...prefs, readingGoalYear: nextVal })
+              }}
             />
           </label>
         </div>
@@ -821,9 +855,12 @@ export function FinancePage({
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('')
   const [kind, setKind] = useState<FinanceEntry['kind']>('expense')
-  const [category, setCategory] = useState('General')
-  const [areaId, setAreaId] = useState('')
   const today = dateISO()
+  const [entryDate, setEntryDate] = useState(today)
+  const [areaId, setAreaId] = useState('')
+  const [period, setPeriod] = useState<'month' | 'week' | 'last-month' | 'all' | 'custom'>('month')
+  const [customFrom, setCustomFrom] = useState(() => `${today.slice(0, 7)}-01`)
+  const [customTo, setCustomTo] = useState(today)
   const dedupCategories = categories.filter(
     (c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i,
   )
@@ -840,13 +877,14 @@ export function FinancePage({
     e.preventDefault()
     const num = Number(amount)
     if (!title.trim() || !Number.isFinite(num) || num <= 0) return
+    const dateVal = entryDate || today
     const next: FinanceEntry = {
       id: `fin-${Date.now()}`,
-      date: today,
+      date: dateVal,
       title: title.trim(),
       amount: num,
       kind,
-      category: category.trim() || 'General',
+      category: kind === 'income' ? 'Income' : kind === 'saving' ? 'Saving' : 'Expense',
       categoryId: areaId || null,
       createdAt: Date.now(),
     }
@@ -855,7 +893,7 @@ export function FinancePage({
         ? workspace.habits.map((h) =>
             (h.icon === 'finance' || h.id === 'hab-nospend') &&
             (!areaId || !h.categoryId || h.categoryId === areaId)
-              ? { ...h, logs: { ...h.logs, [today]: 0 } }
+              ? { ...h, logs: { ...h.logs, [dateVal]: 0 } }
               : h,
           )
         : workspace.habits
@@ -864,12 +902,35 @@ export function FinancePage({
     setAmount('')
   }
 
+  const weekStart = startOfWeekISO(today)
+  const weekEnd = addDaysISO(weekStart, 6)
   const monthPrefix = today.slice(0, 7)
-  const monthEntries = workspace.finance.filter((f) => f.date.startsWith(monthPrefix))
-  const spent = monthEntries.filter((f) => f.kind === 'expense').reduce((s, f) => s + f.amount, 0)
-  const saved = monthEntries.filter((f) => f.kind === 'saving').reduce((s, f) => s + f.amount, 0)
+  const lastMonthDate = new Date(`${today.slice(0, 7)}-01T12:00:00`)
+  lastMonthDate.setMonth(lastMonthDate.getMonth() - 1)
+  const lastMonthPrefix = dateISO(lastMonthDate).slice(0, 7)
+
+  const filteredEntries = workspace.finance.filter((f) => {
+    if (period === 'all') return true
+    if (period === 'month') return f.date.startsWith(monthPrefix)
+    if (period === 'last-month') return f.date.startsWith(lastMonthPrefix)
+    if (period === 'week') return f.date >= weekStart && f.date <= weekEnd
+    return f.date >= customFrom && f.date <= customTo
+  })
+  const spent = filteredEntries.filter((f) => f.kind === 'expense').reduce((s, f) => s + f.amount, 0)
+  const saved = filteredEntries.filter((f) => f.kind === 'saving').reduce((s, f) => s + f.amount, 0)
+  const income = filteredEntries.filter((f) => f.kind === 'income').reduce((s, f) => s + f.amount, 0)
   const budget = prefs.monthlyBudget ?? 1500
   const budgetPct = Math.min(100, Math.round((spent / Math.max(1, budget)) * 100))
+  const periodLabel =
+    period === 'month'
+      ? 'this month'
+      : period === 'week'
+        ? 'this week'
+        : period === 'last-month'
+          ? 'last month'
+          : period === 'all'
+            ? 'all time'
+            : `${customFrom} – ${customTo}`
 
   return (
     <div className="page module-page" data-tour="finance">
@@ -878,7 +939,7 @@ export function FinancePage({
           <span className="eyebrow">Finance</span>
           <h1>Mindful money</h1>
           <p>
-            Log daily spending, income, and savings against your monthly budget, and connect entries to your life areas.
+            Log spending, income, and savings with dates, filter by any timeline, and connect entries to your life areas.
           </p>
         </div>
         <div className="page-banner-actions">
@@ -896,13 +957,13 @@ export function FinancePage({
 
       <div className="bento-row-two">
         <div className="bento-card">
-          <h2>Spent this month</h2>
+          <h2>Spent ({periodLabel})</h2>
           <p className="fin-big">${spent.toLocaleString()} <small className="muted">of ${budget.toLocaleString()}</small></p>
           <div className="bar"><i style={{ width: `${budgetPct}%`, background: budgetPct > 90 ? '#c9425c' : '#b4532a' }} /></div>
         </div>
         <div className="bento-card">
-          <h2>Saved this month</h2>
-          <p className="fin-big">${saved.toLocaleString()}</p>
+          <h2>Saved &amp; Income ({periodLabel})</h2>
+          <p className="fin-big">${saved.toLocaleString()} <small className="muted">saved · ${income.toLocaleString()} income</small></p>
           <small className="muted">Keep logging no-spend days in Habits to build your streak.</small>
         </div>
       </div>
@@ -919,31 +980,50 @@ export function FinancePage({
             { value: 'income', label: 'Income' },
           ]}
         />
-        <input type="text" placeholder="Category" value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: 120 }} />
+        <AppDateInput value={entryDate} onChange={setEntryDate} ariaLabel="Transaction date" />
         <AppSelect
           value={areaId}
           onChange={(v) => setAreaId(v)}
           title="Link to an area"
-          options={[
-            { value: '', label: 'No area' },
-            ...categories
-              .filter((c, i, arr) => arr.findIndex((x) => x.name.trim().toLowerCase() === c.name.trim().toLowerCase()) === i)
-              .map((c) => ({ value: c.id, label: c.name, dotColor: THEME_DOT[c.theme] })),
-          ]}
+          options={areaOptions}
         />
         <button type="submit" className="primary small">+ Log</button>
       </form>
 
       <div className="bento-card">
-        {workspace.finance.length === 0 ? (
-          <p className="muted">No entries yet.</p>
+        <div className="fin-filter-bar">
+          <div className="cal-seg" role="tablist" aria-label="Finance timeline">
+            {(
+              [
+                ['month', 'This month'],
+                ['week', 'This week'],
+                ['last-month', 'Last month'],
+                ['all', 'All time'],
+                ['custom', 'Custom'],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" className={period === id ? 'active' : ''} onClick={() => setPeriod(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {period === 'custom' && (
+            <div className="fin-custom-dates">
+              <AppDateInput value={customFrom} onChange={setCustomFrom} ariaLabel="From date" />
+              <span>to</span>
+              <AppDateInput value={customTo} onChange={setCustomTo} ariaLabel="To date" />
+            </div>
+          )}
+        </div>
+        {filteredEntries.length === 0 ? (
+          <p className="muted">No entries in this period.</p>
         ) : (
           <ul className="fin-list">
-            {workspace.finance.map((item) => (
+            {filteredEntries.map((item) => (
               <li key={item.id}>
                 <div>
                   <strong>{item.title}</strong>
-                  <small className="muted">{item.date} · {item.category} · {item.kind}</small>
+                  <small className="muted">{item.date} · {item.kind}</small>
                   {item.categoryId && (
                     <span className="area-link-chip">
                       <i style={{ background: THEME_DOT[categories.find((c) => c.id === item.categoryId)?.theme ?? 'mind'] }} />
